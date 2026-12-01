@@ -6,7 +6,7 @@
 
 部署完成后，访问地址为：
 
-`https://<你的GitHub用户名>.github.io/<仓库名>/`
+`https://auraliushale-rgb.github.io/GPAway-WKU/`
 
 ## 主要功能
 
