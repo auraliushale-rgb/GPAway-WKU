@@ -406,30 +406,74 @@
 
       function bindInteractions() {
         const targets = '.masthead, .auth-card, .card, .overview-card, .start-card, dialog[open], .mobile-dock, .mobile-courses-nav, .term-picker-menu';
-        const light = document.createElement('span');
-        light.className = 'glass-pointer-light';
-        light.setAttribute('aria-hidden', 'true');
+        const pillSelector = '.doc-download-pill, .settings-back-btn, .overview-card .manage-courses';
+        const glows = new WeakMap();
+        const movingPills = new Set();
+        let surface = null;
         let pointer = null;
         let frame = 0;
 
-        function hideLight() {
+        function clearLight() {
+          surface?.style.setProperty('--lg-glow-op', '0');
+          surface = null;
+        }
+
+        function resetPill(pill) {
+          pill.style.removeProperty('--lg-pill-x');
+          pill.style.removeProperty('--lg-pill-y');
+          movingPills.delete(pill);
+        }
+
+        function resetPointer() {
           pointer = null;
-          light.classList.remove('is-visible');
+          clearLight();
+          movingPills.forEach(resetPill);
         }
 
         function drawLight() {
           frame = 0;
-          const glass = pointer?.target?.closest?.(targets);
-          const surface = glass?.matches('details:not([open])') ? glass.querySelector(':scope > summary') : glass;
-          if (!surface?.isConnected || surface.closest('[hidden]') || surface.dataset.closing) {
-            hideLight();
-            return;
+          if (!pointer) return;
+          const glass = pointer.target?.closest?.(targets);
+          const next = glass?.matches('details:not([open])') ? glass.querySelector(':scope > summary') : glass;
+          if (next !== surface) clearLight();
+          if (next?.isConnected && !next.closest('[hidden], [data-closing]')) {
+            const rect = next.getBoundingClientRect();
+            if (rect.width && rect.height) {
+              if (!glows.get(next)?.isConnected) {
+                const glow = document.createElement('span');
+                glow.className = 'lg__glow';
+                glow.setAttribute('aria-hidden', 'true');
+                next.append(glow);
+                glows.set(next, glow);
+              }
+              const x = (pointer.clientX - rect.left) / rect.width * 100;
+              const y = (pointer.clientY - rect.top) / rect.height * 100;
+              next.style.setProperty('--lg-px', x.toFixed(1) + '%');
+              next.style.setProperty('--lg-py', y.toFixed(1) + '%');
+              next.style.setProperty('--lg-glow-op', '0.85');
+              surface = next;
+            }
           }
-          const rect = surface.getBoundingClientRect();
-          light.style.setProperty('--glass-light-x', `${pointer.clientX - rect.left}px`);
-          light.style.setProperty('--glass-light-y', `${pointer.clientY - rect.top}px`);
-          if (light.parentElement !== surface) surface.append(light);
-          light.classList.add('is-visible');
+
+          const adjustments = [];
+          for (const pill of document.querySelectorAll(pillSelector)) {
+            const r = pill.getBoundingClientRect();
+            if (!r.width || !r.height) continue;
+            const x = parseFloat(pill.style.getPropertyValue('--lg-pill-x')) || 0;
+            const y = parseFloat(pill.style.getPropertyValue('--lg-pill-y')) || 0;
+            const dx = pointer.clientX - (r.left - x + r.width / 2);
+            const dy = pointer.clientY - (r.top - y + r.height / 2);
+            const distance = Math.hypot(Math.max(0, Math.abs(dx) - r.width / 2), Math.max(0, Math.abs(dy) - r.height / 2));
+            if (distance < 110) adjustments.push([pill, dx * .008 * (1 - distance / 110), dy * .008 * (1 - distance / 110)]);
+          }
+          const active = new Set(adjustments.map(([pill]) => pill));
+          movingPills.forEach(pill => { if (!active.has(pill)) resetPill(pill); });
+          for (const [pill, x, y] of adjustments) {
+            pill.style.setProperty('--lg-pill-x', x.toFixed(2) + 'px');
+            pill.style.setProperty('--lg-pill-y', y.toFixed(2) + 'px');
+            pill.classList.add('lgr-elastic-pill');
+            movingPills.add(pill);
+          }
         }
 
         window.addEventListener('pointermove', event => {
@@ -439,13 +483,17 @@
         }, { passive: true });
 
         document.addEventListener('pointerout', event => {
-          if (event.pointerType !== 'mouse' || !light.parentElement) return;
-          if (!light.parentElement.contains(event.relatedTarget)) hideLight();
+          if (event.pointerType !== 'mouse') return;
+          if (!event.relatedTarget) resetPointer();
+          else if (surface && !surface.contains(event.relatedTarget)) {
+            pointer = null;
+            clearLight();
+          }
         }, { passive: true });
-        window.addEventListener('blur', hideLight);
-        document.addEventListener('close', hideLight, true);
-        reduceMotion.addEventListener('change', hideLight);
-        reduceTransp.addEventListener('change', hideLight);
+        window.addEventListener('blur', resetPointer);
+        document.addEventListener('close', resetPointer, true);
+        reduceMotion.addEventListener('change', resetPointer);
+        reduceTransp.addEventListener('change', resetPointer);
       }
 
       function syncAllVisible() {

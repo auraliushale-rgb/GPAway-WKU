@@ -3316,25 +3316,21 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 :where(.masthead, .auth-card, .card, .overview-card, .start-card, dialog, .mobile-dock, .mobile-courses-nav, .term-picker-menu, .card > summary) {
   isolation: isolate;
 }
-.glass-pointer-light {
+.lg__glow {
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  overflow: clip;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 160ms var(--ease-out);
+  opacity: var(--lg-glow-op, 0);
+  background: radial-gradient(240px circle at var(--lg-px, 50%) var(--lg-py, 24%),
+    rgb(255 255 255 / 48%), transparent 64%);
+  mix-blend-mode: plus-lighter;
+  transition: opacity 240ms ease;
 }
-.glass-pointer-light.is-visible { opacity: 1; }
-.glass-pointer-light::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto auto 0;
-  width: 212px;
-  aspect-ratio: 1;
-  transform: translate3d(calc(var(--glass-light-x) - 50%), calc(var(--glass-light-y) - 50%), 0);
-  background: radial-gradient(circle, rgb(255 255 255 / 74%), rgb(211 225 247 / 32%) 42%, transparent 71%);
+.lgr-elastic-pill {
+  translate: var(--lg-pill-x, 0px) var(--lg-pill-y, 0px);
+  transition: translate 180ms cubic-bezier(.22, 1, .36, 1), background-color 180ms ease, box-shadow 180ms ease;
 }
 
 /* ONE LAYER OF GLASS PER STACK (liquid-glass-react non-negotiable rule):
@@ -4774,7 +4770,7 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
     -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
   }
-  .lg__tint, .lg__specular, .glass-pointer-light { display: none !important; }
+  .lg__tint, .lg__specular, .lg__glow { display: none !important; }
   dialog::backdrop { background: rgb(28 32 41 / 23%); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
@@ -4782,7 +4778,7 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
   .masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu { box-shadow: 0 0 0 1.5px var(--ink-strong); }
 }
 @media (forced-colors: active) {
-  .glass-pointer-light { display: none; }
+  .lg__glow { display: none; }
   :root { --ink: CanvasText; --ink-strong: CanvasText; --ink-secondary: CanvasText; --separator: CanvasText; }
   body, :is(.masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, #toast:not(:empty)) {
     background: Canvas; color: CanvasText; border: 1px solid CanvasText; backdrop-filter: none !important; box-shadow: none;
