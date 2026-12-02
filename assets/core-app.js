@@ -692,13 +692,16 @@ module.exports = { courseViews, courseResult, summarize }
   const revealing = new WeakMap()
   const motion = getComputedStyle(document.documentElement)
   const settleSpring = motion.getPropertyValue('--settle-spring').trim()
-  const compactLayout = window.matchMedia('(max-width: 560px)')
+  const compactLayout = window.matchMedia('(max-width: 760px)')
+  const tabletLayout = window.matchMedia('(min-width: 761px) and (max-width: 1180px), (min-width: 1181px) and (max-width: 1400px) and (any-pointer: coarse)')
+  const preparedPages = new Set()
+  const registrationTemplates = new Map()
+  let warmPending = false
 
   function sheetRest() {
-    if (reducedMotion.matches) return { opacity: 0 }
-    return compactLayout.matches
-      ? { opacity: 0, translate: '0 32px' }
-      : { opacity: 0, scale: .982 }
+    if (compactLayout.matches) return { opacity: .75, translate: '0 20px' }
+    if (tabletLayout.matches) return { opacity: .76, translate: '0 7px', scale: .985 }
+    return { opacity: .82, scale: .986 }
   }
 
   function enter(element, distance = 12) {
@@ -706,28 +709,31 @@ module.exports = { courseViews, courseResult, summarize }
     const live = previous?.playState === 'running' ? getComputedStyle(element) : null
     const start = live && { opacity: live.opacity, translate: live.translate, scale: live.scale }
     previous?.cancel()
-    if (reducedMotion.matches) {
-      revealing.set(element, element.animate([{ opacity: .65 }, { opacity: 1 }], { duration: 130 }))
-      return
-    }
+    if (reducedMotion.matches) return
     const sheet = element instanceof HTMLDialogElement
-    const startFrame = sheet ? sheetRest() : { opacity: .58, translate: `0 ${distance}px` }
+    const translation = compactLayout.matches ? Math.min(6, distance) : Math.min(9, distance)
+    const startFrame = sheet ? sheetRest() : { opacity: .9, translate: `0 ${translation}px` }
     const endFrame = sheet
       ? { opacity: 1, translate: '0 0', scale: 1 }
       : { opacity: 1, translate: '0 0' }
     revealing.set(element, element.animate([
       start || startFrame, endFrame
-    ], { duration: sheet ? 240 : 280, easing: sheet ? 'cubic-bezier(.18,.72,.24,1)' : settleSpring }))
+    ], { duration: sheet ? 210 : 170, easing: sheet ? 'cubic-bezier(.18,.72,.24,1)' : settleSpring }))
   }
 
   function closeDialog(dialog) {
-    if (dialog.dataset.closing) return
+    if (!dialog.open || dialog.dataset.closing) return
+    if (reducedMotion.matches) {
+      revealing.get(dialog)?.cancel()
+      dialog.close()
+      return
+    }
     dialog.dataset.closing = 'true'
     const visual = getComputedStyle(dialog)
     const start = { opacity: visual.opacity, translate: visual.translate, scale: visual.scale }
     revealing.get(dialog)?.cancel()
     const exit = dialog.animate([start, sheetRest()],
-      { duration: reducedMotion.matches ? 100 : 160, easing: 'cubic-bezier(.35,0,.7,1)', fill: 'forwards' })
+      { duration: 140, easing: 'cubic-bezier(.35,0,.7,1)', fill: 'forwards' })
     return exit.finished.then(() => {
       dialog.close()
       exit.cancel()
@@ -903,7 +909,6 @@ module.exports = { courseViews, courseResult, summarize }
       button.addEventListener('click', undo, { once: true })
       toast.append(button)
     }
-    enter(toast, 6)
     toast.classList.remove('is-leaving', 'is-entering'); void toast.offsetWidth; toast.classList.add('is-entering'); toastTimer = setTimeout(() => { toast.classList.add('is-leaving'); setTimeout(() => { toast.textContent = ''; toast.classList.remove('is-leaving', 'is-entering'); }, 220); }, undo ? 8000 : 2400)
   }
 
@@ -914,6 +919,9 @@ module.exports = { courseViews, courseResult, summarize }
       throw new Error('浏览器无法保存记录。请检查本地存储权限或空间。')
     }
     data = next
+    preparedPages.clear()
+    registrationTemplates.clear()
+    searchIndex = undefined
     message('storage-warning', '')
   }
 
@@ -926,6 +934,8 @@ module.exports = { courseViews, courseResult, summarize }
   function openPage(next) {
     if (page === next) return
     if (page === 'courses') rememberGroups()
+    page = next
+    render()
     for (const name of ['home', 'courses', 'settings']) {
       $(name + '-page').hidden = name !== next
     }
@@ -933,12 +943,10 @@ module.exports = { courseViews, courseResult, summarize }
       if (button.dataset.page === next) button.setAttribute('aria-current', 'page')
       else button.removeAttribute('aria-current')
     }
-    page = next
     $('course-navigation').toggleAttribute('data-active', page === 'courses')
     if (page !== 'courses') {
       $('course-navigation').querySelector('[aria-current="page"]')?.removeAttribute('aria-current')
     }
-    render()
     enter($(next + '-page'))
     document.querySelector('main').style.minHeight = ''
     window.scrollTo(0, 0)
@@ -1130,6 +1138,9 @@ module.exports = { courseViews, courseResult, summarize }
         return group('category-' + index, category, summarize(list).total, list.map(courseRow).join(''))
       }).join('')
     }
+    list.querySelectorAll('.course-main strong, .course-name').forEach(el => {
+      if (el.textContent.includes('习近平')) el.classList.add('is-allow-wrap')
+    })
     filterCourses()
     if (animated) {
       enter(list.querySelector('.registration-list') || list, 6)
@@ -1354,7 +1365,8 @@ module.exports = { courseViews, courseResult, summarize }
     }
   })
 
-  function renderRegistrationOptions(source) {
+  function registrationTemplate(source) {
+    if (registrationTemplates.has(source)) return registrationTemplates.get(source)
     const registered = new Set(Object.values(registrationData()).flat())
     const optionsFor = ids => [...new Set(ids)].filter(id => !registered.has(id)).map(registrationCourse)
       .filter(course => course && (!course.minorElective || course.courseName || course.courseCode))
@@ -1378,6 +1390,14 @@ module.exports = { courseViews, courseResult, summarize }
         return options ? `<section class="registration-option-group"><h3>${escape(termLabel(term))}</h3>${options}</section>` : ''
       }).join('')
     }
+    const template = document.createElement('template')
+    template.innerHTML = groups || '<p>暂无可添加的计划课程。</p>'
+    registrationTemplates.set(source, template)
+    return template
+  }
+
+  function renderRegistrationOptions(source) {
+    const template = registrationTemplate(source)
     for (const button of $('registration-form').querySelectorAll('[data-registration-source]')) {
       const active = button.dataset.registrationSource === source
       button.classList.toggle('primary', active)
@@ -1385,7 +1405,7 @@ module.exports = { courseViews, courseResult, summarize }
       button.setAttribute('aria-pressed', String(active))
     }
     const list = $('registration-options')
-    list.innerHTML = groups || '<p>暂无可添加的计划课程。</p>'
+    list.replaceChildren(template.content.cloneNode(true))
     list.scrollTop = 0
     $('registration-submit').disabled = true
     message('registration-error', '')
@@ -1536,15 +1556,36 @@ module.exports = { courseViews, courseResult, summarize }
     $('course-feedback').textContent = matches.length ? '找到 ' + matches.length + ' 门课程' : '无匹配课程'
     if (wasHidden && matches.length) enter(results, 8)
   }
-  function render() {
-    if (page === 'home') renderHome()
-    if (page === 'courses') renderCourses()
-    if (page === 'settings') {
+  function preparePage(target) {
+    if (preparedPages.has(target)) return
+    if (target === 'home') renderHome()
+    else {
       $('current-term-picker').innerHTML = termPicker('current-term', '美方当前学期', Core.currentTermKey(data), true)
       $('rules-us-state').textContent = data.US.rules.trim() ? '已配置' : '待配置'
       $('rules-china-state').textContent = data.China.rules.trim() ? '已配置' : '待配置'
     }
-    document.querySelectorAll('#course-list .course-main strong, #course-list .course-name').forEach(el => { if ((el.textContent || '').includes('习近平')) el.classList.add('is-allow-wrap') })
+    preparedPages.add(target)
+  }
+
+  function warmPages() {
+    if (!window.__gpawayActiveAccount || warmPending) return
+    warmPending = true
+    const warm = () => {
+      warmPending = false
+      if (!window.__gpawayActiveAccount) return
+      preparePage('home')
+      preparePage('settings')
+      registrationTemplate('plan')
+      registrationTemplate('minor')
+    }
+    if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 450 })
+    else setTimeout(warm, 80)
+  }
+
+  function render() {
+    if (page === 'courses') renderCourses()
+    else preparePage(page)
+    warmPages()
     window.__gpawayCheckCurrentTerm?.(120)
   }
 
@@ -1907,6 +1948,8 @@ module.exports = { courseViews, courseResult, summarize }
   if (Core.storage.readFailed) message('storage-warning', '无法读取浏览器中的学业记录。可以在设置中导入备份。')
   window.__gpawayReloadAccount = () => {
     data = Core.load()
+    preparedPages.clear()
+    registrationTemplates.clear()
     registrationTerm = Core.currentTermKey(data) || '0-秋季'
     system = 'US'
     usView = 'registered'
@@ -1997,45 +2040,19 @@ module.exports = { courseViews, courseResult, summarize }
     render()
   }
   window.__gpawayNavigatePage = targetPage => {
-    if (!['home', 'courses', 'settings'].includes(targetPage)) return
-    page = targetPage
-    $('home-page').hidden = page !== 'home'
-    $('courses-page').hidden = page !== 'courses'
-    $('settings-page').hidden = page !== 'settings'
-    for (const button of document.querySelectorAll('nav [data-page]')) {
-      if (button.dataset.page === page) button.setAttribute('aria-current', 'page')
-      else button.removeAttribute('aria-current')
-    }
-    $('course-navigation')?.toggleAttribute('data-active', page === 'courses')
-    if (page !== 'courses') $('course-navigation')?.querySelector('[aria-current="page"]')?.removeAttribute('aria-current')
-    render()
+    if (['home', 'courses', 'settings'].includes(targetPage)) openPage(targetPage)
   }
   window.__gpawayNavigateCourses = (sys, view) => {
-    system = sys === 'China' ? 'China' : 'US'
-    if (system === 'US') usView = (view === 'planned' || view === 'minor') ? view : 'registered'
-    page = 'courses'
-    $('home-page').hidden = true
-    $('courses-page').hidden = false
-    $('settings-page').hidden = true
-    for (const button of document.querySelectorAll('nav [data-page]')) {
-      button.removeAttribute('aria-current')
-    }
-    $('course-navigation')?.toggleAttribute('data-active', true)
-    renderCourses(true)
-    document.querySelectorAll('#course-list .course-main strong, #course-list .course-name').forEach(el => {
-      if ((el.textContent || '').includes('习近平')) el.classList.add('is-allow-wrap')
-    })
-    const listEl = $('course-list')
-    const titleEl = $('courses-title')
-    if (listEl) {
-      listEl.classList.remove('m-course-switch-in')
-      void listEl.offsetWidth
-      listEl.classList.add('m-course-switch-in')
-    }
-    if (titleEl) {
-      titleEl.classList.remove('m-course-title-in')
-      void titleEl.offsetWidth
-      titleEl.classList.add('m-course-title-in')
+    const nextSystem = sys === 'China' ? 'China' : 'US'
+    const nextView = (view === 'planned' || view === 'minor') ? view : 'registered'
+    if (page === 'courses' && system === nextSystem && (nextSystem === 'China' || usView === nextView)) return
+    if (page === 'courses') rememberGroups()
+    system = nextSystem
+    if (system === 'US') usView = nextView
+    if (page !== 'courses') openPage('courses')
+    else {
+      renderCourses(true)
+      window.scrollTo(0, 0)
     }
   }
   window.__gpawayCatalogLookup = code => {
@@ -2202,5 +2219,8 @@ module.exports = { courseViews, courseResult, summarize }
   }
 
   render()
-  if (window.__gpawayActiveAccount) enter($('home-page'))
+  if (window.__gpawayActiveAccount) {
+    $('app-shell').hidden = false
+    enter($('home-page'))
+  }
 })()

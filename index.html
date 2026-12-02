@@ -2,16 +2,16 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light">
   <title>GPAway · 我的学业</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261203-polish3">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261203-motion4">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&amp;family=Tinos:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap">
-    <meta name="theme-color" content="#E9EEED">
+    <meta name="theme-color" content="#F5F6F8">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="GPAway">
@@ -135,7 +135,7 @@
             </div>
           </div>
 
-          <div id="auth-pass-reveal" class="auth-reveal is-collapsed">
+          <div id="auth-pass-reveal" class="auth-reveal is-collapsed" inert>
             <div class="auth-reveal-inner">
               <label class="auth-field">
                 <span>密码</span>
@@ -150,7 +150,7 @@
             </div>
           </div>
 
-          <div id="auth-confirm-reveal" class="auth-reveal is-collapsed">
+          <div id="auth-confirm-reveal" class="auth-reveal is-collapsed" inert>
             <div class="auth-reveal-inner">
               <label class="auth-field">
                 <span>确认密码</span>
@@ -159,7 +159,7 @@
             </div>
           </div>
 
-          <div id="auth-agree-reveal" class="auth-reveal is-collapsed">
+          <div id="auth-agree-reveal" class="auth-reveal is-collapsed" inert>
             <div class="auth-reveal-inner">
               <div class="auth-agree-box" id="auth-agree-box">
                 <label class="auth-agree-label">
@@ -230,6 +230,12 @@
         <button type="submit" class="button primary">确认重置</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="password-reset-success" aria-labelledby="password-reset-success-title" aria-describedby="password-reset-success-message">
+    <header class="dialog-head"><h2 id="password-reset-success-title">密码重置成功</h2></header>
+    <div class="dialog-body"><p id="password-reset-success-message">请使用新密码登录。</p></div>
+    <div class="dialog-actions"><button type="button" class="button primary" data-close autofocus>返回登录</button></div>
   </dialog>
 
   <div id="app-shell" hidden>
@@ -645,8 +651,8 @@
     <form id="registration-form">
       <header class="dialog-head"><h2 id="registration-title">添加注册课程</h2><button type="button" class="close" data-close aria-label="关闭选课">×</button></header>
       <div class="actions registration-source" role="group" aria-label="选课来源">
-        <button type="button" class="button" data-registration-source="plan">从计划课程里选课</button>
-        <button type="button" class="button" data-registration-source="minor">从辅修课程里选课</button>
+        <button type="button" class="button" data-registration-source="plan">计划课程</button>
+        <button type="button" class="button" data-registration-source="minor">辅修课程</button>
       </div>
       <div class="dialog-body" id="registration-options"></div>
       <div class="dialog-actions">
@@ -875,7 +881,6 @@
   </dialog>
 
   <nav id="mobile-dock" class="mobile-dock" aria-label="底部导航" data-active-idx="0">
-    <canvas id="mobile-dock-gl" class="mobile-dock-gl" aria-hidden="true"></canvas>
     <span class="mobile-dock-indicator" aria-hidden="true"></span>
     <button type="button" class="mobile-dock-tab" data-m-tab="home" aria-current="page">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7v9a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6.5h-5V21H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>
@@ -894,14 +899,11 @@
   <div id="toast" role="status" aria-live="polite"></div>
   </div>
   <script>
-  if (window.__gpawayActiveAccount) {
-    document.getElementById('app-shell').hidden = false;
-  } else {
+  if (!window.__gpawayActiveAccount) {
     document.getElementById('auth-page').hidden = false;
   }
   </script>
-  <script src="./assets/core-app.js?v=20261203-polish3" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261203-polish3" defer></script>
-  <script src="./assets/motion-spring.js?v=20261203-polish3" defer></script>
+  <script src="./assets/core-app.js?v=20261203-motion4" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261203-motion4" defer></script>
 </body>
 </html>

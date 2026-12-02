@@ -230,8 +230,7 @@
         const width = Math.max(16, Math.round(rawW / 2) * 2);
         const height = Math.max(16, Math.round(rawH / 2) * 2);
         const radius = Math.min(Math.max(4, Math.round(rawR)), width / 2, height / 2);
-        const isNarrow = window.innerWidth <= 760;
-        const dpr = Math.min(isNarrow ? 1.5 : 2, window.devicePixelRatio || 1);
+        const dpr = 1;
         const key = `${width}|${height}|${radius}|${variant}|${dpr}|${supportsSvg ? 1 : 0}`;
         const hit = mapCache.get(key);
         if (hit) return hit;
@@ -243,7 +242,6 @@
           : Math.max(6, Math.min(Math.min(minSide * 0.14, 28), Math.min(radius, minSide / 2)));
         const thickness = bezel * (isClear ? 1.55 : 1.85);
         const refraction = isClear ? 1.35 : 1.55;
-        const dispersion = isClear ? 0.055 : 0.035;
 
         const disp = supportsSvg ? buildDisplacementMap(width, height, radius, bezel, thickness, 1.5) : null;
         const specular = buildSpecularMap(width, height, radius, bezel, -135, dpr);
@@ -251,7 +249,6 @@
         const res = {
           displacement: disp ? disp.url : '',
           scale: disp ? disp.scale * refraction : 0,
-          dispersion,
           specular,
           mask,
           width,
@@ -313,62 +310,41 @@
           result: 'map'
         }));
 
-        const d = maps.dispersion;
-        const sc = maps.scale;
-        if (d > 0) {
-          const channels = [
-            { name: 'r', spread: 1, matrix: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0' },
-            { name: 'g', spread: 0, matrix: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0' },
-            { name: 'b', spread: -1, matrix: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0' }
-          ];
-          channels.forEach(ch => {
-            filter.appendChild(svgEl('feDisplacementMap', {
-              in: 'SourceGraphic', in2: 'map',
-              scale: (sc * (1 + ch.spread * d)).toFixed(2),
-              xChannelSelector: 'R', yChannelSelector: 'G',
-              result: 'bent-' + ch.name
-            }));
-            filter.appendChild(svgEl('feColorMatrix', {
-              in: 'bent-' + ch.name, type: 'matrix', values: ch.matrix, result: ch.name
-            }));
-          });
-          filter.appendChild(svgEl('feComposite', { in: 'r', in2: 'g', operator: 'arithmetic', k1: '0', k2: '1', k3: '1', k4: '0', result: 'rg' }));
-          filter.appendChild(svgEl('feComposite', { in: 'rg', in2: 'b', operator: 'arithmetic', k1: '0', k2: '1', k3: '1', k4: '0' }));
-        } else {
-          filter.appendChild(svgEl('feDisplacementMap', {
-            in: 'SourceGraphic', in2: 'map',
-            scale: sc.toFixed(2),
-            xChannelSelector: 'R', yChannelSelector: 'G'
-          }));
-        }
+        filter.appendChild(svgEl('feDisplacementMap', {
+          in: 'SourceGraphic', in2: 'map',
+          scale: maps.scale.toFixed(2),
+          xChannelSelector: 'R', yChannelSelector: 'G'
+        }));
       }
 
       const resizeObs = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(entries => {
         entries.forEach(ent => scheduleSync(ent.target));
       }) : null;
-      const pendingSync = new Set();
-      let syncRaf = 0;
-
+      let syncPending = false;
       function scheduleSync(el) {
-        pendingSync.add(el);
-        if (!syncRaf) {
-          syncRaf = requestAnimationFrame(() => {
-            syncRaf = 0;
-            pendingSync.forEach(node => syncSurface(node));
-            pendingSync.clear();
-          });
-        }
+        if (syncPending) return;
+        syncPending = true;
+        const sync = () => {
+          syncPending = false;
+          syncSurface(el);
+        };
+        if (window.requestIdleCallback) requestIdleCallback(sync);
+        else setTimeout(sync, 250);
       }
 
       function syncSurface(el) {
         if (!el || !el.isConnected || reduceTransp.matches) return;
-        const rect = el.getBoundingClientRect();
-        if (rect.width < 20 || rect.height < 20) return;
+        const width = el.offsetWidth;
+        const height = el.offsetHeight;
+        if (width < 20 || height < 20) return;
         const cs = getComputedStyle(el);
         if (cs.display === 'none' || cs.visibility === 'hidden') return;
         const rad = parseFloat(cs.borderTopLeftRadius) || 24;
         const variant = el.dataset.lgVariant || 'regular';
-        const maps = getGlassMaps(rect.width, rect.height, rad, variant);
+        const key = [width, height, rad, window.devicePixelRatio].join(':');
+        if (el.dataset.lgSize === key) return;
+        el.dataset.lgSize = key;
+        const maps = getGlassMaps(width, height, rad, variant);
 
         const blurVar = 'var(--lg-blur, var(--lg-preset-blur))';
         const toneVars = 'saturate(var(--lg-saturation, var(--lg-preset-saturation))) brightness(var(--lg-brightness, var(--lg-preset-brightness)))';
@@ -441,16 +417,7 @@
       }
 
       function mountAll() {
-        document.querySelectorAll('.masthead, #mobile-dock, #mobile-courses-nav').forEach(el => {
-          mountSurface(el, 'clear', el.id === 'mobile-dock');
-        });
-        document.querySelectorAll('.overview-card, .start-card, .card, .auth-card, dialog').forEach(el => {
-          const isBtn = el.tagName === 'BUTTON';
-          mountSurface(el, 'regular', isBtn);
-        });
-        document.querySelectorAll('.doc-download-pill, .settings-back-btn, .overview-card .manage-courses').forEach(el => {
-          el.classList.add('lgr-elastic-pill');
-        });
+        mountSurface(document.querySelector('.masthead'), 'clear');
       }
 
       let rafId = 0;
@@ -473,32 +440,6 @@
           }
         }
 
-        const pills = document.querySelectorAll('.lgr-elastic-pill');
-        const activationZone = 110;
-        const elasticity = 0.10;
-        pills.forEach(pill => {
-          const r = pill.getBoundingClientRect();
-          if (!r.width || !r.height) return;
-          const cx = r.left + r.width / 2;
-          const cy = r.top + r.height / 2;
-          const dx = gx - cx;
-          const dy = gy - cy;
-          const edgeX = Math.max(0, Math.abs(dx) - r.width / 2);
-          const edgeY = Math.max(0, Math.abs(dy) - r.height / 2);
-          const edgeDist = Math.sqrt(edgeX * edgeX + edgeY * edgeY);
-          if (edgeDist > activationZone) {
-            if (pill.dataset.lgrElasticActive === '1') {
-              pill.style.transform = '';
-              pill.dataset.lgrElasticActive = '0';
-            }
-            return;
-          }
-          const fadeIn = 1 - edgeDist / activationZone;
-          const tx = dx * elasticity * 0.08 * fadeIn;
-          const ty = dy * elasticity * 0.08 * fadeIn;
-          pill.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
-          pill.dataset.lgrElasticActive = '1';
-        });
       }
 
       function bindInteractions() {
@@ -531,24 +472,6 @@
         document.addEventListener('pointerup', clearPressed, { passive: true });
         document.addEventListener('pointercancel', clearPressed, { passive: true });
 
-        let mutRaf = 0;
-        const domObs = new MutationObserver(() => {
-          if (!mutRaf) {
-            mutRaf = requestAnimationFrame(() => {
-              mutRaf = 0;
-              mountAll();
-            });
-          }
-        });
-        const mainWrap = document.querySelector('main.wrap');
-        if (mainWrap) domObs.observe(mainWrap, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
-        const appShellEl = document.getElementById('app-shell');
-        if (appShellEl) domObs.observe(appShellEl, { attributes: true, attributeFilter: ['hidden'] });
-        const authFormEl = document.getElementById('auth-form');
-        if (authFormEl) new MutationObserver(() => scheduleSync(authFormEl)).observe(authFormEl, { attributes: true, attributeFilter: ['class'] });
-        document.querySelectorAll('dialog').forEach(dlg => {
-          new MutationObserver(() => { if (dlg.open) scheduleSync(dlg); }).observe(dlg, { attributes: true, attributeFilter: ['open'] });
-        });
       }
 
       function syncAllVisible() {
@@ -1191,7 +1114,7 @@
     });
 
     function leaveToAuthPage() {
-      const exitMs = reduceMotion.matches ? 30 : 210;
+      const exitMs = reduceMotion.matches ? 0 : 140;
       appShell.classList.add('is-exiting');
       setTimeout(() => {
         try { sessionStorage.removeItem(SESSION_KEY); } catch {}
@@ -1244,8 +1167,10 @@
       lastStepOpenAt = Date.now();
       const forgotRow = document.getElementById('auth-forgot-row');
       if (forgotRow) forgotRow.hidden = false;
+      passReveal.inert = false;
       passReveal.classList.remove('is-collapsed');
       stepNextBtn.classList.add('is-done');
+      stepNextBtn.tabIndex = -1;
       cardSubtitle.textContent = '请输入账号 ' + u + ' 的密码。';
       setTimeout(() => window.__gpawaySafeFocus?.(passInput), reduceMotion.matches ? 0 : 90);
       return true;
@@ -1253,66 +1178,31 @@
 
     function setMode(nextMode) {
       const changed = mode !== nextMode;
-      const isMobileView = window.innerWidth <= 760;
+      const mobile = window.innerWidth <= 760;
       mode = nextMode;
-      if (form) form.dataset.mobileAuthMode = nextMode;
-      tabsWrap.dataset.mode = nextMode;
-      tabButtons.forEach(btn => btn.setAttribute('aria-selected', String(btn.dataset.authMode === nextMode)));
-      const registering = nextMode === 'register';
+      tabsWrap.dataset.mode = mode;
+      tabButtons.forEach(btn => btn.setAttribute('aria-selected', String(btn.dataset.authMode === mode)));
+      const registering = mode === 'register';
       showError('');
       if (changed) userInput.value = '';
       passInput.value = '';
       confirmInput.value = '';
       resetAgreementState();
-      const forgotRow = document.getElementById('auth-forgot-row');
-      if (forgotRow) forgotRow.hidden = registering || (!isMobileView && !passStepOpen);
-      if (registering) {
-        passStepOpen = true;
-        userReveal.hidden = false;
-        passReveal.hidden = false;
-        confirmReveal.hidden = false;
-        agreeReveal.hidden = false;
-        userReveal.classList.remove('is-collapsed');
-        passReveal.classList.remove('is-collapsed');
-        confirmReveal.classList.remove('is-collapsed');
-        agreeReveal.classList.remove('is-collapsed');
-        stepNextBtn.classList.add('is-done');
-        cardTitle.textContent = '创建账号';
-        cardSubtitle.textContent = '设置新账号并阅读同意用户协议后即可使用。';
-        passInput.autocomplete = 'off';
-        confirmInput.autocomplete = 'off';
-        submitBtn.textContent = '创建账号并登录';
-        setTimeout(() => window.__gpawaySafeFocus?.(userInput), reduceMotion.matches ? 0 : 90);
-      } else {
-        userReveal.hidden = false;
-        passReveal.hidden = false;
-        if (isMobileView) {
-          /* Dedicated standalone Mobile Login: username + password directly expanded, confirm/agree hidden */
-          passStepOpen = true;
-          userReveal.classList.remove('is-collapsed');
-          passReveal.classList.remove('is-collapsed');
-          confirmReveal.classList.add('is-collapsed');
-          agreeReveal.classList.add('is-collapsed');
-          confirmReveal.hidden = true;
-          agreeReveal.hidden = true;
-          stepNextBtn.classList.add('is-done');
-          cardSubtitle.textContent = '请输入用户名与密码以继续。';
-        } else {
-          passStepOpen = false;
-          confirmReveal.hidden = false;
-          agreeReveal.hidden = false;
-          userReveal.classList.remove('is-collapsed');
-          passReveal.classList.add('is-collapsed');
-          confirmReveal.classList.add('is-collapsed');
-          agreeReveal.classList.add('is-collapsed');
-          stepNextBtn.classList.remove('is-done');
-          cardSubtitle.textContent = '请输入用户名以继续。';
-        }
-        cardTitle.textContent = '账号登录';
-        passInput.autocomplete = 'off';
-        submitBtn.textContent = '登录';
-        window.__gpawaySafeFocus?.(userInput);
+      passStepOpen = registering || mobile;
+      document.getElementById('auth-forgot-row').hidden = !mobile || registering;
+      userReveal.classList.remove('is-collapsed');
+      for (const [field, open] of [[passReveal, passStepOpen], [confirmReveal, registering], [agreeReveal, registering]]) {
+        field.inert = !open;
+        field.classList.toggle('is-collapsed', !open);
       }
+      stepNextBtn.classList.toggle('is-done', passStepOpen);
+      stepNextBtn.tabIndex = passStepOpen ? -1 : 0;
+      cardTitle.textContent = registering ? '创建账号' : '账号登录';
+      cardSubtitle.textContent = registering
+        ? '设置新账号并阅读用户协议。'
+        : (mobile ? '请输入用户名与密码以继续。' : '请输入用户名以继续。');
+      submitBtn.textContent = registering ? '创建账号并登录' : '登录';
+      if (!form.contains(document.activeElement)) window.__gpawaySafeFocus?.(userInput, { preventScroll: true });
     }
 
     tabButtons.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.authMode)));
@@ -1324,14 +1214,24 @@
     const mAuthCloseBtn = document.getElementById('mobile-auth-close');
     function openMobileAuthModal(targetMode) {
       setMode(targetMode);
-      form?.classList.add('is-mobile-open');
+      form.classList.add('is-mobile-open');
+      form.scrollTop = 0;
+      syncAuthViewport();
     }
     function closeMobileAuthModal() {
-      form?.classList.remove('is-mobile-open');
+      form.classList.remove('is-mobile-open');
       if (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
         try { document.activeElement.blur(); } catch {}
       }
     }
+    function syncAuthViewport() {
+      const viewport = window.visualViewport;
+      if (!viewport || !form.classList.contains('is-mobile-open')) return;
+      form.style.setProperty('--auth-visible-height', viewport.height + 'px');
+      form.style.setProperty('--auth-keyboard-inset', Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px');
+    }
+    window.visualViewport?.addEventListener('resize', syncAuthViewport, { passive: true });
+    window.visualViewport?.addEventListener('scroll', syncAuthViewport, { passive: true });
     mOpenLoginBtn?.addEventListener('click', () => openMobileAuthModal('login'));
     mOpenRegisterBtn?.addEventListener('click', () => openMobileAuthModal('register'));
     mOpenTermsBtn?.addEventListener('click', () => openAgreementModal('public-view'));
@@ -1403,6 +1303,8 @@
     const fpNext = document.getElementById('fp-next');
     const fpConfirm = document.getElementById('fp-confirm');
     const fpError = document.getElementById('fp-error');
+    const resetSuccess = document.getElementById('password-reset-success');
+    resetSuccess.addEventListener('close', () => window.__gpawaySafeFocus?.(passInput, { preventScroll: true }));
     const authForgotBtn = document.getElementById('auth-forgot-btn');
     [passInput, confirmInput, cpCurrent, cpNext, cpConfirm, delAcctPass, fpNext, fpConfirm].forEach(el => setMaskedInput(el, true));
 
@@ -1423,6 +1325,7 @@
     [fpUser, fpVerify, fpNext, fpConfirm].forEach(el => el?.addEventListener('input', () => { if (fpError) fpError.textContent = ''; }));
     fpForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (fpDialog.dataset.closing) return;
       const uname = (fpUser?.value || '').trim();
       const verifyVal = (fpVerify?.value || '').trim();
       const nextPwd = fpNext?.value || '';
@@ -1456,8 +1359,12 @@
       }
       if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(fpDialog);
       else fpDialog.close();
-      if (userInput) userInput.value = uname;
-      window.__gpawayAnnounce?.('密码已重置，请使用新密码登录');
+      userInput.value = uname;
+      passInput.value = '';
+      fpNext.value = '';
+      fpConfirm.value = '';
+      if (window.__gpawayOpenDialog) window.__gpawayOpenDialog(resetSuccess);
+      else resetSuccess.showModal();
     });
 
     /* Lock pinch-to-zoom on iOS Safari */
@@ -1485,7 +1392,7 @@
       showError('');
       submitBtn.disabled = true;
 
-      const exitMs = reduceMotion.matches ? 30 : 230;
+      const exitMs = reduceMotion.matches ? 0 : 140;
       authPage.classList.add('is-exiting');
 
       setTimeout(() => {
@@ -1496,7 +1403,7 @@
         appShell.hidden = false;
         if (!reduceMotion.matches) {
           appShell.classList.add('is-entering');
-          setTimeout(() => appShell.classList.remove('is-entering'), 580);
+          setTimeout(() => appShell.classList.remove('is-entering'), 210);
         }
         transitioning = false;
         checkCurrentTermPrompt(280);
@@ -2295,10 +2202,13 @@
         return;
       }
       const start = performance.now();
+      let lastDraw = -Infinity;
       function tick(now) {
         if (authPage.hidden || !sceneSketch.classList.contains('is-active')) return;
         const mobileAuthCard = document.getElementById('auth-form');
-        if (!document.hidden && !(mobileAuthCard && mobileAuthCard.classList.contains('is-mobile-open'))) {
+        const interval = window.innerWidth <= 760 ? 30 : 15;
+        if (!document.hidden && !mobileAuthCard?.classList.contains('is-mobile-open') && now - lastDraw >= interval) {
+          lastDraw = now;
           renderCalligraphicFrame(now - start);
         }
         sketchRaf = requestAnimationFrame(tick);
@@ -2671,8 +2581,7 @@
         } else if (tab === 'courses') {
           clickDesktopCourseTarget(lastMobileCourseSys, lastMobileUsView);
         }
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setTimeout(syncMobileNavState, 20);
+        syncMobileNavState();
       });
     });
 
@@ -2716,17 +2625,6 @@
         }
       });
     });
-
-    /* Liquid-glass-react style subtle elastic press feedback on 3-tab mobile Dock */
-    if (mobileDock) {
-      mobileDock.addEventListener('pointerdown', () => {
-        if (!reduceMotion.matches) mobileDock.classList.add('is-pressed');
-      });
-      const clearDockPress = () => mobileDock.classList.remove('is-pressed');
-      mobileDock.addEventListener('pointerup', clearDockPress);
-      mobileDock.addEventListener('pointercancel', clearDockPress);
-      mobileDock.addEventListener('pointerleave', clearDockPress);
-    }
 
     /* Mobile Content Protection: Lock text selection, copy/paste, and long-press callout outside inputs */
     const isEditableTarget = (el) => {
@@ -2792,246 +2690,62 @@
       });
     });
 
-    /* ========================================================================
-       WebGL Real-Time Liquid Glass Refraction + Draggable Finger-Glow Dock
-       Paired with rdev/liquid-glass-react dual specular rims + frosted fallback
-       ======================================================================== */
-    (function initWebGLMobileDock() {
-      const dock = document.getElementById('mobile-dock');
-      const canvas = document.getElementById('mobile-dock-gl');
-      const indicator = dock?.querySelector('.mobile-dock-indicator');
-      if (!dock || !canvas) return;
-
-      const tabOrder = ['home', 'courses', 'settings'];
-      let targetLens = 0, currentLens = 0;
-      let pressTarget = 0, pressCurrent = 0;
-      let touchNormX = 0.167, touchNormY = 0.5;
-      let dragging = false, dragMoved = false, startX = 0;
-
-      function syncLensFromAttr() {
-        const idx = parseInt(dock.dataset.activeIdx || '0', 10) || 0;
-        targetLens = (idx + 0.5) / 3;
+    // Track the lens with transforms and reuse the dock bounds for the whole gesture.
+    const dockLens = mobileDock.querySelector('.mobile-dock-indicator');
+    let dockGesture = null;
+    let dockFrame = 0;
+    function drawDockLens() {
+      dockFrame = 0;
+      if (!dockGesture) return;
+      const { position, dragged } = dockGesture;
+      mobileDock.style.setProperty('--dock-light-x', `${position * 100}%`);
+      if (dragged) {
+        const offset = Math.max(0, Math.min(2, position * 3 - .5)) * 100;
+        dockLens.style.transform = `translate3d(${offset}%, 0, 0) scale(1.04, .92)`;
       }
-      syncLensFromAttr();
-      new MutationObserver(() => { if (!dragging) syncLensFromAttr(); })
-        .observe(dock, { attributes: true, attributeFilter: ['data-active-idx'] });
-
-      /* Drag OR Click to switch tabs + finger-hold luminous glow + LGR specular rim shift */
-      dock.addEventListener('contextmenu', (e) => e.preventDefault());
-      dock.addEventListener('pointerdown', (e) => {
-        if (!mobileMQ.matches) return;
-        const r = dock.getBoundingClientRect();
-        dragging = true;
-        dragMoved = false;
-        startX = e.clientX;
-        touchNormX = Math.max(0.06, Math.min(0.94, (e.clientX - r.left) / r.width));
-        touchNormY = Math.max(0.1, Math.min(0.9, (e.clientY - r.top) / r.height));
-        pressTarget = 1;
-        dock.classList.add('is-pressed');
-        LGR.applySpecularOffset(dock, (touchNormX - 0.5) * 75, (touchNormY - 0.5) * 50, null, null, null);
-      });
-      dock.addEventListener('pointermove', (e) => {
-        if (!dragging) return;
-        const r = dock.getBoundingClientRect();
-        const nx = Math.max(0.08, Math.min(0.92, (e.clientX - r.left) / r.width));
-        touchNormX = nx;
-        touchNormY = Math.max(0.1, Math.min(0.9, (e.clientY - r.top) / r.height));
-        LGR.applySpecularOffset(dock, (nx - 0.5) * 75, (touchNormY - 0.5) * 50, null, null, null);
-        if (Math.abs(e.clientX - startX) > 6) {
-          if (!dragMoved) {
-            try { dock.setPointerCapture(e.pointerId); } catch {}
-          }
-          dragMoved = true;
-          targetLens = nx;
-          if (indicator) {
-            const pct = Math.max(0, Math.min(200, (nx * 3 - 0.5) * 100));
-            indicator.style.transition = 'none';
-            indicator.style.transform = `translateX(${pct.toFixed(1)}%) scaleX(1.10) scaleY(0.92)`;
-          }
-        }
-      });
-      const finishDockGesture = (e) => {
-        if (!dragging) return;
-        dragging = false;
-        pressTarget = 0;
-        dock.classList.remove('is-pressed');
-        if (indicator) {
-          indicator.style.transition = '';
-          indicator.style.transform = '';
-        }
-        if (dragMoved && e) {
-          const idx = Math.max(0, Math.min(2, Math.floor(touchNormX * 3)));
-          const tab = tabOrder[idx];
-          if (tab === 'home') window.__gpawayNavigatePage?.('home');
-          else if (tab === 'settings') window.__gpawayNavigatePage?.('settings');
-          else clickDesktopCourseTarget(lastMobileCourseSys, lastMobileUsView);
-          dock.dataset.activeIdx = String(idx);
-          targetLens = (idx + 0.5) / 3;
-          setTimeout(syncMobileNavState, 20);
-        } else {
-          syncLensFromAttr();
-        }
+    }
+    mobileDock.addEventListener('pointerdown', event => {
+      if (!mobileMQ.matches || reduceMotion.matches || !event.isPrimary || event.button !== 0) return;
+      const rect = mobileDock.getBoundingClientRect();
+      dockGesture = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        rect,
+        position: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
+        dragged: false
       };
-      dock.addEventListener('pointerup', finishDockGesture);
-      dock.addEventListener('pointercancel', finishDockGesture);
-
-      /* Apple Safari 26 Official Guideline: Use native CSS Liquid Glass on iOS/mobile touch (no WebGL compositor collision) */
-      if (window.matchMedia('(max-width: 760px), (pointer: coarse)').matches) {
-        dock.classList.add('no-webgl');
-        return;
+      drawDockLens();
+      mobileDock.classList.add('is-pressed');
+    });
+    mobileDock.addEventListener('pointermove', event => {
+      if (dockGesture?.pointerId !== event.pointerId) return;
+      const { rect, startX, dragged } = dockGesture;
+      dockGesture.position = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      if (!dragged && Math.abs(event.clientX - startX) > 7) {
+        dockGesture.dragged = true;
+        mobileDock.classList.add('is-dragging');
+        mobileDock.setPointerCapture(event.pointerId);
       }
-      /* Real-Time WebGL Shader (Desktop narrow preview fallback) */
-      let gl = null;
-      try {
-        gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
-      } catch {}
-      if (!gl) {
-        dock.classList.add('no-webgl');
-        return;
+      if (!dockFrame) dockFrame = requestAnimationFrame(drawDockLens);
+    });
+    function finishDockGesture(event) {
+      if (dockGesture?.pointerId !== event.pointerId) return;
+      const { dragged, position } = dockGesture;
+      dockGesture = null;
+      cancelAnimationFrame(dockFrame);
+      dockFrame = 0;
+      mobileDock.classList.remove('is-pressed', 'is-dragging');
+      dockLens.style.transform = '';
+      if (dragged && event.type === 'pointerup') {
+        mobileDockTabs[Math.min(2, Math.floor(position * 3))].click();
       }
-
-      const vsSrc = `
-        attribute vec2 aPos;
-        varying vec2 vUv;
-        void main() {
-          vUv = aPos * 0.5 + 0.5;
-          gl_Position = vec4(aPos, 0.0, 1.0);
-        }
-      `;
-      const fsSrc = `
-        precision mediump float;
-        varying vec2 vUv;
-        uniform vec2 uRes;
-        uniform float uTime;
-        uniform float uLensX;
-        uniform vec2 uTouch;
-        uniform float uPress;
-
-        float sdRoundedBox(vec2 p, vec2 b, float r) {
-          vec2 q = abs(p) - b + vec2(r);
-          return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-        }
-
-        vec3 sampleAmbient(vec2 uv, float t) {
-          vec3 base = vec3(0.945, 0.960, 0.992);
-          vec2 b1 = vec2(0.18 + 0.10 * sin(t * 0.52), 0.46 + 0.16 * cos(t * 0.38));
-          vec2 b2 = vec2(0.80 + 0.10 * cos(t * 0.44), 0.54 + 0.14 * sin(t * 0.46));
-          vec2 b3 = vec2(0.50 + 0.12 * sin(t * 0.32 + 1.4), 0.40 + 0.16 * cos(t * 0.35));
-          float w1 = exp(-dot(uv - b1, uv - b1) * 7.2);
-          float w2 = exp(-dot(uv - b2, uv - b2) * 6.8);
-          float w3 = exp(-dot(uv - b3, uv - b3) * 8.0);
-          return base + w1 * vec3(-0.16, 0.03, 0.18) + w2 * vec3(0.16, -0.03, -0.10) + w3 * vec3(0.02, -0.02, 0.16);
-        }
-
-        void main() {
-          vec2 aspect = vec2(uRes.x / max(uRes.y, 1.0), 1.0);
-          vec2 p = (vUv - 0.5) * aspect;
-          vec2 halfBox = vec2(0.5 * aspect.x, 0.5);
-          float d = sdRoundedBox(p, halfBox - 0.01, 0.48);
-          if (d > 0.0) discard;
-
-          /* Edge refraction width & Fresnel rim normal */
-          float edgeWidth = 0.20;
-          float edgeFactor = smoothstep(-edgeWidth, 0.0, d);
-          vec2 grad = normalize(p + vec2(1e-4));
-          vec2 refrUv = vUv - grad * (edgeFactor * edgeFactor * 0.068);
-
-          /* Active button lens refraction & FOV */
-          vec2 lensDelta = (vUv - vec2(uLensX, 0.5)) * vec2(aspect.x * 1.12, 1.32);
-          float lensDist = length(lensDelta);
-          float lensFov = exp(-lensDist * lensDist * 4.4);
-          refrUv -= lensDelta * (lensFov * (0.048 + 0.042 * uPress));
-
-          /* 5-tap Gaussian blur with visible RGB chromatic dispersion at glass rim */
-          float disp = edgeFactor * 0.015 + lensFov * 0.007;
-          vec3 col;
-          col.r = (sampleAmbient(refrUv + vec2(disp, 0.0), uTime).r + sampleAmbient(refrUv + vec2(0.016, 0.009), uTime).r) * 0.5;
-          col.g = (sampleAmbient(refrUv, uTime).g + sampleAmbient(refrUv - vec2(0.014, 0.009), uTime).g) * 0.5;
-          col.b = (sampleAmbient(refrUv - vec2(disp, 0.0), uTime).b + sampleAmbient(refrUv + vec2(-0.014, 0.011), uTime).b) * 0.5;
-
-          /* Edge specular intensity & size (top-left bright rim + bottom luminous ambient bounce) */
-          float rimMask = smoothstep(-0.095, -0.006, d);
-          float topLeftSpec = rimMask * smoothstep(-0.25, 0.9, -grad.y * 0.85 - grad.x * 0.45) * 0.85;
-          float bottomBounce = rimMask * smoothstep(0.05, 0.9, grad.y) * 0.36;
-
-          /* Finger-press luminous glow */
-          vec2 td = (vUv - uTouch) * aspect;
-          float fingerGlow = exp(-dot(td, td) * 5.8) * uPress * 0.68;
-
-          float mixAmt = clamp(0.28 + topLeftSpec + lensFov * 0.20 + fingerGlow, 0.0, 1.0);
-          vec3 finalCol = mix(col, vec3(1.0), mixAmt);
-          finalCol = clamp(finalCol + vec3(0.66, 0.82, 1.0) * bottomBounce * 0.48, 0.0, 1.0);
-          float alpha = clamp(0.56 + rimMask * 0.28 + fingerGlow * 0.20, 0.0, 1.0);
-          gl_FragColor = vec4(finalCol * alpha, alpha);
-        }
-      `;
-
-      function compile(type, src) {
-        const sh = gl.createShader(type);
-        gl.shaderSource(sh, src);
-        gl.compileShader(sh);
-        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
-        return sh;
-      }
-      const vs = compile(gl.VERTEX_SHADER, vsSrc);
-      const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
-      if (!vs || !fs) { dock.classList.add('no-webgl'); return; }
-      const prog = gl.createProgram();
-      gl.attachShader(prog, vs);
-      gl.attachShader(prog, fs);
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { dock.classList.add('no-webgl'); return; }
-
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
-      const aPos = gl.getAttribLocation(prog, 'aPos');
-      const uRes = gl.getUniformLocation(prog, 'uRes');
-      const uTime = gl.getUniformLocation(prog, 'uTime');
-      const uLensX = gl.getUniformLocation(prog, 'uLensX');
-      const uTouch = gl.getUniformLocation(prog, 'uTouch');
-      const uPress = gl.getUniformLocation(prog, 'uPress');
-
-      let dockGlRaf = 0;
-      function kickDockGL() {
-        if (dockGlRaf) return;
-        dockGlRaf = requestAnimationFrame(renderDockGL);
-      }
-      function renderDockGL(now) {
-        dockGlRaf = 0;
-        if (mobileMQ.matches && !document.getElementById('app-shell')?.hidden) {
-          const w = Math.max(1, Math.round(dock.clientWidth * Math.min(2, window.devicePixelRatio || 1)));
-          const h = Math.max(1, Math.round(dock.clientHeight * Math.min(2, window.devicePixelRatio || 1)));
-          if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-          currentLens += (targetLens - currentLens) * 0.24;
-          pressCurrent += (pressTarget - pressCurrent) * 0.26;
-          gl.viewport(0, 0, w, h);
-          gl.clearColor(0, 0, 0, 0);
-          gl.clear(gl.COLOR_BUFFER_BIT);
-          gl.useProgram(prog);
-          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-          gl.enableVertexAttribArray(aPos);
-          gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-          gl.uniform2f(uRes, w, h);
-          gl.uniform1f(uTime, now * 0.001);
-          gl.uniform1f(uLensX, currentLens);
-          gl.uniform2f(uTouch, touchNormX, 1.0 - touchNormY);
-          gl.uniform1f(uPress, pressCurrent);
-          gl.drawArrays(gl.TRIANGLES, 0, 6);
-        }
-        const settled = !dragging && Math.abs(targetLens - currentLens) < 0.0015 && Math.abs(pressTarget - pressCurrent) < 0.002;
-        if (!settled) dockGlRaf = requestAnimationFrame(renderDockGL);
-      }
-      dock.addEventListener('pointerdown', kickDockGL, { passive: true });
-      dock.addEventListener('pointermove', () => { if (dragging) kickDockGL(); }, { passive: true });
-      dock.addEventListener('pointerup', kickDockGL, { passive: true });
-      dock.addEventListener('pointercancel', kickDockGL, { passive: true });
-      new MutationObserver(kickDockGL).observe(dock, { attributes: true, attributeFilter: ['data-active-idx'] });
-      const shellEl = document.getElementById('app-shell');
-      if (shellEl) new MutationObserver(() => setTimeout(kickDockGL, 40)).observe(shellEl, { attributes: true, attributeFilter: ['hidden'] });
-      window.addEventListener('resize', kickDockGL, { passive: true });
-      setTimeout(kickDockGL, 80);
-    })();
+    }
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) {
+      mobileDock.addEventListener(type, event => {
+        if (type === 'lostpointercapture' && event.target !== mobileDock) return;
+        if (type !== 'pointerleave' || !dockGesture?.dragged) finishDockGesture(event);
+      });
+    }
 
     LGR.init();
   })();

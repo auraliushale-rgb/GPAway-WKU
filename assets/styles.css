@@ -122,7 +122,7 @@
 
   color: var(--ink);
   color-scheme: light;
-  background: #E9EEED;
+  background: #F5F6F8;
   font-family: var(--font-editorial);
   font-size: 16px;
   line-height: 1.52;
@@ -170,10 +170,10 @@ summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 select { appearance: none; cursor: pointer; }
 
-/* Root Canvas (#E9EEED on html ONLY; body MUST stay transparent so .lg-ambient-blobs at z-index:-1 shines directly behind all glass!) */
+/* Root Canvas (#F5F6F8 on html ONLY; body MUST stay transparent so .lg-ambient-blobs at z-index:-1 shines directly behind all glass!) */
 html {
   color-scheme: light;
-  background-color: #E9EEED;
+  background-color: #F5F6F8;
 }
 body {
   display: flow-root;
@@ -2208,7 +2208,7 @@ dialog {
 #logout-dialog { width: min(calc(100% - 32px), 420px); }
 
 dialog::backdrop {
-  background: rgb(207 219 216 / 17%);
+  background: rgb(225 228 234 / 17%);
   -webkit-backdrop-filter: blur(7px);
           backdrop-filter: blur(7px);
   opacity: 1;
@@ -2358,8 +2358,10 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 }
 .remove-rule:hover { background: rgba(46, 48, 54, 0.08); color: var(--ink-strong); }
 
-.registration-source { padding: 12px 24px; margin: 0; border-bottom: 1px solid var(--separator); background: rgba(255, 255, 255, 0.44); }
-#registration-options { background: transparent; }
+#registration-dialog { --registration-inset: 22px; }
+#registration-dialog .dialog-head { padding: 12px var(--registration-inset) 8px; }
+#registration-options { padding: 8px var(--registration-inset) 12px; background: transparent; }
+#registration-options .registration-option { padding-block: 9px; }
 .registration-option-group { border: 1px solid rgba(255, 255, 255, 0.88); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.64); overflow: hidden; }
 .registration-option-group + .registration-option-group { margin-top: 12px; }
 .registration-option-group h3, .registration-option-group > summary { padding: 10px 14px; background: rgba(255, 255, 255, 0.66); color: var(--ink-strong); font-size: 14.5px; font-weight: 700; }
@@ -2498,20 +2500,16 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
    - Zero-overlap route switching between #auth-page and #app-shell
    - Apple-ID 2-step progressive username -> password reveal
    ============================================================================ */
-#app-shell.is-entering header.masthead {
-  animation: route-enter 480ms var(--settle-spring) both;
-}
 #app-shell.is-entering main.wrap {
-  animation: route-enter 520ms 55ms var(--settle-spring) both;
+  animation: route-enter 190ms var(--ease-out);
 }
 #app-shell.is-exiting {
   opacity: 0;
-  transform: scale(0.988);
-  transition: opacity 210ms var(--ease-out), transform 210ms var(--ease-out);
+  transition: opacity 140ms var(--ease-out);
   pointer-events: none;
 }
 @keyframes route-enter {
-  from { opacity: 0; transform: translateY(12px) scale(0.99); }
+  from { opacity: .82; transform: translateY(6px) scale(.997); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -2521,19 +2519,13 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   flex-direction: column;
   justify-content: space-between;
   padding: clamp(20px, 2.8vw, 34px) clamp(24px, 4.5vw, 60px) clamp(18px, 2.2vw, 26px);
-  animation: auth-page-in 420ms var(--settle-spring) both;
-  transition: opacity 230ms var(--ease-out), transform 250ms var(--ease-out);
+  transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
 }
 .auth-page.is-exiting {
   opacity: 0;
   transform: translateY(-10px) scale(0.988);
   pointer-events: none;
 }
-@keyframes auth-page-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
 .auth-topbar {
   width: min(100%, 1080px);
   margin-inline: auto;
@@ -3002,43 +2994,25 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .auth-step-next:active { transform: translateY(-50%) scale(0.92); }
 .auth-step-next.is-done { opacity: 0; pointer-events: none; transform: translateY(-50%) scale(0.85); }
 
-/* Fluid Apple-Grade Synchronized Reveal for Auth Steps (Crisp Fade + Smooth Height, Zero Sliced Borders) */
+/* Shared timing keeps field height, spacing and opacity reversible mid-transition. */
 .auth-reveal {
   display: grid;
   grid-template-rows: 1fr;
-  margin-top: 14px;
-  transition:
-    grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    margin-top 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  margin-top: 12px;
+  transition: grid-template-rows 210ms var(--ease-out), margin-top 210ms var(--ease-out);
 }
 .auth-reveal > .auth-reveal-inner {
   min-height: 0;
-  overflow: hidden;
-  padding: 2px;
-  margin: -2px;
+  overflow: clip;
   opacity: 1;
-  transform: translate3d(0, 0, 0);
-  transition:
-    opacity 180ms ease-out 70ms,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1) 40ms;
+  transition: opacity 170ms var(--ease-out);
 }
 .auth-reveal.is-collapsed {
   grid-template-rows: 0fr;
   margin-top: 0;
   pointer-events: none;
-  transition:
-    grid-template-rows 200ms cubic-bezier(0.22, 1, 0.36, 1) 40ms,
-    margin-top 200ms cubic-bezier(0.22, 1, 0.36, 1) 40ms;
 }
-.auth-reveal.is-collapsed > .auth-reveal-inner {
-  padding: 0;
-  margin: 0;
-  opacity: 0;
-  transform: translate3d(0, -4px, 0);
-  transition:
-    opacity 90ms ease-in 0ms,
-    transform 120ms ease-in 0ms;
-}
+.auth-reveal.is-collapsed > .auth-reveal-inner { opacity: 0; }
 
 .field-subhint {
   display: block;
@@ -3225,8 +3199,8 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   overflow: hidden;
   pointer-events: none;
   contain: strict;
-  background-color: #E9EEED;
-  background-image: linear-gradient(108deg, #e4eae9, #f3f0eb 52%, #dce7e5);
+  background-color: #F5F6F8;
+  background-image: linear-gradient(120deg, #fafbfc, #f2f3f5 74%, #eceef1);
 }
 .lg-blob {
   display: none !important;
@@ -3288,7 +3262,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   border: 1px solid rgba(255, 255, 255, 0.58) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.90),
-    inset 0 -1.5px 3px rgb(70 105 99 / 9%),
+    inset 0 -1.5px 3px rgb(46 48 54 / 7%),
     0 0 0 0.5px rgba(15, 23, 42, 0.055),
     0 12px 36px -14px rgb(35 51 48 / 10%),
     0 2px 8px rgba(15, 23, 42, 0.035);
@@ -3443,17 +3417,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .mobile-auth-logo {
   display: none;
 }
-.mobile-dock-gl {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 0;
-}
-.mobile-dock.no-webgl .mobile-dock-gl { display: none; }
-
 /* Desktop hides dedicated mobile iOS 26 Liquid Glass dock, courses bar & mobile auth CTA */
 .mobile-dock,
 .mobile-courses-nav,
@@ -3461,20 +3424,34 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   display: none;
 }
 
-/* Registration source buttons side-by-side on a single row */
+/* The two choices form one compact control above the scrolling course list. */
 .registration-source {
-  display: grid !important;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 10px 16px !important;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  margin: 5px var(--registration-inset) 0;
+  border: 0;
+  border-radius: 15px;
+  background: rgb(38 43 54 / 6%);
 }
 .registration-source > .button {
   width: 100%;
   min-width: 0;
-  padding: 0 10px;
-  font-size: 13px;
-  white-space: nowrap;
+  min-height: 34px;
+  padding: 3px 8px;
+  border-radius: 12px;
   justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink-secondary);
+}
+.registration-source > .button[aria-pressed="true"] {
+  color: var(--ink-strong);
+  background: rgb(255 255 255 / 85%);
+  box-shadow: inset 0 1px #fff, 0 1px 4px rgb(36 40 49 / 10%);
 }
 
 /* ============================================================================
@@ -3555,7 +3532,7 @@ label.course-search input[type="search"]:focus-visible,
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    background-color: #E9EEED !important;
+    background-color: #F5F6F8 !important;
   }
   /* Authentic Translucent Liquid Glass on Mobile (liquid-glass-react + apple-design):
      - Keep static %-mapped luminous pastel light field visible behind all glass!
@@ -3563,8 +3540,7 @@ label.course-search input[type="search"]:focus-visible,
        (root blur(14px) saturate(1.9) + clear-rim .lg__tint + -135deg .lg__specular).
      - Strictly ONE layer of glass per stack: inner controls (.course-button, .setting-link, etc.)
        use translucent crystal inner-plates with backdrop-filter: none for 60-120fps scrolling! */
-  .lg-blob,
-  .mobile-dock-gl {
+  .lg-blob {
     display: none !important;
   }
   .lg-surface {
@@ -3607,7 +3583,7 @@ label.course-search input[type="search"]:focus-visible,
   html {
     overflow-x: clip;
     overscroll-behavior-y: auto;
-    background-color: #E9EEED !important;
+    background-color: #F5F6F8 !important;
     min-height: 100svh;
     min-height: 100dvh;
   }
@@ -3783,7 +3759,7 @@ label.course-search input[type="search"]:focus-visible,
             backdrop-filter: blur(20px) saturate(1.95) brightness(1.04) !important;
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.92),
-      inset 0 -1.5px 3px rgb(70 105 99 / 9%),
+      inset 0 -1.5px 3px rgb(46 48 54 / 7%),
       0 0 0 0.5px rgba(15, 23, 42, 0.06),
       0 22px 52px -12px rgba(15, 23, 42, 0.16) !important;
     display: flex;
@@ -3872,43 +3848,45 @@ label.course-search input[type="search"]:focus-visible,
     padding: 6px;
     border-radius: 999px;
     overflow: hidden;
-    touch-action: none;
+    touch-action: pan-y;
     user-select: none;
     z-index: 50;
-    background: rgba(255, 255, 255, 0.16);
-    -webkit-backdrop-filter: blur(18px) saturate(2.0) brightness(1.04);
-            backdrop-filter: blur(18px) saturate(2.0) brightness(1.04);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.92),
-      inset 0 -1.5px 3px rgb(70 105 99 / 9%),
-      0 0 0 0.5px rgba(15, 23, 42, 0.07),
-      0 14px 34px rgba(15, 23, 42, 0.13);
-    transition: transform 220ms cubic-bezier(0.22, 1.15, 0.36, 1), box-shadow 220ms ease;
+    background: linear-gradient(176deg, rgb(255 255 255 / 62%), rgb(255 255 255 / 30%));
+    border: 1px solid rgb(255 255 255 / 82%);
+    -webkit-backdrop-filter: blur(16px) saturate(1.12);
+            backdrop-filter: blur(16px) saturate(1.12);
+    box-shadow: inset 0 1px 1px #fff, inset 0 -1px 2px rgb(70 78 92 / 13%),
+      0 1px 1px rgb(31 37 50 / 10%), 0 7px 24px rgb(31 37 50 / 13%);
   }
-  .mobile-dock.is-pressed {
-    transform: translate3d(-50%, 0, 0) scale(0.982, 0.968);
+  .mobile-dock::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at var(--dock-light-x, 50%) 0%, rgb(255 255 255 / 95%), transparent 57%);
+    opacity: 0;
+    transition: opacity 160ms ease-out;
   }
-  .mobile-dock.no-webgl {
-    background: rgba(255, 255, 255, 0.16);
-  }
+  .mobile-dock.is-pressed::before { opacity: 1; }
   .mobile-dock-indicator {
     position: absolute;
     z-index: 0;
-    top: 6px;
-    bottom: 6px;
-    left: 6px;
-    width: calc((100% - 12px) / 3);
+    inset: 5px auto 5px 5px;
+    width: calc((100% - 10px) / 3);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.88);
-    box-shadow:
-      inset 0 1px 0 #FFFFFF,
-      0 0 0 0.5px rgba(34, 36, 42, 0.06),
-      0 3px 10px rgba(15, 23, 42, 0.08);
-    transition: transform 340ms cubic-bezier(0.22, 1.15, 0.36, 1);
+    background: linear-gradient(170deg, rgb(255 255 255 / 89%), rgb(240 243 249 / 63%));
+    box-shadow: inset 0 1px 1px #fff, inset 0 -1px 2px rgb(91 104 125 / 16%),
+      0 2px 6px rgb(31 37 50 / 11%);
+    transform: translate3d(var(--dock-lens-offset, 0%), 0, 0);
+    transition: transform 255ms cubic-bezier(.19,.86,.33,1.09);
     pointer-events: none;
   }
-  .mobile-dock[data-active-idx="1"] .mobile-dock-indicator { transform: translateX(100%); }
-  .mobile-dock[data-active-idx="2"] .mobile-dock-indicator { transform: translateX(200%); }
+  .mobile-dock[data-active-idx="1"] { --dock-lens-offset: 100%; }
+  .mobile-dock[data-active-idx="2"] { --dock-lens-offset: 200%; }
+  .mobile-dock.is-pressed .mobile-dock-indicator {
+    transform: translate3d(var(--dock-lens-offset, 0%), 0, 0) scale(.96);
+  }
+  .mobile-dock.is-dragging .mobile-dock-indicator { transition: none; }
 
   .mobile-dock-tab {
     position: relative;
@@ -4207,7 +4185,6 @@ label.course-search input[type="search"]:focus-visible,
     display: none !important;
   }
   #courses-page.is-mobile-searching #course-search-results:not([hidden]) {
-    animation: m-course-switch-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* Registration Toolbar: Term Picker + Add Course side-by-side on ONE row! */
@@ -4365,73 +4342,8 @@ label.course-search input[type="search"]:focus-visible,
   }
   .browser-grid { grid-template-columns: 1fr; }
 
-  /* Dedicated Mobile iOS 26 Spring Animations (Fluid, Tactile, Zero Blank-Opacity Flash!) */
-  @keyframes ios-page-enter {
-    0%   { transform: translate3d(0, 10px, 0) scale(0.99); }
-    100% { transform: translate3d(0, 0, 0) scale(1); }
-  }
-  @keyframes m-card-spring {
-    0%   { transform: translate3d(0, 12px, 0) scale(0.985); }
-    72%  { transform: translate3d(0, -1px, 0) scale(1.003); }
-    100% { transform: translate3d(0, 0, 0) scale(1); }
-  }
-  @keyframes m-course-switch-in {
-    0%   { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.982); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-  }
-  @keyframes m-course-title-in {
-    0%   { opacity: 0; transform: translate3d(0, 8px, 0); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0); }
-  }
-  @keyframes m-ios-push-in {
-    0%   { transform: translate3d(100%, 0, 0); }
-    100% { transform: translate3d(0, 0, 0); }
-  }
-  @keyframes m-ios-pop-in {
-    0%   { transform: translate3d(-18%, 0, 0) scale(0.98); opacity: 0.72; }
-    100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
-  }
-  @keyframes ios-modal-pop {
-    0%   { opacity: 0; transform: scale(0.90) translate3d(0, 10px, 0); }
-    70%  { opacity: 1; transform: scale(1.012) translate3d(0, -1px, 0); }
-    100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
-  }
-  @keyframes ios-backdrop-enter {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-  }
-  #home-page:not([hidden]),
-  #courses-page:not([hidden]),
-  #settings-page:not([hidden]) {
-    animation: ios-page-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  #home-page:not([hidden]) .overview-card:nth-child(1) {
-    animation: m-card-spring 380ms cubic-bezier(0.22, 1, 0.36, 1) 20ms both;
-  }
-  #home-page:not([hidden]) .overview-card:nth-child(2) {
-    animation: m-card-spring 380ms cubic-bezier(0.22, 1, 0.36, 1) 85ms both;
-  }
-  #settings-page:not([hidden]) .settings-sections > .card:nth-child(1) {
-    animation: m-card-spring 360ms cubic-bezier(0.22, 1, 0.36, 1) 15ms both;
-  }
-  #settings-page:not([hidden]) .settings-sections > .card:nth-child(2) {
-    animation: m-card-spring 360ms cubic-bezier(0.22, 1, 0.36, 1) 65ms both;
-  }
-  #settings-page:not([hidden]) .settings-sections > .card:nth-child(3) {
-    animation: m-card-spring 360ms cubic-bezier(0.22, 1, 0.36, 1) 115ms both;
-  }
-  .m-course-switch-in {
-    animation: m-course-switch-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .m-course-title-in {
-    animation: m-course-title-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .settings-subpage.is-push-in {
-    animation: m-ios-push-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .settings-sections.is-pop-in {
-    animation: m-ios-pop-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
+  .settings-subpage.is-push-in { animation: subpage-push-in 210ms var(--ease-out); }
+  .settings-sections.is-pop-in { animation: subpage-pop-in 180ms var(--ease-out); }
   .settings-logout-row {
     color: #B42318 !important;
     font-weight: 700;
@@ -4508,7 +4420,6 @@ label.course-search input[type="search"]:focus-visible,
       inset 0 1px 0 rgba(255, 255, 255, 0.92),
       0 0 0 0.5px rgba(15, 23, 42, 0.08),
       0 20px 52px rgba(15, 23, 42, 0.22);
-    animation: ios-modal-pop 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* Centered Apple Liquid Glass Modals on Mobile (Single-layer blur; never double-blur ::backdrop!) */
@@ -4550,10 +4461,6 @@ label.course-search input[type="search"]:focus-visible,
   dialog[open] {
     display: flex;
     flex-direction: column;
-    animation: ios-modal-pop 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  dialog[open]::backdrop {
-    animation: ios-backdrop-enter 200ms ease-out;
   }
   dialog::before {
     display: none;
@@ -4612,7 +4519,8 @@ label.course-search input[type="search"]:focus-visible,
    - Portrait stacks Auth & Overview cleanly; Landscape uses 2-column split
    - Touch iPadOS Safari: 60fps zero-square-box clipping & text-selection lock
    ============================================================================ */
-@media (min-width: 761px) and (max-width: 1180px) {
+@media (min-width: 761px) and (max-width: 1180px),
+       (min-width: 1181px) and (max-width: 1400px) and (any-pointer: coarse) {
   .masthead {
     inset: 16px auto 16px 16px;
     width: 196px;
@@ -4656,8 +4564,8 @@ label.course-search input[type="search"]:focus-visible,
     min-height: 44px;
   }
 
-  /* iPad Portrait (761px – 960px): graceful single-column stacking with zero cramping */
-  @media (max-width: 960px) {
+  /* Stack the iPad workspace in portrait or when the window is narrow. */
+  @media (orientation: portrait), (max-width: 960px) {
     .auth-page {
       padding: 24px 28px 36px;
     }
@@ -4691,8 +4599,8 @@ label.course-search input[type="search"]:focus-visible,
     }
   }
 
-  /* iPad Landscape (961px – 1180px): balanced 2-column split */
-  @media (min-width: 961px) {
+  /* Use both columns when the iPad has room in landscape. */
+  @media (orientation: landscape) and (min-width: 961px) {
     .auth-stage {
       grid-template-columns: minmax(0, 1fr) 392px;
       gap: 36px;
@@ -4737,15 +4645,87 @@ label.course-search input[type="search"]:focus-visible,
   }
 }
 
-/* Let the page soften behind the dialog while keeping its controls sharp. */
-dialog.lg-surface {
-  --lg-tint: transparent;
-  --lg-backdrop-override: none;
-  background: var(--glass-sheet) !important;
-  border-color: rgb(255 255 255 / 88%) !important;
-  box-shadow: 0 14px 38px rgb(35 51 48 / 13%);
+/* Static material is available before the first frame of any navigation. */
+:is(.card, .overview-card, .start-card, .mobile-courses-nav) {
+  background: rgb(255 255 255 / 42%);
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+}
+.auth-card {
+  background: rgb(255 255 255 / 61%);
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+  box-shadow: inset 0 1px #fff, 0 0 0 1px rgb(35 40 51 / 7%), 0 15px 36px rgb(35 40 51 / 9%);
+}
+.auth-field input {
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+}
+dialog {
+  background: var(--glass-sheet);
+  border: 1px solid rgb(255 255 255 / 88%);
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+  box-shadow: 0 14px 38px rgb(30 35 46 / 13%);
 }
 dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 11%); }
+#password-reset-success { width: min(380px, calc(100% - 32px)); background: rgb(255 255 255 / 78%); }
+
+@media (max-width: 760px) {
+  .auth-card {
+    inset: auto max(12px, env(safe-area-inset-right))
+      calc(max(8px, env(safe-area-inset-bottom)) + var(--auth-keyboard-inset, 0px))
+      max(12px, env(safe-area-inset-left));
+    max-height: calc(var(--auth-visible-height, 100dvh) - max(12px, env(safe-area-inset-top)) - 12px);
+    padding: 12px clamp(14px, 4vw, 20px) 16px;
+    border-radius: 24px;
+    background: rgb(255 255 255 / 83%) !important;
+    -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    transform: translate3d(0, 16px, 0);
+    transition: transform 210ms var(--ease-out), opacity 155ms ease-out, visibility 0s linear 210ms;
+  }
+  .auth-page:has(.auth-card.is-mobile-open) { touch-action: auto; }
+  .auth-card.is-mobile-open {
+    transition: transform 210ms var(--ease-out), opacity 155ms ease-out, visibility 0s;
+  }
+  .mobile-auth-topbar { margin-bottom: 6px; }
+  .mobile-auth-back { min-height: 44px; }
+  .auth-card-head { margin-bottom: 8px; }
+  .auth-card-head .mobile-auth-logo { display: none; }
+  .auth-card-head h2 { font-size: 23px; }
+  .auth-card .auth-reveal:not(.is-collapsed) { margin-top: 9px; }
+  .auth-card .auth-agree-box { padding: 8px 10px; }
+  .auth-card .auth-submit { margin-top: 10px; min-height: 44px; }
+
+  #registration-dialog { --registration-inset: 13px; }
+  .registration-source > .button { min-height: 44px; }
+  #registration-options .registration-option { min-height: 48px; }
+  #course-dialog, #registration-dialog {
+    inset: auto 0 calc(env(safe-area-inset-bottom) + 8px);
+    margin: 0 auto;
+    max-height: 88dvh;
+    --dialog-height: 88dvh;
+    background: rgb(255 255 255 / 70%);
+    -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+  }
+}
+@media (min-width: 761px) and (max-width: 1180px),
+       (min-width: 1181px) and (max-width: 1400px) and (any-pointer: coarse) {
+  .auth-reveal { transition-duration: 195ms; }
+  .auth-card { max-width: 420px; }
+  .auth-stage { gap: 26px; }
+  .settings-subpage.is-push-in { animation: tablet-panel-in 200ms var(--ease-out); }
+  .settings-sections.is-pop-in { animation: tablet-panel-in 170ms var(--ease-out); }
+  @keyframes tablet-panel-in {
+    from { opacity: .85; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  #registration-dialog { --registration-inset: 18px; }
+  .registration-source > .button { min-height: 44px; }
+}
 
 @media (max-width: 360px) {
   #agreement-register-actions > .button, #agreement-review-actions > .button { white-space: normal; }
@@ -4764,14 +4744,14 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 11%); 
 @media (prefers-reduced-transparency: reduce) {
   html { background: #F5F6F8 !important; }
   .lg-ambient-blobs { display: none !important; }
-  :is(.masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, .lg-surface) {
+  :is(.masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, .mobile-dock, .mobile-courses-nav, .lg-surface) {
     --lg-backdrop-override: none;
     background: #FFFFFF !important;
     -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
   }
   .lg__tint, .lg__specular, .lg__glow { display: none !important; }
-  dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  dialog::backdrop { background: rgb(28 32 41 / 23%); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
   :root { --separator: rgba(46, 48, 54, 0.30); --separator-strong: rgba(46, 48, 54, 0.52); --ink-secondary: rgba(46, 48, 54, 0.85); }
