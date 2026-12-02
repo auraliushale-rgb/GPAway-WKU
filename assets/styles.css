@@ -3516,38 +3516,46 @@ label.course-search input[type="search"]:focus-visible,
 
 @media (max-width: 760px) {
   html {
+    color-scheme: light;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     background-color: #F4F5F8 !important;
   }
-  /* 120FPS ProMotion Mobile Optimization:
-     - ZERO offscreen backdrop-filter / mask-image on scrolling cards & inner controls
-     - Keep real Liquid Glass backdrop-filter ONLY on floating chrome (#mobile-dock, #mobile-courses-nav, search pill, open dialogs) */
-  .lg-blob {
-    animation: none !important;
-  }
+  /* Apple Safari 26 Official Mobile Adaptation & 120FPS ProMotion Optimization:
+     - Hide fixed ambient blobs on narrow portrait screens so Safari 26 edge-sampling &
+       canvas color match Desktop (#F4F5F8) identically with ZERO full-screen overdraw.
+     - Disable backdrop-filter on ALL scrolling surfaces & controls (Apple WebKit guideline);
+       reserve single-layer blur(20px) saturate(180%) ONLY for floating #mobile-dock & open modals. */
+  .lg-ambient-blobs,
+  .lg-blob,
   .lgr-layer,
   .lgr-warp,
   .lgr-rim,
-  .lgr-hover-glow {
+  .lgr-hover-glow,
+  .mobile-dock-gl {
     display: none !important;
   }
   .card,
   .overview-card,
   .start-card,
   .lgr-mounted {
-    background: rgba(255, 255, 255, 0.78) !important;
+    background: rgba(255, 255, 255, 0.90) !important;
     -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
     -webkit-mask-image: none !important;
             mask-image: none !important;
-    border: 1px solid rgba(255, 255, 255, 0.90) !important;
+    border: 1px solid rgba(255, 255, 255, 0.95) !important;
     box-shadow:
-      inset 0 1px 0 #FFFFFF,
-      0 8px 24px -10px rgba(15, 23, 42, 0.08),
-      0 1px 3px rgba(15, 23, 42, 0.03) !important;
+      0 0 0 0.5px rgba(15, 23, 42, 0.055),
+      0 4px 16px -4px rgba(15, 23, 42, 0.065) !important;
     isolation: auto !important;
+    contain: layout style;
   }
+  .button,
+  .course-button,
+  .setting-link,
+  .badge,
+  .pv-card,
   .inline-link,
   .doc-download-pill,
   .settings-back-btn,
@@ -3555,6 +3563,13 @@ label.course-search input[type="search"]:focus-visible,
   label.course-search input[type="search"] {
     -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
+  }
+  .course-button,
+  .setting-link {
+    contain: layout style;
+  }
+  button, a, summary, [role="tab"] {
+    touch-action: manipulation;
   }
   /* Mobile Content Protection: Lock text selection & iOS long-press callout outside inputs */
   html, body, #app-shell, #auth-page, main, section, div, p, span, h1, h2, h3, label, button, a, li, summary, small, strong {
@@ -3581,6 +3596,7 @@ label.course-search input[type="search"]:focus-visible,
     overscroll-behavior-y: auto;
     background-color: #F4F5F8 !important;
     background-image: none !important;
+    min-height: 100svh;
     min-height: 100dvh;
   }
   body:has(dialog[open]),
@@ -3592,13 +3608,14 @@ label.course-search input[type="search"]:focus-visible,
   /* Hide desktop sidebar completely on mobile; use dedicated iOS 26 3-tab Liquid Glass Dock */
   .masthead { display: none !important; }
 
-  /* Claude-Style Minimal Full-Screen Mobile Landing Page (Uniform solid tone, zero seam!) */
+  /* Claude-Style Minimal Full-Screen Mobile Landing Page (Apple Safari 26 svh/dvh + Safe Area) */
   .auth-page {
-    padding: max(18px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom));
+    padding: max(18px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
     gap: 0;
+    height: 100svh;
     height: 100dvh;
     max-height: 100dvh;
-    min-height: 100dvh;
+    min-height: 100svh;
     background: #F4F5F8;
     overflow: hidden;
     overscroll-behavior: none;
@@ -3818,9 +3835,9 @@ label.course-search input[type="search"]:focus-visible,
     align-items: center;
     position: fixed;
     left: 50%;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    transform: translateX(-50%) scale(1);
-    width: min(calc(100% - 28px), 356px);
+    bottom: calc(env(safe-area-inset-bottom) + 10px);
+    transform: translate3d(-50%, 0, 0);
+    width: min(calc(100% - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)), 356px);
     height: 62px;
     padding: 6px;
     border-radius: 999px;
@@ -3828,34 +3845,29 @@ label.course-search input[type="search"]:focus-visible,
     touch-action: none;
     user-select: none;
     z-index: 50;
-    background: rgba(255, 255, 255, 0.44);
-    -webkit-backdrop-filter: blur(30px) saturate(215%) brightness(1.04);
-            backdrop-filter: blur(30px) saturate(215%) brightness(1.04);
+    /* Apple Official Liquid Glass Regular Material (pure CSS, zero WebGL overhead) */
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+            backdrop-filter: blur(20px) saturate(180%);
     box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
-      inset 1.5px 0 0 rgba(255, 255, 255, 0.72),
-      inset 0 -1.5px 2px rgba(126, 148, 192, 0.18),
-      0 0 0 0.5px rgba(34, 36, 42, 0.08),
-      0 14px 36px rgba(15, 23, 42, 0.13),
-      0 3px 8px rgba(15, 23, 42, 0.05);
+      inset 0 1px 0 rgba(255, 255, 255, 0.88),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.36),
+      0 0 0 0.5px rgba(15, 23, 42, 0.08),
+      0 12px 30px rgba(15, 23, 42, 0.12);
     transition: transform 220ms cubic-bezier(0.22, 1.15, 0.36, 1), box-shadow 220ms ease;
   }
   .mobile-dock.is-pressed {
-    transform: translateX(-50%) scale(0.982, 0.968);
+    transform: translate3d(-50%, 0, 0) scale(0.982, 0.968);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 1),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.85),
-      0 0 0 0.5px rgba(34, 36, 42, 0.08),
-      0 10px 26px rgba(15, 23, 42, 0.10);
-  }
-  /* rdev/liquid-glass-react dual specular rims layered over WebGL Dock */
-  .mobile-dock > .lgr-rim {
-    z-index: 4;
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.75),
+      0 0 0 0.5px rgba(15, 23, 42, 0.08),
+      0 8px 22px rgba(15, 23, 42, 0.10);
   }
   .mobile-dock.no-webgl {
-    background: rgba(255, 255, 255, 0.62);
-    -webkit-backdrop-filter: blur(32px) saturate(210%) brightness(1.04);
-            backdrop-filter: blur(32px) saturate(210%) brightness(1.04);
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+            backdrop-filter: blur(20px) saturate(180%);
   }
   .mobile-dock-indicator {
     position: absolute;
@@ -3926,14 +3938,13 @@ label.course-search input[type="search"]:focus-visible,
     padding: 8px;
     border-radius: 22px;
     overflow: hidden;
-    background: rgba(255, 255, 255, 0.74);
-    -webkit-backdrop-filter: blur(26px) saturate(190%) brightness(1.02);
-            backdrop-filter: blur(26px) saturate(190%) brightness(1.02);
+    background: rgba(255, 255, 255, 0.90);
+    -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.95);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.98),
-      inset 0 0 0 0.75px rgba(255, 255, 255, 0.72),
-      0 0 0 0.5px rgba(34, 36, 42, 0.065),
-      0 10px 26px rgba(15, 23, 42, 0.08);
+      0 0 0 0.5px rgba(15, 23, 42, 0.055),
+      0 4px 16px -4px rgba(15, 23, 42, 0.065);
   }
 
   .m-seg {
@@ -4018,12 +4029,14 @@ label.course-search input[type="search"]:focus-visible,
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(15, 23, 42, 0.12);
   }
 
-  /* Mobile Content & Dedicated Mobile Cards (Balanced rhythm, generous top breathing room) */
+  /* Mobile Content & Dedicated Mobile Cards (Apple Official Safe Area Insets on all 4 edges) */
   main.wrap {
     width: auto;
-    margin-inline: 16px;
-    padding-top: calc(22px + env(safe-area-inset-top));
-    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+    margin-inline: 0;
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-top: calc(18px + env(safe-area-inset-top));
+    padding-bottom: calc(108px + env(safe-area-inset-bottom));
   }
   .page-heading { margin: 8px 0 18px; }
   h1 { font-size: 27px; letter-spacing: -0.01em; line-height: 1.22; }
@@ -4074,11 +4087,11 @@ label.course-search input[type="search"]:focus-visible,
     overflow: hidden;
     display: flex;
     align-items: center;
-    background: rgba(255, 255, 255, 0.68);
-    -webkit-backdrop-filter: blur(24px) saturate(200%);
-            backdrop-filter: blur(24px) saturate(200%);
-    border: 1px solid rgba(255, 255, 255, 0.72);
-    box-shadow: inset 0 1.5px 0 #FFFFFF, 0 6px 18px rgba(15, 23, 42, 0.08);
+    background: rgba(255, 255, 255, 0.90);
+    -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
     transition:
       width 340ms cubic-bezier(0.22, 1, 0.36, 1),
       background 220ms ease,
@@ -4464,17 +4477,17 @@ label.course-search input[type="search"]:focus-visible,
     max-block-size: 66dvh;
     padding: 12px;
     border-radius: 24px;
-    background: rgba(255, 255, 255, 0.80);
-    -webkit-backdrop-filter: blur(36px) saturate(210%) brightness(1.03);
-            backdrop-filter: blur(36px) saturate(210%) brightness(1.03);
+    background: rgba(255, 255, 255, 0.84);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+            backdrop-filter: blur(20px) saturate(180%);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.98),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.56),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 0 0 0.5px rgba(15, 23, 42, 0.08),
       0 20px 52px rgba(15, 23, 42, 0.22);
     animation: ios-modal-pop 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  /* Centered Apple Liquid Glass Modals on Mobile (Never bottom-attached!) */
+  /* Centered Apple Liquid Glass Modals on Mobile (Single-layer blur; never double-blur ::backdrop!) */
   dialog,
   #course-dialog,
   #remove-dialog,
@@ -4493,7 +4506,7 @@ label.course-search input[type="search"]:focus-visible,
     position: fixed;
     inset: 0;
     margin: auto;
-    width: calc(100vw - 28px);
+    width: calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right));
     max-width: 420px;
     height: fit-content;
     max-height: 82dvh;
@@ -4501,15 +4514,14 @@ label.course-search input[type="search"]:focus-visible,
     border-radius: 26px;
     padding: 0;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.65);
-    background: rgba(255, 255, 255, 0.78);
-    -webkit-backdrop-filter: blur(38px) saturate(210%) brightness(1.04);
-            backdrop-filter: blur(38px) saturate(210%) brightness(1.04);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.86);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+            backdrop-filter: blur(20px) saturate(180%);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.98),
-      inset 0 0 0 0.75px rgba(255, 255, 255, 0.62),
-      0 24px 64px rgba(15, 23, 42, 0.24),
-      0 4px 16px rgba(15, 23, 42, 0.08);
+      inset 0 1px 0 rgba(255, 255, 255, 0.94),
+      0 0 0 0.5px rgba(15, 23, 42, 0.08),
+      0 24px 64px rgba(15, 23, 42, 0.22);
   }
   dialog[open] {
     display: flex;
@@ -4517,10 +4529,10 @@ label.course-search input[type="search"]:focus-visible,
     animation: ios-modal-pop 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   dialog[open]::backdrop {
-    background: rgba(15, 23, 42, 0.32);
-    -webkit-backdrop-filter: blur(10px);
-            backdrop-filter: blur(10px);
-    animation: ios-backdrop-enter 220ms ease-out;
+    background: rgba(15, 23, 42, 0.28);
+    -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+    animation: ios-backdrop-enter 200ms ease-out;
   }
   dialog::before {
     display: none;

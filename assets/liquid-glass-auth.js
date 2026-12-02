@@ -1862,7 +1862,8 @@
       const ctx = sketchCanvas.getContext('2d');
       if (!ctx) return;
       const W = 468, H = 210;
-      const dpr = Math.min(2.5, window.devicePixelRatio || 2);
+      const isNarrow = window.innerWidth <= 760;
+      const dpr = Math.min(isNarrow ? 1.75 : 2.5, window.devicePixelRatio || 2);
       if (sketchCanvas.width !== Math.round(W * dpr) || sketchCanvas.height !== Math.round(H * dpr)) {
         sketchCanvas.width = Math.round(W * dpr);
         sketchCanvas.height = Math.round(H * dpr);
@@ -2160,7 +2161,9 @@
       const start = performance.now();
       function tick(now) {
         if (authPage.hidden || !sceneSketch.classList.contains('is-active')) return;
-        renderCalligraphicFrame(now - start);
+        if (!document.hidden && !(authForm && authForm.classList.contains('is-mobile-open'))) {
+          renderCalligraphicFrame(now - start);
+        }
         sketchRaf = requestAnimationFrame(tick);
       }
       sketchRaf = requestAnimationFrame(tick);
@@ -2733,7 +2736,12 @@
       dock.addEventListener('pointerup', finishDockGesture);
       dock.addEventListener('pointercancel', finishDockGesture);
 
-      /* Real-Time WebGL Shader (Gaussian blur + Edge Refraction + Specular + Button Lens FOV + Finger Glow) */
+      /* Apple Safari 26 Official Guideline: Use native CSS Liquid Glass on iOS/mobile touch (no WebGL compositor collision) */
+      if (window.matchMedia('(max-width: 760px), (pointer: coarse)').matches) {
+        dock.classList.add('no-webgl');
+        return;
+      }
+      /* Real-Time WebGL Shader (Desktop narrow preview fallback) */
       let gl = null;
       try {
         gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
