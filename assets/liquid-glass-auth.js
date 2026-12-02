@@ -65,92 +65,202 @@
     function saveAccounts(accounts) { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); }
 
     /* ========================================================================
-       Authentic rdev/liquid-glass-react (v1.1.1) Vanilla Runtime
-       Ported verbatim from liquid-glass-react/src/{shader-utils.ts, index.tsx}
-       with Desktop + Mobile Dual Adaptation
+       Authentic leonardseo/liquid-glass-react Optical Engine (Vanilla Runtime)
+       - Snell's-law convex squircle bezel refraction (maps.ts / GlassFilter.tsx)
+       - Angle-dependent -135deg DPR specular rim + bezel-masked clear-rim tint
+       - Works across Desktop (Blink SVG refraction), iPadOS & iOS Safari (0ms scroll cost)
        ======================================================================== */
     const LGR = (() => {
       const SVG_NS = 'http://www.w3.org/2000/svg';
       const ua = navigator.userAgent || '';
-      const isFirefox = /firefox/i.test(ua);
-      const isSafari = /safari/i.test(ua) && !/chrome|chromium|crios|edg|android/i.test(ua);
-      const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      const supportsSvgWarp = !reduceTransp.matches && !isFirefox && !isSafari && !isIOS;
+      const supportsSvg = !reduceTransp.matches && /Chrome\/\d+/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+      const SAMPLES = 256;
+      const CACHE_LIMIT = 64;
+      const mapCache = new Map();
+      let filterSeq = 0;
 
-      function smoothStep(a, b, t) {
-        t = Math.max(0, Math.min(1, (t - a) / (b - a)));
-        return t * t * (3 - 2 * t);
-      }
-      function vecLength(x, y) {
-        return Math.sqrt(x * x + y * y);
-      }
-      function roundedRectSDF(x, y, width, height, radius) {
-        const qx = Math.abs(x) - width + radius;
-        const qy = Math.abs(y) - height + radius;
-        return Math.min(Math.max(qx, qy), 0) + vecLength(Math.max(qx, 0), Math.max(qy, 0)) - radius;
-      }
-      function liquidGlassFragment(uv) {
-        const ix = uv.x - 0.5;
-        const iy = uv.y - 0.5;
-        const distanceToEdge = roundedRectSDF(ix, iy, 0.3, 0.2, 0.6);
-        const displacement = smoothStep(0.8, 0, distanceToEdge - 0.15);
-        const scaled = smoothStep(0, 1, displacement);
-        return { x: ix * scaled + 0.5, y: iy * scaled + 0.5 };
+      function profileHeight(t) {
+        t = Math.min(1, Math.max(0, t));
+        return Math.pow(1 - Math.pow(1 - t, 4), 0.25);
       }
 
-      /* ShaderDisplacementGenerator from liquid-glass-react/src/shader-utils.ts */
-      function generateShaderDisplacementMap(width, height) {
-        const w = Math.max(24, Math.round(width));
-        const h = Math.max(24, Math.round(height));
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
+      function refractionProfile(bezel, thickness, ior) {
+        const out = new Float32Array(SAMPLES);
+        const eta = 1 / ior;
+        const h = 1e-3;
+        for (let i = 0; i < SAMPLES; i++) {
+          const t = (i + 0.5) / SAMPLES;
+          const z = profileHeight(t) * thickness;
+          const slope = ((profileHeight(t + h) - profileHeight(t - h)) / (2 * h)) * (thickness / bezel);
+          const inv = 1 / Math.hypot(slope, 1);
+          const nx = -slope * inv;
+          const nz = inv;
+          const k = 1 - eta * eta * (1 - nz * nz);
+          if (k < 0) { out[i] = 0; continue; }
+          const f = eta * nz - Math.sqrt(k);
+          const tx = f * nx;
+          const tz = -eta + f * nz;
+          out[i] = (tx / -tz) * z;
+        }
+        return out;
+      }
+
+      function roundedRectField(px, py, w, h, r, f) {
+        const hw = w / 2, hh = h / 2;
+        const dx = px - hw, dy = py - hh;
+        const sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
+        const qx = Math.abs(dx) - (hw - r);
+        const qy = Math.abs(dy) - (hh - r);
+        if (qx > 0 && qy > 0) {
+          const len = Math.hypot(qx, qy) || 1e-4;
+          f.dist = r - len;
+          f.nx = (sx * qx) / len;
+          f.ny = (sy * qy) / len;
+        } else if (qx > qy) {
+          f.dist = r - qx; f.nx = sx; f.ny = 0;
+        } else {
+          f.dist = r - qy; f.nx = 0; f.ny = sy;
+        }
+      }
+
+      function imageDataToUrl(w, h, rgba) {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
         if (!ctx) return '';
-
-        let maxScale = 0;
-        const rawValues = new Float32Array(w * h * 2);
-        let idx = 0;
-        for (let y = 0; y < h; y++) {
-          for (let x = 0; x < w; x++) {
-            const pos = liquidGlassFragment({ x: x / w, y: y / h });
-            const dx = pos.x * w - x;
-            const dy = pos.y * h - y;
-            maxScale = Math.max(maxScale, Math.abs(dx), Math.abs(dy));
-            rawValues[idx++] = dx;
-            rawValues[idx++] = dy;
-          }
-        }
-        maxScale = maxScale > 0 ? Math.max(maxScale, 1) : 1;
-
-        const imageData = ctx.createImageData(w, h);
-        const data = imageData.data;
-        idx = 0;
-        for (let y = 0; y < h; y++) {
-          for (let x = 0; x < w; x++) {
-            const dx = rawValues[idx++];
-            const dy = rawValues[idx++];
-            const edgeDistance = Math.min(x, y, w - x - 1, h - y - 1);
-            const edgeFactor = Math.min(1, edgeDistance / 2);
-            const r = (dx * edgeFactor) / maxScale + 0.5;
-            const g = (dy * edgeFactor) / maxScale + 0.5;
-            const p = (y * w + x) * 4;
-            data[p] = Math.max(0, Math.min(255, r * 255));
-            data[p + 1] = Math.max(0, Math.min(255, g * 255));
-            data[p + 2] = Math.max(0, Math.min(255, g * 255));
-            data[p + 3] = 255;
-          }
-        }
-        ctx.putImageData(imageData, 0, 0);
-        return canvas.toDataURL('image/png');
+        const img = ctx.createImageData(w, h);
+        img.data.set(rgba);
+        ctx.putImageData(img, 0, 0);
+        return c.toDataURL('image/png');
       }
 
-      /* GlassFilter SVG pipeline from liquid-glass-react/src/index.tsx */
-      const PRESETS = {
-        sidebar: { w: 112, h: 256, displacementScale: 28, aberrationIntensity: 1.8, blurPx: 22, saturation: 195 },
-        card:    { w: 224, h: 128, displacementScale: 20, aberrationIntensity: 1.5, blurPx: 20, saturation: 190 },
-        pill:    { w: 200, h: 64,  displacementScale: 18, aberrationIntensity: 1.4, blurPx: 18, saturation: 200 }
-      };
+      function buildDisplacementMap(width, height, radius, bezel, thickness, ior) {
+        const step = (width * height > 110000) ? 0.5 : 1;
+        const W = Math.max(8, Math.round(width * step));
+        const H = Math.max(8, Math.round(height * step));
+        const R = Math.min(radius * step, W / 2, H / 2);
+        const B = Math.max(1, Math.min(bezel * step, W / 2, H / 2));
+        const prof = refractionProfile(bezel, thickness, ior);
+        let max = 0;
+        for (let i = 0; i < prof.length; i++) max = Math.max(max, Math.abs(prof[i]));
+        max = max || 1;
+
+        const data = new Uint8ClampedArray(W * H * 4);
+        const f = { dist: 0, nx: 0, ny: 0 };
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            const o = (y * W + x) * 4;
+            roundedRectField(x + 0.5, y + 0.5, W, H, R, f);
+            let vx = 0, vy = 0;
+            if (f.dist >= 0 && f.dist < B) {
+              const s = prof[Math.min(SAMPLES - 1, Math.floor((f.dist / B) * SAMPLES))] / max;
+              vx = -f.nx * s;
+              vy = -f.ny * s;
+            }
+            data[o] = 128 + vx * 127;
+            data[o + 1] = 128 + vy * 127;
+            data[o + 2] = 128;
+            data[o + 3] = 255;
+          }
+        }
+        return { url: imageDataToUrl(W, H, data), scale: max * 2, width, height };
+      }
+
+      function buildSpecularMap(width, height, radius, bezel, angleDeg, dpr) {
+        const W = Math.max(4, Math.round(width * dpr));
+        const H = Math.max(4, Math.round(height * dpr));
+        const data = new Uint8ClampedArray(W * H * 4);
+        const rimWidth = 1.25;
+        const glowWidth = Math.min(20, Math.max(5, bezel * 0.62));
+        const cutoff = Math.max(rimWidth * 6, glowWidth * 3.4);
+        const lx = Math.cos((angleDeg * Math.PI) / 180);
+        const ly = Math.sin((angleDeg * Math.PI) / 180);
+        const f = { dist: 0, nx: 0, ny: 0 };
+        const R = Math.max(cutoff, radius) * dpr;
+        const skipY0 = cutoff * dpr;
+        const skipY1 = H - cutoff * dpr;
+        for (let y = 0; y < H; y++) {
+          const rowSkip = y > skipY0 && y < skipY1;
+          for (let x = 0; x < W; x++) {
+            if (rowSkip && x > R && x < W - R) {
+              x = Math.floor(W - R);
+              continue;
+            }
+            roundedRectField((x + 0.5) / dpr, (y + 0.5) / dpr, width, height, radius, f);
+            if (f.dist < 0 || f.dist > cutoff) continue;
+            const facing = f.nx * lx + f.ny * ly;
+            const lit = Math.pow(Math.abs(facing), 1.55);
+            const directional = facing < 0 ? lit : lit * 0.72;
+            const ambient = 0.32;
+            const line = Math.exp(-Math.pow(f.dist / rimWidth, 2));
+            const inner = Math.exp(-Math.pow((f.dist - rimWidth * 2.2) / rimWidth, 2)) * 0.36;
+            const glow = Math.exp(-f.dist / glowWidth) * (0.07 + 0.30 * directional);
+            const aa = Math.min(1, f.dist * dpr + 0.5);
+            const a = ((line + inner) * (ambient + directional * 0.72) + glow) * aa;
+            const o = (y * W + x) * 4;
+            data[o] = data[o + 1] = data[o + 2] = 255;
+            data[o + 3] = Math.min(255, a * 255);
+          }
+        }
+        return imageDataToUrl(W, H, data);
+      }
+
+      function buildInteriorMask(width, height, radius, bezel) {
+        const scale = (width * height > 90000) ? 0.5 : 1;
+        const W = Math.max(4, Math.round(width * scale));
+        const H = Math.max(4, Math.round(height * scale));
+        const R = Math.min(radius * scale, W / 2, H / 2);
+        const B = Math.max(1, Math.min(bezel * scale, W / 2, H / 2));
+        const data = new Uint8ClampedArray(W * H * 4);
+        const f = { dist: 0, nx: 0, ny: 0 };
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            roundedRectField(x + 0.5, y + 0.5, W, H, R, f);
+            const t = Math.min(1, Math.max(0, f.dist / B));
+            const s = t * t * (3 - 2 * t);
+            const o = (y * W + x) * 4;
+            data[o] = data[o + 1] = data[o + 2] = 255;
+            data[o + 3] = Math.round((0.22 + 0.78 * s) * 255);
+          }
+        }
+        return imageDataToUrl(W, H, data);
+      }
+
+      function getGlassMaps(rawW, rawH, rawR, variant) {
+        const width = Math.max(16, Math.round(rawW / 2) * 2);
+        const height = Math.max(16, Math.round(rawH / 2) * 2);
+        const radius = Math.min(Math.max(4, Math.round(rawR)), width / 2, height / 2);
+        const isNarrow = window.innerWidth <= 760;
+        const dpr = Math.min(isNarrow ? 1.5 : 2, window.devicePixelRatio || 1);
+        const key = `${width}|${height}|${radius}|${variant}|${dpr}|${supportsSvg ? 1 : 0}`;
+        const hit = mapCache.get(key);
+        if (hit) return hit;
+
+        const minSide = Math.min(width, height);
+        const isClear = (variant === 'clear');
+        const bezel = isClear
+          ? Math.max(8, Math.min(Math.min(minSide * 0.24, 44), Math.min(radius, minSide / 2)))
+          : Math.max(6, Math.min(Math.min(minSide * 0.14, 28), Math.min(radius, minSide / 2)));
+        const thickness = bezel * (isClear ? 1.55 : 1.85);
+        const refraction = isClear ? 1.35 : 1.55;
+        const dispersion = isClear ? 0.055 : 0.035;
+
+        const disp = supportsSvg ? buildDisplacementMap(width, height, radius, bezel, thickness, 1.5) : null;
+        const specular = buildSpecularMap(width, height, radius, bezel, -135, dpr);
+        const mask = buildInteriorMask(width, height, radius, bezel);
+        const res = {
+          displacement: disp ? disp.url : '',
+          scale: disp ? disp.scale * refraction : 0,
+          dispersion,
+          specular,
+          mask,
+          width,
+          height
+        };
+        mapCache.set(key, res);
+        if (mapCache.size > CACHE_LIMIT) mapCache.delete(mapCache.keys().next().value);
+        return res;
+      }
 
       function svgEl(tag, attrs) {
         const el = document.createElementNS(SVG_NS, tag);
@@ -158,181 +268,191 @@
         return el;
       }
 
-      function buildFilterBank() {
-        if (!supportsSvgWarp) return;
-        let bank = document.getElementById('lgr-filter-bank');
-        if (bank) bank.remove();
-        bank = svgEl('svg', {
-          id: 'lgr-filter-bank',
-          'aria-hidden': 'true',
-          style: 'position:fixed;width:0;height:0;pointer-events:none;overflow:hidden;'
-        });
-        const defs = svgEl('defs');
+      function getFilterBank() {
+        let bank = document.getElementById('lg-svg-defs-bank');
+        if (!bank) {
+          bank = svgEl('svg', {
+            id: 'lg-svg-defs-bank',
+            class: 'lg__defs',
+            'aria-hidden': 'true',
+            focusable: 'false',
+            width: '0',
+            height: '0'
+          });
+          bank.appendChild(svgEl('defs'));
+          document.body.appendChild(bank);
+        }
+        return bank.firstChild;
+      }
 
-        for (const [name, cfg] of Object.entries(PRESETS)) {
-          const mapUrl = generateShaderDisplacementMap(cfg.w, cfg.h);
-          if (!mapUrl) continue;
-          const a = cfg.aberrationIntensity;
-          const scale = cfg.displacementScale;
-          const filter = svgEl('filter', {
-            id: 'lgr-filter-' + name,
-            x: '-25%', y: '-25%', width: '150%', height: '150%',
+      function upsertSvgFilter(filterId, maps) {
+        if (!supportsSvg || !maps.displacement) return;
+        const defs = getFilterBank();
+        let filter = document.getElementById(filterId);
+        if (!filter) {
+          filter = svgEl('filter', {
+            id: filterId,
+            filterUnits: 'userSpaceOnUse',
+            primitiveUnits: 'userSpaceOnUse',
             'color-interpolation-filters': 'sRGB'
           });
-          filter.appendChild(svgEl('feImage', {
-            x: '0', y: '0', width: '100%', height: '100%',
-            result: 'DISPLACEMENT_MAP',
-            href: mapUrl,
-            preserveAspectRatio: 'none'
-          }));
-          filter.appendChild(svgEl('feColorMatrix', {
-            in: 'DISPLACEMENT_MAP',
-            type: 'matrix',
-            values: '0.3 0.3 0.3 0 0  0.3 0.3 0.3 0 0  0.3 0.3 0.3 0 0  0 0 0 1 0',
-            result: 'EDGE_INTENSITY'
-          }));
-          const edgeMask = svgEl('feComponentTransfer', { in: 'EDGE_INTENSITY', result: 'EDGE_MASK' });
-          edgeMask.appendChild(svgEl('feFuncA', { type: 'discrete', tableValues: `0 ${(a * 0.05).toFixed(3)} 1` }));
-          filter.appendChild(edgeMask);
-
-          filter.appendChild(svgEl('feOffset', { in: 'SourceGraphic', dx: '0', dy: '0', result: 'CENTER_ORIGINAL' }));
-
-          filter.appendChild(svgEl('feDisplacementMap', {
-            in: 'SourceGraphic', in2: 'DISPLACEMENT_MAP',
-            scale: String(scale), xChannelSelector: 'R', yChannelSelector: 'B',
-            result: 'RED_DISPLACED'
-          }));
-          filter.appendChild(svgEl('feColorMatrix', {
-            in: 'RED_DISPLACED', type: 'matrix',
-            values: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0',
-            result: 'RED_CHANNEL'
-          }));
-
-          filter.appendChild(svgEl('feDisplacementMap', {
-            in: 'SourceGraphic', in2: 'DISPLACEMENT_MAP',
-            scale: String((scale * (1 - a * 0.05)).toFixed(2)), xChannelSelector: 'R', yChannelSelector: 'B',
-            result: 'GREEN_DISPLACED'
-          }));
-          filter.appendChild(svgEl('feColorMatrix', {
-            in: 'GREEN_DISPLACED', type: 'matrix',
-            values: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0',
-            result: 'GREEN_CHANNEL'
-          }));
-
-          filter.appendChild(svgEl('feDisplacementMap', {
-            in: 'SourceGraphic', in2: 'DISPLACEMENT_MAP',
-            scale: String((scale * (1 - a * 0.1)).toFixed(2)), xChannelSelector: 'R', yChannelSelector: 'B',
-            result: 'BLUE_DISPLACED'
-          }));
-          filter.appendChild(svgEl('feColorMatrix', {
-            in: 'BLUE_DISPLACED', type: 'matrix',
-            values: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0',
-            result: 'BLUE_CHANNEL'
-          }));
-
-          filter.appendChild(svgEl('feBlend', { in: 'GREEN_CHANNEL', in2: 'BLUE_CHANNEL', mode: 'screen', result: 'GB_COMBINED' }));
-          filter.appendChild(svgEl('feBlend', { in: 'RED_CHANNEL', in2: 'GB_COMBINED', mode: 'screen', result: 'RGB_COMBINED' }));
-          filter.appendChild(svgEl('feGaussianBlur', {
-            in: 'RGB_COMBINED',
-            stdDeviation: String(Math.max(0.1, 0.5 - a * 0.1).toFixed(2)),
-            result: 'ABERRATED_BLURRED'
-          }));
-          filter.appendChild(svgEl('feComposite', { in: 'ABERRATED_BLURRED', in2: 'EDGE_MASK', operator: 'in', result: 'EDGE_ABERRATION' }));
-
-          const invMask = svgEl('feComponentTransfer', { in: 'EDGE_MASK', result: 'INVERTED_MASK' });
-          invMask.appendChild(svgEl('feFuncA', { type: 'table', tableValues: '1 0' }));
-          filter.appendChild(invMask);
-
-          filter.appendChild(svgEl('feComposite', { in: 'CENTER_ORIGINAL', in2: 'INVERTED_MASK', operator: 'in', result: 'CENTER_CLEAN' }));
-          filter.appendChild(svgEl('feComposite', { in: 'EDGE_ABERRATION', in2: 'CENTER_CLEAN', operator: 'over' }));
-
           defs.appendChild(filter);
         }
-        bank.appendChild(defs);
-        document.body.appendChild(bank);
-        document.documentElement.classList.add('lgr-svg-warp');
+        filter.setAttribute('x', '0');
+        filter.setAttribute('y', '0');
+        filter.setAttribute('width', String(maps.width));
+        filter.setAttribute('height', String(maps.height));
+        filter.textContent = '';
+
+        filter.appendChild(svgEl('feImage', {
+          href: maps.displacement,
+          x: '0', y: '0',
+          width: String(maps.width),
+          height: String(maps.height),
+          preserveAspectRatio: 'none',
+          result: 'map'
+        }));
+
+        const d = maps.dispersion;
+        const sc = maps.scale;
+        if (d > 0) {
+          const channels = [
+            { name: 'r', spread: 1, matrix: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0' },
+            { name: 'g', spread: 0, matrix: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0' },
+            { name: 'b', spread: -1, matrix: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0' }
+          ];
+          channels.forEach(ch => {
+            filter.appendChild(svgEl('feDisplacementMap', {
+              in: 'SourceGraphic', in2: 'map',
+              scale: (sc * (1 + ch.spread * d)).toFixed(2),
+              xChannelSelector: 'R', yChannelSelector: 'G',
+              result: 'bent-' + ch.name
+            }));
+            filter.appendChild(svgEl('feColorMatrix', {
+              in: 'bent-' + ch.name, type: 'matrix', values: ch.matrix, result: ch.name
+            }));
+          });
+          filter.appendChild(svgEl('feComposite', { in: 'r', in2: 'g', operator: 'arithmetic', k1: '0', k2: '1', k3: '1', k4: '0', result: 'rg' }));
+          filter.appendChild(svgEl('feComposite', { in: 'rg', in2: 'b', operator: 'arithmetic', k1: '0', k2: '1', k3: '1', k4: '0' }));
+        } else {
+          filter.appendChild(svgEl('feDisplacementMap', {
+            in: 'SourceGraphic', in2: 'map',
+            scale: sc.toFixed(2),
+            xChannelSelector: 'R', yChannelSelector: 'G'
+          }));
+        }
       }
 
-      function mountSurface(el, presetName = 'card', rimsOnly = false) {
-        if (!el || el.dataset.lgrMounted === '1') return;
-        const cfg = PRESETS[presetName] || PRESETS.card;
-        el.dataset.lgrMounted = '1';
-        el.dataset.lgrPreset = presetName;
+      const resizeObs = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(entries => {
+        entries.forEach(ent => scheduleSync(ent.target));
+      }) : null;
+      const pendingSync = new Set();
+      let syncRaf = 0;
 
-        /* Protect bare text nodes (e.g. <button class="card">text</button>) so they always stay above z-index: 0 .lgr-warp */
-        Array.from(el.childNodes).forEach(node => {
-          if (node.nodeType === 3 && node.textContent.trim()) {
-            const span = document.createElement('span');
-            span.textContent = node.textContent;
-            el.replaceChild(span, node);
+      function scheduleSync(el) {
+        pendingSync.add(el);
+        if (!syncRaf) {
+          syncRaf = requestAnimationFrame(() => {
+            syncRaf = 0;
+            pendingSync.forEach(node => syncSurface(node));
+            pendingSync.clear();
+          });
+        }
+      }
+
+      function syncSurface(el) {
+        if (!el || !el.isConnected || reduceTransp.matches) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 20) return;
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        const rad = parseFloat(cs.borderTopLeftRadius) || 24;
+        const variant = el.dataset.lgVariant || 'regular';
+        const maps = getGlassMaps(rect.width, rect.height, rad, variant);
+
+        const blurVar = 'var(--lg-blur, var(--lg-preset-blur))';
+        const toneVars = 'saturate(var(--lg-saturation, var(--lg-preset-saturation))) brightness(var(--lg-brightness, var(--lg-preset-brightness)))';
+        let backdrop;
+        if (supportsSvg && maps.displacement) {
+          const fid = el.dataset.lgFilterId;
+          upsertSvgFilter(fid, maps);
+          backdrop = `blur(${blurVar}) url(#${fid}) ${toneVars}`;
+        } else {
+          backdrop = `blur(${blurVar}) ${toneVars}`;
+        }
+        el.style.backdropFilter = `var(--lg-backdrop-override, ${backdrop})`;
+        el.style.webkitBackdropFilter = `var(--lg-backdrop-override, ${backdrop})`;
+
+        if (el.tagName === 'DETAILS') {
+          el.style.setProperty('--lg-spec-url', `url("${maps.specular}")`);
+        } else {
+          const tintEl = el.querySelector(':scope > .lg__tint');
+          const specEl = el.querySelector(':scope > .lg__specular');
+          if (tintEl) {
+            tintEl.style.maskImage = `url("${maps.mask}")`;
+            tintEl.style.webkitMaskImage = `url("${maps.mask}")`;
           }
-        });
-
-        if (!rimsOnly) {
-          el.classList.add('lgr-mounted');
-          const warp = document.createElement('span');
-          warp.className = 'lgr-layer lgr-warp';
-          warp.setAttribute('aria-hidden', 'true');
-          warp.style.setProperty('--lgr-blur', cfg.blurPx + 'px');
-          warp.style.setProperty('--lgr-sat', cfg.saturation + '%');
-          if (supportsSvgWarp) {
-            warp.setAttribute('data-lgr-filter', presetName);
-            warp.style.setProperty('--lgr-filter', `url(#lgr-filter-${presetName})`);
+          if (specEl) {
+            specEl.style.backgroundImage = `url("${maps.specular}")`;
           }
-          el.insertBefore(warp, el.firstChild);
+        }
+      }
 
+      function mountSurface(el, variant = 'regular', interactive = false) {
+        if (!el || el.dataset.lgMounted === '1') return;
+        el.dataset.lgMounted = '1';
+        el.dataset.lgVariant = variant;
+        el.dataset.lgFilterId = 'lg-f-' + (++filterSeq);
+        el.classList.add('lg-surface', 'lg--' + variant);
+        if (!supportsSvg) el.classList.add('lg--fallback');
+        if (interactive) el.classList.add('lg--interactive');
+
+        if (el.tagName !== 'DETAILS' && el.tagName !== 'INPUT') {
+          const tint = document.createElement('span');
+          tint.className = 'lg__tint';
+          tint.setAttribute('aria-hidden', 'true');
+          const spec = document.createElement('span');
+          spec.className = 'lg__specular';
+          spec.setAttribute('aria-hidden', 'true');
           const glow = document.createElement('span');
-          glow.className = 'lgr-layer lgr-hover-glow';
+          glow.className = 'lg__glow';
           glow.setAttribute('aria-hidden', 'true');
+          el.appendChild(tint);
+          el.appendChild(spec);
           el.appendChild(glow);
+        } else if (el.tagName === 'DETAILS') {
+          el.classList.add('lg--details');
+          el.addEventListener('toggle', () => scheduleSync(el));
         }
 
-        const rimScreen = document.createElement('span');
-        rimScreen.className = 'lgr-layer lgr-rim lgr-rim-screen';
-        rimScreen.setAttribute('aria-hidden', 'true');
-        el.appendChild(rimScreen);
-
-        const rimOverlay = document.createElement('span');
-        rimOverlay.className = 'lgr-layer lgr-rim lgr-rim-overlay';
-        rimOverlay.setAttribute('aria-hidden', 'true');
-        el.appendChild(rimOverlay);
+        if (resizeObs) resizeObs.observe(el);
+        scheduleSync(el);
       }
 
-      function applySpecularOffset(el, offsetX, offsetY, mxPct, myPct, activeGlow) {
-        const angle = 135 + offsetX * 1.2;
-        const s1a = Math.min(0.65, 0.22 + Math.abs(offsetX) * 0.008);
-        const s2a = Math.min(0.92, 0.56 + Math.abs(offsetX) * 0.012);
-        const o1a = Math.min(0.82, 0.44 + Math.abs(offsetX) * 0.008);
-        const o2a = Math.min(1.0, 0.80 + Math.abs(offsetX) * 0.012);
-        const p1 = Math.max(10, 33 + offsetY * 0.3);
-        const p2 = Math.min(90, 66 + offsetY * 0.4);
-        el.style.setProperty('--lgr-angle', angle.toFixed(1) + 'deg');
-        el.style.setProperty('--lgr-s1-a', s1a.toFixed(3));
-        el.style.setProperty('--lgr-s2-a', s2a.toFixed(3));
-        el.style.setProperty('--lgr-o1-a', o1a.toFixed(3));
-        el.style.setProperty('--lgr-o2-a', o2a.toFixed(3));
-        el.style.setProperty('--lgr-s1-p', p1.toFixed(1) + '%');
-        el.style.setProperty('--lgr-s2-p', p2.toFixed(1) + '%');
+      function applySpecularOffset(el, _ox, _oy, mxPct, myPct, activeGlow) {
+        if (!el) return;
         if (mxPct != null && myPct != null) {
-          el.style.setProperty('--lgr-mx', mxPct.toFixed(1) + '%');
-          el.style.setProperty('--lgr-my', myPct.toFixed(1) + '%');
+          el.style.setProperty('--lg-px', mxPct.toFixed(1) + '%');
+          el.style.setProperty('--lg-py', myPct.toFixed(1) + '%');
         }
         if (activeGlow != null) {
-          el.style.setProperty('--lgr-glow-op', String(activeGlow));
+          el.style.setProperty('--lg-glow-op', String(activeGlow));
         }
       }
 
       function mountAll() {
-        document.querySelectorAll('.masthead').forEach(el => mountSurface(el, 'sidebar', false));
-        document.querySelectorAll('.overview-card, .start-card, .card, .auth-card').forEach(el => mountSurface(el, 'card', false));
-        document.querySelectorAll('#mobile-courses-nav').forEach(el => mountSurface(el, 'pill', false));
-        document.querySelectorAll('#mobile-dock').forEach(el => mountSurface(el, 'pill', true));
-        document.querySelectorAll('.doc-download-pill, .settings-back-btn, .overview-card .manage-courses, .sidebar-lock').forEach(el => {
+        document.querySelectorAll('.masthead, #mobile-dock, #mobile-courses-nav').forEach(el => {
+          mountSurface(el, 'clear', el.id === 'mobile-dock');
+        });
+        document.querySelectorAll('.overview-card, .start-card, .card, .auth-card, dialog').forEach(el => {
+          const isBtn = el.tagName === 'BUTTON';
+          mountSurface(el, 'regular', isBtn);
+        });
+        document.querySelectorAll('.doc-download-pill, .settings-back-btn, .overview-card .manage-courses').forEach(el => {
           el.classList.add('lgr-elastic-pill');
         });
       }
 
-      /* Desktop elastic physics (calculateFadeInFactor + calculateDirectionalScale + calculateElasticTranslation from index.tsx) */
       let rafId = 0;
       let lastPtr = null;
       const isCoarsePointer = window.matchMedia('(pointer: coarse)');
@@ -343,30 +463,19 @@
         const gx = lastPtr.clientX;
         const gy = lastPtr.clientY;
 
-        /* 1. Dynamic rdev/liquid-glass-react dual specular rims + subtle 3D tilt on hovered glass surface */
-        const surface = lastPtr.target?.closest?.('.lgr-mounted');
+        const surface = lastPtr.target?.closest?.('.lg-surface');
         if (surface) {
           const r = surface.getBoundingClientRect();
           if (r.width && r.height) {
-            const centerX = r.left + r.width / 2;
-            const centerY = r.top + r.height / 2;
-            const offsetX = ((gx - centerX) / r.width) * 100;
-            const offsetY = ((gy - centerY) / r.height) * 100;
             const px = ((gx - r.left) / r.width) * 100;
             const py = ((gy - r.top) / r.height) * 100;
-            applySpecularOffset(surface, offsetX, offsetY, px, py, 0.72);
-            if ((surface.classList.contains('overview-card') || surface.classList.contains('auth-card')) && window.innerWidth > 760) {
-              const rx = (0.5 - py / 100) * 2.0;
-              const ry = (px / 100 - 0.5) * 2.0;
-              surface.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-            }
+            applySpecularOffset(surface, 0, 0, px, py, 0.85);
           }
         }
 
-        /* 2. Authentic elastic directional squash/stretch on floating Liquid Glass pills */
         const pills = document.querySelectorAll('.lgr-elastic-pill');
-        const activationZone = 135;
-        const elasticity = 0.13;
+        const activationZone = 110;
+        const elasticity = 0.10;
         pills.forEach(pill => {
           const r = pill.getBoundingClientRect();
           if (!r.width || !r.height) return;
@@ -385,15 +494,9 @@
             return;
           }
           const fadeIn = 1 - edgeDist / activationZone;
-          const centerDist = Math.sqrt(dx * dx + dy * dy) || 1;
-          const nx = dx / centerDist;
-          const ny = dy / centerDist;
-          const stretch = Math.min(centerDist / 260, 1) * elasticity * fadeIn;
-          const sx = Math.max(0.92, 1 + Math.abs(nx) * stretch * 0.30 - Math.abs(ny) * stretch * 0.15);
-          const sy = Math.max(0.92, 1 + Math.abs(ny) * stretch * 0.30 - Math.abs(nx) * stretch * 0.15);
           const tx = dx * elasticity * 0.08 * fadeIn;
           const ty = dy * elasticity * 0.08 * fadeIn;
-          pill.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scaleX(${sx.toFixed(4)}) scaleY(${sy.toFixed(4)})`;
+          pill.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
           pill.dataset.lgrElasticActive = '1';
         });
       }
@@ -406,30 +509,63 @@
         }, { passive: true });
 
         document.addEventListener('pointerout', (e) => {
-          const surface = e.target?.closest?.('.lgr-mounted');
+          const surface = e.target?.closest?.('.lg-surface');
           if (!surface || surface.contains(e.relatedTarget)) return;
-          surface.style.setProperty('--lgr-glow-op', '0');
-          if (surface.classList.contains('overview-card') || surface.classList.contains('auth-card')) {
-            surface.style.transform = '';
-          }
+          surface.style.setProperty('--lg-glow-op', '0');
         }, { passive: true });
 
-        /* Observe dynamic DOM renders on Desktop only (zero mobile MutationObserver overhead!) */
-        if (window.innerWidth > 760) {
-          const domObs = new MutationObserver(() => mountAll());
-          const mainWrap = document.querySelector('main.wrap');
-          if (mainWrap) domObs.observe(mainWrap, { childList: true, subtree: true });
-        }
+        document.addEventListener('pointerdown', (e) => {
+          const surface = e.target?.closest?.('.lg--interactive');
+          if (!surface) return;
+          const r = surface.getBoundingClientRect();
+          if (r.width && r.height) {
+            surface.style.setProperty('--lg-px', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+            surface.style.setProperty('--lg-py', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+          }
+          surface.classList.add('lg--pressed');
+        }, { passive: true });
+
+        const clearPressed = () => {
+          document.querySelectorAll('.lg--pressed').forEach(el => el.classList.remove('lg--pressed'));
+        };
+        document.addEventListener('pointerup', clearPressed, { passive: true });
+        document.addEventListener('pointercancel', clearPressed, { passive: true });
+
+        let mutRaf = 0;
+        const domObs = new MutationObserver(() => {
+          if (!mutRaf) {
+            mutRaf = requestAnimationFrame(() => {
+              mutRaf = 0;
+              mountAll();
+            });
+          }
+        });
+        const mainWrap = document.querySelector('main.wrap');
+        if (mainWrap) domObs.observe(mainWrap, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+        const appShellEl = document.getElementById('app-shell');
+        if (appShellEl) domObs.observe(appShellEl, { attributes: true, attributeFilter: ['hidden'] });
+        const authFormEl = document.getElementById('auth-form');
+        if (authFormEl) new MutationObserver(() => scheduleSync(authFormEl)).observe(authFormEl, { attributes: true, attributeFilter: ['class'] });
+        document.querySelectorAll('dialog').forEach(dlg => {
+          new MutationObserver(() => { if (dlg.open) scheduleSync(dlg); }).observe(dlg, { attributes: true, attributeFilter: ['open'] });
+        });
+      }
+
+      function syncAllVisible() {
+        document.querySelectorAll('.lg-surface').forEach(el => scheduleSync(el));
       }
 
       return {
         init() {
-          if (window.innerWidth <= 760) return;
-          buildFilterBank();
           mountAll();
           bindInteractions();
+          window.addEventListener('resize', syncAllVisible, { passive: true });
         },
-        mountAll,
+        mountAll() {
+          mountAll();
+          syncAllVisible();
+        },
+        syncSurface,
         applySpecularOffset
       };
     })();
