@@ -8,9 +8,6 @@
   <link rel="stylesheet" href="./assets/styles.css">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./favicon.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="GPAway">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap">
@@ -39,26 +36,6 @@
     <span class="lg-blob lg-blob-2"></span>
     <span class="lg-blob lg-blob-3"></span>
   </div>
-  <svg width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
-    <defs>
-      <!-- Upgraded with rdev/liquid-glass-react edge-only RGB chromatic aberration + SDF lens -->
-      <filter id="lg-chrome-filter" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
-        <feImage id="lg-chrome-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="DISP"/>
-        <feDisplacementMap in="SourceGraphic" in2="DISP" scale="15" xChannelSelector="R" yChannelSelector="G" result="RED_D"/>
-        <feColorMatrix in="RED_D" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="RED_C"/>
-        <feDisplacementMap in="SourceGraphic" in2="DISP" scale="13.5" xChannelSelector="R" yChannelSelector="G" result="GRN_D"/>
-        <feColorMatrix in="GRN_D" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="GRN_C"/>
-        <feDisplacementMap in="SourceGraphic" in2="DISP" scale="12" xChannelSelector="R" yChannelSelector="G" result="BLU_D"/>
-        <feColorMatrix in="BLU_D" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="BLU_C"/>
-        <feBlend in="GRN_C" in2="BLU_C" mode="screen" result="GB_C"/>
-        <feBlend in="RED_C" in2="GB_C" mode="screen" result="RGB_C"/>
-      </filter>
-      <filter id="lg-edge-ripple" x="-4%" y="-4%" width="108%" height="108%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.016 0.042" numOctaves="2" seed="7" result="noise"/>
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.0" xChannelSelector="R" yChannelSelector="G"/>
-      </filter>
-    </defs>
-  </svg>
 
   <section id="auth-page" class="auth-page" aria-labelledby="auth-heading" hidden>
     <header class="auth-topbar">
@@ -129,7 +106,6 @@
         <p class="m-cta-terms">继续即表示您同意 GPAway 的<button type="button" id="m-open-terms" class="m-cta-terms-link">《用户协议与免责声明》</button>。</p>
       </div>
 
-      <div class="auth-modal-backdrop" id="auth-modal-backdrop" aria-hidden="true"></div>
       <form id="auth-form" class="auth-card" novalidate autocomplete="off">
         <div class="mobile-auth-topbar">
           <button type="button" id="mobile-auth-close" class="settings-back-btn mobile-auth-back" aria-label="返回欢迎页">‹ 返回</button>
@@ -898,7 +874,6 @@
     </form>
   </dialog>
 
-  <div class="mobile-dock-scrim" aria-hidden="true"></div>
   <nav id="mobile-dock" class="mobile-dock" aria-label="底部导航" data-active-idx="0">
     <canvas id="mobile-dock-gl" class="mobile-dock-gl" aria-hidden="true"></canvas>
     <span class="mobile-dock-indicator" aria-hidden="true"></span>
