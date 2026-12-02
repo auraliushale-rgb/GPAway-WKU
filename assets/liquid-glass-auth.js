@@ -1228,35 +1228,57 @@
 
     tabButtons.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.authMode)));
 
-    /* Claude-style Mobile Landing Page -> Standalone Opaque Auth Subpage */
+    const mobileAuthLayout = window.matchMedia('(max-width: 760px)');
     const mOpenLoginBtn = document.getElementById('m-open-login');
     const mOpenRegisterBtn = document.getElementById('m-open-register');
     const mOpenTermsBtn = document.getElementById('m-open-terms');
     const mAuthCloseBtn = document.getElementById('mobile-auth-close');
-    function openMobileAuthModal(targetMode) {
-      setMode(targetMode);
-      form.classList.add('is-mobile-open');
-      form.scrollTop = 0;
-      syncAuthViewport();
+
+    function currentAuthRoute() {
+      if (location.hash === '#login') return 'login';
+      if (location.hash === '#register') return 'register';
+      return '';
     }
-    function closeMobileAuthModal() {
-      form.classList.remove('is-mobile-open');
-      if (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
-        try { document.activeElement.blur(); } catch {}
+
+    function syncMobileAuthRoute() {
+      const route = mobileAuthLayout.matches && !window.__gpawayActiveAccount ? currentAuthRoute() : '';
+      const previous = authPage.dataset.mobileRoute;
+      if ((previous || '') === route) return;
+      authPage.setAttribute('aria-labelledby', route ? 'auth-card-title' : 'auth-heading');
+      if (route) {
+        authPage.dataset.mobileRoute = route;
+        setMode(route);
+        mAuthCloseBtn.focus({ preventScroll: true });
+      } else {
+        delete authPage.dataset.mobileRoute;
+        if (form.contains(document.activeElement)) document.activeElement.blur();
+        if (mobileAuthLayout.matches && !authPage.hidden) {
+          (previous === 'register' ? mOpenRegisterBtn : mOpenLoginBtn).focus({ preventScroll: true });
+        }
+      }
+      window.scrollTo(0, 0);
+    }
+
+    function openMobileAuthPage(route) {
+      if (!mobileAuthLayout.matches || currentAuthRoute() === route) return;
+      history.pushState({ gpawayAuth: true }, '', '#' + route);
+      syncMobileAuthRoute();
+    }
+
+    function returnToWelcome() {
+      if (history.state?.gpawayAuth) history.back();
+      else {
+        history.replaceState(null, '', location.pathname + location.search);
+        syncMobileAuthRoute();
       }
     }
-    function syncAuthViewport() {
-      const viewport = window.visualViewport;
-      if (!viewport || !form.classList.contains('is-mobile-open')) return;
-      form.style.setProperty('--auth-visible-height', viewport.height + 'px');
-      form.style.setProperty('--auth-keyboard-inset', Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px');
-    }
-    window.visualViewport?.addEventListener('resize', syncAuthViewport, { passive: true });
-    window.visualViewport?.addEventListener('scroll', syncAuthViewport, { passive: true });
-    mOpenLoginBtn?.addEventListener('click', () => openMobileAuthModal('login'));
-    mOpenRegisterBtn?.addEventListener('click', () => openMobileAuthModal('register'));
-    mOpenTermsBtn?.addEventListener('click', () => openAgreementModal('public-view'));
-    mAuthCloseBtn?.addEventListener('click', closeMobileAuthModal);
+
+    window.addEventListener('hashchange', syncMobileAuthRoute);
+    mobileAuthLayout.addEventListener('change', syncMobileAuthRoute);
+    mOpenLoginBtn.addEventListener('click', () => openMobileAuthPage('login'));
+    mOpenRegisterBtn.addEventListener('click', () => openMobileAuthPage('register'));
+    mOpenTermsBtn.addEventListener('click', () => openAgreementModal('public-view'));
+    mAuthCloseBtn.addEventListener('click', returnToWelcome);
 
     /* Inline → button inside Username advances smoothly to Password without any error */
     stepNextBtn.addEventListener('click', () => {
@@ -1405,7 +1427,7 @@
 
     /* Zero-Overlap Standalone Page Route Transition (#auth-page -> #app-shell) */
     function enterAppRoute(session, isNewAccount = false) {
-      closeMobileAuthModal();
+      if (form.contains(document.activeElement)) document.activeElement.blur();
       transitioning = true;
       window.__gpawayActiveAccount = session;
       try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch {}
@@ -1418,6 +1440,8 @@
 
       setTimeout(() => {
         authPage.hidden = true;
+        if (currentAuthRoute()) history.replaceState(null, '', location.pathname + location.search);
+        syncMobileAuthRoute();
         authPage.classList.remove('is-exiting');
         submitBtn.disabled = false;
         window.__gpawayReloadAccount?.();
@@ -2225,10 +2249,9 @@
       const start = performance.now();
       let lastDraw = -Infinity;
       function tick(now) {
-        if (authPage.hidden || !sceneSketch.classList.contains('is-active')) return;
-        const mobileAuthCard = document.getElementById('auth-form');
+        if (authPage.hidden || authPage.dataset.mobileRoute || !sceneSketch.classList.contains('is-active')) return;
         const interval = window.innerWidth <= 760 ? 30 : 15;
-        if (!document.hidden && !mobileAuthCard?.classList.contains('is-mobile-open') && now - lastDraw >= interval) {
+        if (!document.hidden && now - lastDraw >= interval) {
           lastDraw = now;
           renderCalligraphicFrame(now - start);
         }
@@ -2247,7 +2270,7 @@
       if (editorialEl) editorialEl.classList.toggle('is-preview-mode', !showSketch);
       sceneSketch.classList.remove('is-active');
       scenePreview.classList.remove('is-active');
-      if (authPage.hidden) return;
+      if (authPage.hidden || authPage.dataset.mobileRoute) return;
       const target = showSketch ? sceneSketch : scenePreview;
       void target.offsetWidth;
       target.classList.add('is-active');
@@ -2262,15 +2285,16 @@
     }
 
     const authObserver = new MutationObserver(() => {
-      if (authPage.hidden) {
+      if (authPage.hidden || authPage.dataset.mobileRoute) {
         clearTimeout(sceneTimer);
         cancelAnimationFrame(sketchRaf);
       } else {
         playAuthScene('sketch');
       }
     });
-    authObserver.observe(authPage, { attributes: true, attributeFilter: ['hidden'] });
-    if (!authPage.hidden) playAuthScene('sketch');
+    syncMobileAuthRoute();
+    authObserver.observe(authPage, { attributes: true, attributeFilter: ['hidden', 'data-mobile-route'] });
+    if (!authPage.hidden && !authPage.dataset.mobileRoute) playAuthScene('sketch');
 
     /* ========================================================================
        Course Sync Receiver (Shared Plugin: US KeanWISE & China WKU Campus)
@@ -2676,7 +2700,7 @@
         coursesHeadRow?.classList.add('is-search-open');
         coursesPageNode?.classList.add('is-mobile-searching');
         if (inp) {
-          try { inp.focus(); } catch {}
+          try { inp.focus({ preventScroll: true }); } catch {}
         }
       };
       const collapse = () => {

@@ -114,9 +114,9 @@
   /* ---- Apple Critically Damped Spring & Motion ---- */
   --ease-in: cubic-bezier(.32, 0, .65, .75);
   --dialog-exit-duration: 155ms;
-  --dialog-exit-offset: 6px;
+  --dialog-exit-scale: .991;
   --dialog-enter-duration: 185ms;
-  --dialog-enter-offset: 7px;
+  --dialog-enter-scale: .986;
   --page-enter-duration: 160ms;
   --page-enter-offset: 6px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -604,7 +604,6 @@ h3 { color: var(--ink-strong); font-size: 16px; font-weight: 700; }
 
 @media (hover: hover) and (pointer: fine) {
   .overview-card:hover {
-    transform: translateY(-2px);
     box-shadow: var(--rim-card-hover);
   }
 }
@@ -1297,7 +1296,6 @@ button.profile-avatar-circle {
   cursor: pointer;
 }
 button.profile-avatar-circle:hover {
-  transform: scale(1.045);
   border-color: rgba(46, 48, 54, 0.22);
   box-shadow: inset 0 1px 0 #FFFFFF, 0 6px 16px rgba(15, 23, 42, 0.12);
 }
@@ -2127,7 +2125,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   .term-picker-menu {
     transform-origin: center top;
     opacity: 0;
-    transform: translateY(6px);
+    transform: scale(var(--dialog-exit-scale));
     transition: opacity var(--dialog-exit-duration) var(--ease-in), transform var(--dialog-exit-duration) var(--ease-in),
       display var(--dialog-exit-duration) allow-discrete, overlay var(--dialog-exit-duration) allow-discrete;
   }
@@ -2136,7 +2134,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
     transform: none;
     transition-timing-function: var(--ease-out);
   }
-  @starting-style { .term-picker-menu:popover-open { opacity: 0; transform: translateY(6px); } }
+  @starting-style { .term-picker-menu:popover-open { opacity: 0; transform: scale(var(--dialog-enter-scale)); } }
 }
 
 .registration-year { border-radius: var(--radius-sm); overflow: clip; }
@@ -3374,7 +3372,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   .overview-card:hover,
   .settings-profile-row:hover,
   #lock-system:hover {
-    transform: translate3d(0, -2px, 0);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.98),
       inset 0 -1.5px 3px rgba(104, 146, 220, 0.20),
@@ -3385,7 +3382,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   .course-button:hover,
   .setting-link:hover {
     background: rgba(255, 255, 255, 0.68);
-    transform: translate3d(0, -1.5px, 0);
   }
 }
 
@@ -3608,15 +3604,9 @@ label.course-search input[type="search"]:focus-visible,
     min-height: 100dvh;
   }
   body:has(dialog[open]),
-  body:has(.auth-card.is-mobile-open),
-  body:has(#auth-page:not([hidden])) {
+  body:has(#auth-page:not([hidden], [data-mobile-route])) {
     overflow: hidden;
     overscroll-behavior: none;
-  }
-  body:has(.auth-card.is-mobile-open) :is(.auth-topbar, .auth-editorial, .mobile-auth-cta) {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 180ms ease;
   }
   /* Hide desktop sidebar completely on mobile; use dedicated iOS 26 3-tab Liquid Glass Dock */
   .masthead { display: none !important; }
@@ -3752,43 +3742,38 @@ label.course-search input[type="search"]:focus-visible,
     cursor: pointer;
   }
 
-  /* Dedicated Mobile Translucent Liquid Glass Auth Subpage (Floats over luminous light field!) */
-  .auth-card {
-    position: fixed;
-    inset: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-    margin: auto;
-    z-index: 80;
-    width: auto;
-    max-width: 420px;
-    height: fit-content;
-    max-height: calc(100dvh - max(14px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 20px 20px 24px;
-    border-radius: 28px;
-    border: 1px solid rgba(255, 255, 255, 0.62) !important;
-    background: rgba(255, 255, 255, 0.16) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(1.95) brightness(1.04) !important;
-            backdrop-filter: blur(20px) saturate(1.95) brightness(1.04) !important;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.92),
-      inset 0 -1.5px 3px rgb(46 48 54 / 7%),
-      0 0 0 0.5px rgba(15, 23, 42, 0.06),
-      0 22px 52px -12px rgba(15, 23, 42, 0.16) !important;
-    display: flex;
-    flex-direction: column;
-    opacity: 0;
-    visibility: hidden;
-    transform: translate3d(24px, 0, 0) scale(0.985);
-    pointer-events: none;
-    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, visibility 0s linear 300ms;
+  .auth-card { display: none; }
+  .auth-page[data-mobile-route] {
+    background: transparent;
+    height: auto;
+    min-height: 100dvh;
+    max-height: none;
+    overflow: visible;
+    overscroll-behavior: auto;
+    touch-action: pan-y;
   }
-  .auth-card.is-mobile-open {
-    opacity: 1;
-    visibility: visible;
-    transform: translate3d(0, 0, 0) scale(1);
-    pointer-events: auto;
-    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, visibility 0s linear 0s;
+  .auth-page[data-mobile-route] :is(.auth-topbar, .auth-editorial, .mobile-auth-cta) { display: none; }
+  .auth-page[data-mobile-route] .auth-stage { margin-block: 0; }
+  .auth-page[data-mobile-route] .auth-card {
+    display: block;
+    position: relative;
+    width: 100%;
+    max-width: 380px;
+    margin-inline: auto;
+    padding: 0 0 24px;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transition: none;
+    animation: mobile-auth-page-in 190ms var(--ease-out);
+  }
+  .auth-page[data-mobile-route] .auth-card::before,
+  .auth-page[data-mobile-route] .auth-card::after { content: none; }
+  @keyframes mobile-auth-page-in {
+    from { opacity: .72; transform: translateX(7px); }
+    to { opacity: 1; transform: none; }
   }
   .mobile-auth-topbar {
     display: flex;
@@ -3810,10 +3795,11 @@ label.course-search input[type="search"]:focus-visible,
     align-items: flex-start;
   }
   .auth-card-head .mobile-auth-logo {
+    align-self: center;
     display: block;
-    width: 96px;
+    width: 106px;
     height: auto;
-    margin: 0 0 14px;
+    margin: 0 0 13px;
   }
   .auth-card-head h2 {
     font-size: 28px;
@@ -4082,11 +4068,12 @@ label.course-search input[type="search"]:focus-visible,
   }
   .courses-head-row #courses-title {
     margin: 0;
-    transition: opacity 220ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    filter: blur(0);
+    transition: opacity 160ms var(--ease-out), filter 160ms var(--ease-out);
   }
   .courses-head-row.is-search-open #courses-title {
     opacity: 0;
-    transform: translate3d(-10px, 0, 0);
+    filter: blur(5px);
     pointer-events: none;
   }
   .courses-head-row .course-search {
@@ -4094,7 +4081,8 @@ label.course-search input[type="search"]:focus-visible,
     right: 0;
     top: 50%;
     transform: translateY(-50%);
-    width: 40px;
+    width: 100%;
+    clip-path: inset(0 0 0 calc(100% - 42px) round 999px);
     height: 40px;
     margin: 0;
     padding: 0;
@@ -4103,29 +4091,24 @@ label.course-search input[type="search"]:focus-visible,
     display: flex;
     align-items: center;
     background: rgba(255, 255, 255, 0.42);
-    -webkit-backdrop-filter: blur(16px) saturate(1.95);
-            backdrop-filter: blur(16px) saturate(1.95);
     border: 1px solid rgba(255, 255, 255, 0.72);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 4px 14px rgba(15, 23, 42, 0.07);
     transition:
-      width 340ms cubic-bezier(0.22, 1, 0.36, 1),
-      background 220ms ease,
-      box-shadow 260ms ease;
+      clip-path 205ms var(--ease-out),
+      background-color 150ms var(--ease-out);
     cursor: pointer;
     z-index: 6;
   }
   .courses-head-row .course-search::before {
     content: "";
     position: absolute;
-    left: 11px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 17px;
-    height: 17px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23363A42' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") center/contain no-repeat;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23363A42' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") right 11px center / 17px 17px no-repeat;
+    transition: background-position 205ms var(--ease-out);
     pointer-events: none;
     z-index: 2;
   }
+  .courses-head-row .course-search.is-expanded::before { background-position: left 11px center; }
   .courses-head-row .course-search::after {
     display: none !important;
   }
@@ -4154,7 +4137,7 @@ label.course-search input[type="search"]:focus-visible,
     transition: opacity 200ms ease;
   }
   .courses-head-row .course-search.is-expanded {
-    width: 100%;
+    clip-path: inset(0 round 999px);
     background: rgba(255, 255, 255, 0.88);
     box-shadow: inset 0 1.5px 0 #FFFFFF, 0 0 16px 1px rgba(96, 110, 134, 0.14), 0 8px 24px rgba(15, 23, 42, 0.10);
     cursor: text;
@@ -4193,7 +4176,6 @@ label.course-search input[type="search"]:focus-visible,
 
   /* While mobile search is expanded, hide nav/major/course list -> show ONLY search results! */
   #courses-page.is-mobile-searching #mobile-courses-nav,
-  #courses-page.is-mobile-searching #plan-major,
   #courses-page.is-mobile-searching #course-list {
     display: none !important;
   }
@@ -4368,14 +4350,6 @@ label.course-search input[type="search"]:focus-visible,
     color: #B42318;
     font-weight: 700;
   }
-  .card:active,
-  .course-button:active,
-  .setting-link:active,
-  .m-pill:active,
-  .button:active:not(:disabled) {
-    transform: scale(0.968);
-    transition: transform 140ms cubic-bezier(0.22, 1.28, 0.36, 1);
-  }
   .settings-sub-bar { margin: 6px 0 18px; }
   .settings-sub-bar h2 { font-size: 21px; }
   .profile-detail-card { padding: 6px 16px 10px; }
@@ -4409,10 +4383,10 @@ label.course-search input[type="search"]:focus-visible,
   .settings-profile-row { padding: 16px; }
   .settings-group-row { padding: 15px 16px; }
   .settings-logout-row { padding: 14px 16px; }
-  .course-button:active,
-  .setting-link:active,
-  .button:active:not(:disabled) {
-    transform: scale(0.975);
+  :is(.card, .start-card, .overview-card, .course-button, .setting-link, .settings-profile-row,
+      .settings-logout-row, .m-cta-btn, .auth-submit, .registration-source > .button):active {
+    transform: none;
+    scale: none;
   }
 
   /* Centered Floating Liquid Glass Term Picker Popover */
@@ -4678,35 +4652,15 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
   :root {
     --ease-out: cubic-bezier(.18, .79, .23, 1);
     --dialog-exit-duration: 185ms;
-    --dialog-exit-offset: 22px;
+    --dialog-exit-scale: .987;
     --dialog-enter-duration: 230ms;
-    --dialog-enter-offset: 25px;
+    --dialog-enter-scale: .977;
     --page-enter-duration: 185ms;
     --page-enter-offset: 9px;
   }
-  .auth-card {
-    inset: auto max(12px, env(safe-area-inset-right))
-      calc(max(8px, env(safe-area-inset-bottom)) + var(--auth-keyboard-inset, 0px))
-      max(12px, env(safe-area-inset-left));
-    max-height: calc(var(--auth-visible-height, 100dvh) - max(12px, env(safe-area-inset-top)) - 12px);
-    padding: 12px clamp(14px, 4vw, 20px) 16px;
-    border-radius: 24px;
-    background: rgb(255 255 255 / 83%) !important;
-    -webkit-backdrop-filter: none !important;
-            backdrop-filter: none !important;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
-    transform: translate3d(0, 16px, 0);
-    transition: transform 180ms var(--ease-in), opacity 180ms var(--ease-in), visibility 0s linear 180ms;
-  }
-  .auth-page:has(.auth-card.is-mobile-open) { touch-action: auto; }
-  .auth-card.is-mobile-open {
-    transition: transform 210ms var(--ease-out), opacity 155ms var(--ease-out), visibility 0s;
-  }
-  .mobile-auth-topbar { margin-bottom: 6px; }
+  .mobile-auth-topbar { margin-bottom: clamp(26px, 7vh, 60px); }
   .mobile-auth-back { min-height: 44px; }
-  .auth-card-head { margin-bottom: 8px; }
-  .auth-card-head .mobile-auth-logo { display: none; }
+  .auth-card-head { margin-bottom: 20px; }
   .auth-card-head h2 { font-size: 23px; }
   .auth-card .auth-reveal:not(.is-collapsed) { margin-top: 9px; }
   .auth-card .auth-agree-box { padding: 8px 10px; }
@@ -4727,9 +4681,9 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
   :root {
     --ease-out: cubic-bezier(.21, .78, .28, 1);
     --dialog-exit-duration: 170ms;
-    --dialog-exit-offset: 11px;
+    --dialog-exit-scale: .989;
     --dialog-enter-duration: 205ms;
-    --dialog-enter-offset: 12px;
+    --dialog-enter-scale: .982;
     --page-enter-duration: 175ms;
     --page-enter-offset: 8px;
   }

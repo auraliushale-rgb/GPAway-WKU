@@ -706,9 +706,11 @@ module.exports = { courseViews, courseResult, summarize }
     previous?.cancel()
     if (reducedMotion.matches) return
     const sheet = element instanceof HTMLDialogElement
-    const translation = sheet ? motionNumber('dialog-enter-offset') : Math.min(distance, motionNumber('page-enter-offset'))
-    const startFrame = { opacity: sheet ? .76 : .9, translate: `0 ${translation}px` }
-    const endFrame = { opacity: 1, translate: '0 0' }
+    const translation = Math.min(distance, motionNumber('page-enter-offset'))
+    const startFrame = sheet
+      ? { opacity: .7, scale: motionValue('dialog-enter-scale') }
+      : { opacity: .9, translate: `0 ${translation}px` }
+    const endFrame = sheet ? { opacity: 1, scale: 1 } : { opacity: 1, translate: '0 0' }
     revealing.set(element, element.animate([
       start || startFrame, endFrame
     ], { duration: motionNumber(sheet ? 'dialog-enter-duration' : 'page-enter-duration'), easing: motionValue('ease-out') }))
@@ -726,8 +728,7 @@ module.exports = { courseViews, courseResult, summarize }
     const start = { opacity: visual.opacity, translate: visual.translate, scale: visual.scale }
     revealing.get(dialog)?.cancel()
     dialog.dataset.closing = 'true'
-    const distance = motionNumber('dialog-exit-offset')
-    const exit = dialog.animate([start, { opacity: 0, translate: `0 ${distance}px`, scale: start.scale }],
+    const exit = dialog.animate([start, { opacity: 0, scale: motionValue('dialog-exit-scale') }],
       { duration: motionNumber('dialog-exit-duration'), easing: motionValue('ease-in'), fill: 'forwards' })
     const done = exit.finished.catch(() => {}).then(() => {
       if (dialog.open) dialog.close()
@@ -1108,7 +1109,8 @@ module.exports = { courseViews, courseResult, summarize }
     }
     const activeView = navigation.querySelector('[aria-current="page"]')
     $('courses-title').textContent = activeView.querySelector('.full-nav-label')?.textContent || activeView.textContent
-    $('plan-major').hidden = system !== 'US' || usView !== 'planned'
+    $('plan-major').hidden = system !== 'US'
+    $('plan-document').hidden = usView !== 'planned'
     if (showingMinor) {
       list.innerHTML = `
         <section class="card registration-header">
@@ -1457,9 +1459,22 @@ module.exports = { courseViews, courseResult, summarize }
     const { term, id } = pendingRemoval
     const index = registrationData()[term]?.indexOf(id) ?? -1
     if (index < 0) return
+    const recordBefore = data.US.records[id]
+    const removesLastRegistration = !Object.entries(registrationData()).some(
+      ([key, ids]) => key !== term && ids.includes(id)
+    )
     try {
       updateData(next => {
-        next.registrations[term] = (next.registrations[term] || []).filter(courseId => courseId !== id)
+        next.registrations[term] = next.registrations[term].filter(courseId => courseId !== id)
+        if (recordBefore && removesLastRegistration) {
+          const record = next.US.records[id]
+          record.status = 0
+          record.grade = ''
+          record.credit = 0
+          delete record.score
+          delete record.letterGrade
+          delete record.gradeMode
+        }
       })
     } catch (error) {
       message('remove-error', error.message)
@@ -1478,6 +1493,7 @@ module.exports = { courseViews, courseResult, summarize }
         updateData(next => {
           const ids = next.registrations[term] ||= []
           ids.splice(index, 0, id)
+          if (recordBefore && removesLastRegistration) next.US.records[id] = { ...recordBefore }
         })
       } catch (error) {
         announce(error.message, undoRemoval)
