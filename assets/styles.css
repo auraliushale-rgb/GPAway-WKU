@@ -112,6 +112,8 @@
   --radius-capsule: 999px;
 
   /* ---- Apple Critically Damped Spring & Motion ---- */
+  --ease-in: cubic-bezier(.32, 0, .65, .75);
+  --dialog-exit-duration: 180ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --settle-spring: linear(0, .1443, .3849, .594, .7452, .8454, .9084, .9467, .9694, .9826, .9902, .9946, 1);
   --duration-instant: 95ms;
@@ -1378,11 +1380,11 @@ button.profile-avatar-circle:active {
 
 /* Native Settings Subpages (iOS Push / Pop Transitions) */
 @keyframes subpage-push-in {
-  from { opacity: 0; transform: translate3d(20px, 0, 0); }
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes subpage-pop-in {
-  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .settings-subpage {
@@ -1390,10 +1392,10 @@ button.profile-avatar-circle:active {
   max-width: 960px;
 }
 .settings-subpage.is-push-in {
-  animation: subpage-push-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: subpage-push-in 215ms var(--ease-out) both;
 }
 .settings-sections.is-pop-in {
-  animation: subpage-pop-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: subpage-pop-in 185ms var(--ease-out) both;
 }
 .settings-sub-bar {
   display: flex;
@@ -2214,7 +2216,8 @@ dialog::backdrop {
   opacity: 1;
   transition: opacity 180ms var(--ease-out);
 }
-dialog[data-closing]::backdrop { opacity: 0; transition-duration: 150ms; }
+dialog[data-closing]::backdrop { opacity: 0; transition: opacity var(--dialog-exit-duration) var(--ease-in); }
+dialog[data-closing] { pointer-events: none; }
 @starting-style { dialog[open]::backdrop { opacity: 0; } }
 
 dialog[open], dialog form { display: flex; flex-direction: column; }
@@ -2360,6 +2363,8 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 
 #registration-dialog { --registration-inset: 22px; }
 #registration-dialog .dialog-head { padding: 12px var(--registration-inset) 8px; }
+#registration-count { margin-inline-end: auto; color: var(--ink-secondary); }
+#registration-count:empty { display: none; }
 #registration-options { padding: 8px var(--registration-inset) 12px; background: transparent; }
 #registration-options .registration-option { padding-block: 9px; }
 .registration-option-group { border: 1px solid rgba(255, 255, 255, 0.88); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.64); overflow: hidden; }
@@ -2370,7 +2375,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .registration-option + .registration-option { margin: 0; border-top: 1px solid var(--separator); }
 .registration-option:hover { background: rgba(255, 255, 255, 0.94); }
 .registration-option:has(input:checked) { background: rgba(255, 255, 255, 0.96); box-shadow: inset 3px 0 #50545E; }
-.registration-option input { width: auto; margin: 0; flex-shrink: 0; accent-color: #4A4E57; }
+.registration-option input { width: 17px; height: 17px; margin: 0; flex-shrink: 0; accent-color: #4A4E57; }
 #registration-error { margin: 0 auto 0 0; }
 
 #remove-course-summary { margin: 10px 0 14px; padding: 12px 14px; border: 1px solid var(--separator); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.64); }
@@ -2380,12 +2385,12 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .error { color: #7C3A3A; margin-top: 10px; font-size: 14px; font-weight: 700; }
 
 @keyframes toast-spring-in {
-  from { opacity: 0; transform: translate3d(-50%, 16px, 0) scale(0.92); }
-  to   { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
+  from { opacity: 0; transform: translate3d(-50%, 12px, 0); }
+  to   { opacity: 1; transform: translate3d(-50%, 0, 0); }
 }
 @keyframes toast-fade-out {
-  from { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
-  to   { opacity: 0; transform: translate3d(-50%, 10px, 0) scale(0.95); }
+  from { opacity: 1; transform: translate3d(-50%, 0, 0); }
+  to   { opacity: 0; transform: translate3d(-50%, 9px, 0); }
 }
 #toast:not(:empty) {
   position: fixed;
@@ -2400,37 +2405,37 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   max-width: calc(100vw - 28px);
   padding: 10px 16px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(36, 40, 48, 0.88);
-  -webkit-backdrop-filter: blur(28px) saturate(195%);
-          backdrop-filter: blur(28px) saturate(195%);
-  color: #F9FAFB;
+  border: 1px solid rgb(255 255 255 / 90%);
+  background: linear-gradient(170deg, rgb(255 255 255 / 80%), rgb(245 247 251 / 58%));
+  -webkit-backdrop-filter: blur(16px) saturate(1.12);
+          backdrop-filter: blur(16px) saturate(1.12);
+  color: var(--ink-strong);
   font-size: 14px;
   line-height: 1.35;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 14px 36px rgba(15, 23, 42, 0.24);
+  box-shadow: inset 0 1px #fff, inset 0 -1px 2px rgb(70 78 92 / 13%), 0 7px 24px rgb(31 37 50 / 14%);
 }
 #toast.is-entering:not(:empty) {
-  animation: toast-spring-in 320ms cubic-bezier(0.22, 1.08, 0.36, 1);
+  animation: toast-spring-in 220ms var(--ease-out);
 }
 #toast.is-leaving:not(:empty) {
-  animation: toast-fade-out 220ms ease-in forwards;
+  animation: toast-fade-out 180ms var(--ease-in) forwards;
 }
 .toast-undo {
   flex-shrink: 0;
   margin-inline-start: 4px;
   height: 28px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: 1px solid rgb(70 78 92 / 14%);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  color: #FFFFFF;
+  background: rgb(255 255 255 / 46%);
+  color: #344863;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
   transition: background 140ms ease, transform 120ms ease;
 }
-.toast-undo:hover { background: rgba(255, 255, 255, 0.26); }
+.toast-undo:hover { background: rgb(255 255 255 / 85%); }
 .toast-undo:active { transform: scale(0.94); }
 .course-confetti { position: fixed; z-index: 50; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
@@ -4693,11 +4698,11 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 11%); 
     overscroll-behavior: contain;
     touch-action: pan-y;
     transform: translate3d(0, 16px, 0);
-    transition: transform 210ms var(--ease-out), opacity 155ms ease-out, visibility 0s linear 210ms;
+    transition: transform 180ms var(--ease-in), opacity 180ms var(--ease-in), visibility 0s linear 180ms;
   }
   .auth-page:has(.auth-card.is-mobile-open) { touch-action: auto; }
   .auth-card.is-mobile-open {
-    transition: transform 210ms var(--ease-out), opacity 155ms ease-out, visibility 0s;
+    transition: transform 210ms var(--ease-out), opacity 155ms var(--ease-out), visibility 0s;
   }
   .mobile-auth-topbar { margin-bottom: 6px; }
   .mobile-auth-back { min-height: 44px; }
@@ -4751,6 +4756,7 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 11%); 
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
+  #toast:not(:empty) { background: #f8f9fc; backdrop-filter: none; -webkit-backdrop-filter: none; }
   html { background: #F5F6F8 !important; }
   .lg-ambient-blobs { display: none !important; }
   :is(.masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, .mobile-dock, .mobile-courses-nav, .lg-surface) {

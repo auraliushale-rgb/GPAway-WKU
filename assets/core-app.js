@@ -687,11 +687,15 @@ module.exports = { courseViews, courseResult, summarize }
   let usView = 'registered'
   let selectedMinor = ''
   let pendingRemoval
+  const selectedRegistrations = new Set()
   const removalWords = ['amber', 'breeze', 'cedar', 'coral', 'fern', 'harbor', 'maple', 'pearl', 'river', 'willow']
   let toastTimer
   const revealing = new WeakMap()
+  const closing = new WeakMap()
   const motion = getComputedStyle(document.documentElement)
-  const settleSpring = motion.getPropertyValue('--settle-spring').trim()
+  const easeOut = motion.getPropertyValue('--ease-out').trim()
+  const easeIn = motion.getPropertyValue('--ease-in').trim()
+  const dialogExitDuration = parseFloat(motion.getPropertyValue('--dialog-exit-duration'))
   const compactLayout = window.matchMedia('(max-width: 760px)')
   const tabletLayout = window.matchMedia('(min-width: 761px) and (max-width: 1180px), (min-width: 1181px) and (max-width: 1400px) and (any-pointer: coarse)')
   const preparedPages = new Set()
@@ -700,8 +704,8 @@ module.exports = { courseViews, courseResult, summarize }
 
   function sheetRest() {
     if (compactLayout.matches) return { opacity: .75, translate: '0 20px' }
-    if (tabletLayout.matches) return { opacity: .76, translate: '0 7px', scale: .985 }
-    return { opacity: .82, scale: .986 }
+    if (tabletLayout.matches) return { opacity: .76, translate: '0 7px' }
+    return { opacity: .82, translate: '0 8px' }
   }
 
   function enter(element, distance = 12) {
@@ -713,32 +717,35 @@ module.exports = { courseViews, courseResult, summarize }
     const sheet = element instanceof HTMLDialogElement
     const translation = compactLayout.matches ? Math.min(6, distance) : Math.min(9, distance)
     const startFrame = sheet ? sheetRest() : { opacity: .9, translate: `0 ${translation}px` }
-    const endFrame = sheet
-      ? { opacity: 1, translate: '0 0', scale: 1 }
-      : { opacity: 1, translate: '0 0' }
+    const endFrame = { opacity: 1, translate: '0 0' }
     revealing.set(element, element.animate([
       start || startFrame, endFrame
-    ], { duration: sheet ? 210 : 170, easing: sheet ? 'cubic-bezier(.18,.72,.24,1)' : settleSpring }))
+    ], { duration: sheet ? 210 : 170, easing: easeOut }))
   }
 
   function closeDialog(dialog) {
-    if (!dialog.open || dialog.dataset.closing) return
+    if (!dialog?.open) return
+    if (closing.has(dialog)) return closing.get(dialog)
     if (reducedMotion.matches) {
       revealing.get(dialog)?.cancel()
       dialog.close()
       return
     }
-    dialog.dataset.closing = 'true'
     const visual = getComputedStyle(dialog)
     const start = { opacity: visual.opacity, translate: visual.translate, scale: visual.scale }
     revealing.get(dialog)?.cancel()
-    const exit = dialog.animate([start, sheetRest()],
-      { duration: 140, easing: 'cubic-bezier(.35,0,.7,1)', fill: 'forwards' })
-    return exit.finished.then(() => {
-      dialog.close()
+    dialog.dataset.closing = 'true'
+    const distance = compactLayout.matches ? 18 : 9
+    const exit = dialog.animate([start, { opacity: 0, translate: `0 ${distance}px`, scale: start.scale }],
+      { duration: dialogExitDuration, easing: easeIn, fill: 'forwards' })
+    const done = exit.finished.catch(() => {}).then(() => {
+      if (dialog.open) dialog.close()
       exit.cancel()
       delete dialog.dataset.closing
+      closing.delete(dialog)
     })
+    closing.set(dialog, done)
+    return done
   }
 
   function celebrateCourseCompletion() {
@@ -909,7 +916,16 @@ module.exports = { courseViews, courseResult, summarize }
       button.addEventListener('click', undo, { once: true })
       toast.append(button)
     }
-    toast.classList.remove('is-leaving', 'is-entering'); void toast.offsetWidth; toast.classList.add('is-entering'); toastTimer = setTimeout(() => { toast.classList.add('is-leaving'); setTimeout(() => { toast.textContent = ''; toast.classList.remove('is-leaving', 'is-entering'); }, 220); }, undo ? 8000 : 2400)
+    toast.classList.remove('is-leaving', 'is-entering')
+    void toast.offsetWidth
+    toast.classList.add('is-entering')
+    toastTimer = setTimeout(() => {
+      toast.classList.replace('is-entering', 'is-leaving')
+      toastTimer = setTimeout(() => {
+        toast.textContent = ''
+        toast.classList.remove('is-leaving')
+      }, reducedMotion.matches ? 0 : 180)
+    }, undo ? 8000 : 2400)
   }
 
   function saveData(next) {
@@ -1359,6 +1375,7 @@ module.exports = { courseViews, courseResult, summarize }
     }
     if (b.dataset.registrationSource) renderRegistrationOptions(b.dataset.registrationSource)
     if (b.id === 'add-registration') {
+      selectedRegistrations.clear()
       renderRegistrationOptions('plan')
       $('registration-dialog').showModal()
       enter($('registration-dialog'))
@@ -1371,7 +1388,7 @@ module.exports = { courseViews, courseResult, summarize }
     const optionsFor = ids => [...new Set(ids)].filter(id => !registered.has(id)).map(registrationCourse)
       .filter(course => course && (!course.minorElective || course.courseName || course.courseCode))
       .map(course => `<label class="registration-option">
-        <input type="radio" name="registration-course" value="${escape(course.id)}" required>
+        <input type="checkbox" name="registration-course" value="${escape(course.id)}">
         ${courseSummary(course)}
       </label>`).join('')
     let groups
@@ -1407,12 +1424,26 @@ module.exports = { courseViews, courseResult, summarize }
     const list = $('registration-options')
     list.replaceChildren(template.content.cloneNode(true))
     list.scrollTop = 0
-    $('registration-submit').disabled = true
+    syncRegistrationSelection()
     message('registration-error', '')
     if ($('registration-dialog').open) enter(list, 4)
   }
-  $('registration-options').addEventListener('change', () => {
-    $('registration-submit').disabled = !$('registration-options').querySelector('input:checked')
+  function syncRegistrationSelection() {
+    for (const option of $('registration-options').querySelectorAll('input[name="registration-course"]')) {
+      option.checked = selectedRegistrations.has(option.value)
+    }
+    const count = selectedRegistrations.size
+    $('registration-count').textContent = count ? `已选 ${count} 门` : ''
+    $('registration-submit').disabled = !count
+  }
+
+  $('registration-options').addEventListener('change', event => {
+    const input = event.target
+    if (input.name !== 'registration-course') return
+    if (input.checked) selectedRegistrations.add(input.value)
+    else selectedRegistrations.delete(input.value)
+    syncRegistrationSelection()
+    message('registration-error', '')
   })
   $('remove-confirmation').addEventListener('input', () => {
     $('remove-submit').disabled = $('remove-confirmation').value.trim().toLowerCase() !== pendingRemoval?.word
@@ -1468,21 +1499,30 @@ module.exports = { courseViews, courseResult, summarize }
   })
   $('registration-form').addEventListener('submit', async event => {
     event.preventDefault()
-    if ($('registration-dialog').dataset.closing) return
-    const id = new FormData(event.currentTarget).get('registration-course')
-    const course = registrationCourse(id)
-    if (!course) return
-    const ids=registrationData()[registrationTerm] || []
-    if (Object.values(registrationData()).flat().includes(id)) return
+    const dialog = $('registration-dialog')
+    if (!dialog.open || dialog.dataset.closing || !selectedRegistrations.size) return
+    const registered = new Set(Object.values(registrationData()).flat())
+    const ids = [...selectedRegistrations].filter(id => !registered.has(id) && registrationCourse(id))
+    if (ids.length !== selectedRegistrations.size) {
+      for (const id of selectedRegistrations) {
+        if (!ids.includes(id)) selectedRegistrations.delete(id)
+      }
+      syncRegistrationSelection()
+      message('registration-error', '部分课程已注册或不可用，请核对后再添加。')
+      return
+    }
+    const term = registrationTerm
     try {
-      updateData(next => { next.registrations[registrationTerm] = [...ids, id] })
+      updateData(next => { (next.registrations[term] ||= []).push(...ids) })
     } catch (error) {
       message('registration-error', error.message)
       return
     }
-    await closeDialog($('registration-dialog'))
+    selectedRegistrations.clear()
+    await closeDialog(dialog)
     renderCourses(true)
     window.__gpawaySafeFocus?.($('add-registration'))
+    announce(`已添加 ${ids.length} 门注册课程`)
   })
 
   let searchIndex
@@ -2009,27 +2049,7 @@ module.exports = { courseViews, courseResult, summarize }
     }
     enter(dlg)
   }
-  window.__gpawayCloseDialog = dlg => {
-    if (!dlg) return Promise.resolve()
-    const finalize = () => {
-      try { if (dlg.open) dlg.close() } catch {}
-      delete dlg.dataset.closing
-    }
-    try {
-      const p = closeDialog(dlg)
-      if (!p || typeof p.then !== 'function') {
-        finalize()
-        return Promise.resolve()
-      }
-      return Promise.race([
-        p.catch(() => {}),
-        new Promise(resolve => setTimeout(resolve, 240))
-      ]).then(finalize)
-    } catch {
-      finalize()
-      return Promise.resolve()
-    }
-  }
+  window.__gpawayCloseDialog = closeDialog
   window.__gpawayAnnounce = announce
   window.__gpawayGetCurrentTerm = () => Core.currentTermKey(data)
   window.__gpawaySetCurrentTerm = termKey => {
