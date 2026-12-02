@@ -1,0 +1,2206 @@
+const minorPlans = [
+  {
+    name: '会计学', source: 'Accounting', credits: '18 学分',
+    groups: [
+      { title: '必修 · 4 门 · 12 学分', courses: [
+        ['ACCT 2200', '会计学原理 I', 3],
+        ['ACCT 2210', '会计学原理 II', 3],
+        ['ACCT 3210', '中级会计 I', 3],
+        ['ACCT 3220', '中级会计 II', 3]
+      ] },
+      { title: '选修 · 2 门 · 6 学分', slots: 2, slotCredits: 3, note: 'ACCT 3000 或 4000 级 · 每门 3 学分' }
+    ],
+    minimum: 'C'
+  },
+  {
+    name: '计算机科学', source: 'Computer Science', credits: '24 学分',
+    groups: [
+      { title: '必修 · 4 门 · 15 学分', courses: [['CPS 1231', '计算机科学基础', 4], ['CPS 2231', '计算机编程', 4], ['CPS 2232', '数据结构', 4], ['MATH 2110', '离散结构', 3]] },
+      { title: '选修 · 3 门 · 9 学分', slots: 3, slotCredits: 3, note: 'CPS 3000 级及以上' }
+    ],
+    minimum: 'C'
+  },
+  {
+    name: '经济学', source: 'Economics', credits: '18 学分',
+    groups: [
+      { title: '必修 · 5 门 · 15 学分', courses: [
+        ['ECON 1021', '经济学原理 II', 3],
+        ['ECON 1020', '经济学原理 I', 3],
+        ['ECON 3020', '中级宏观经济学', 3],
+        ['ECON 3021', '中级微观经济学', 3],
+        ['ECON 3300', '货币与银行学', 3]
+      ] },
+      { title: '选修 · 1 门 · 3 学分', slots: 1, slotCredits: 3, note: 'ECON 3000 或 4000 级 · 3 学分' }
+    ]
+  },
+  {
+    name: '金融科技', source: 'Fintech', credits: '15 学分',
+    groups: [
+      { title: '必修 · 4 门 · 12 学分', courses: [
+        ['FIN 3310', '基础金融', 3, '先修 ECON 1020、ECON 1021、ACCT 2200，以及 MATH 1044 或 MATH 1054'],
+        ['FIN 3370', '金融科技导论', 3],
+        ['FIN 3390', '金融数据分析', 3],
+        ['FIN 4400', '金融机器学习', 3]
+      ] },
+      { title: '必修二选一 · 1 门 · 3 学分', choice: true, courses: [
+        ['FIN 4300', '投资与投资组合管理', 3],
+        ['FIN 4310', '金融机构与市场', 3]
+      ] }
+    ],
+    minimum: 'C'
+  },
+  {
+    name: '管理学', source: 'Management', credits: '18 学分',
+    creditNote: '辅修绩点 ≥ 2.5 · MGS 4801–4806 不计入',
+    groups: [
+      { title: '必修 · 3 门 · 9 学分', courses: [
+        ['MGS 2030', '管理学原理', 3],
+        ['MKT 2500', '营销学原理', 3],
+        ['MGS 3032', '组织行为学', 3]
+      ] },
+      { title: '选修 · 3 门 · 9 学分', slots: 3, slotCredits: 3, note: '管理学 3000 或 4000 级 · 每门 3 学分' }
+    ],
+    minimum: 'C'
+  },
+  {
+    name: '数学', source: 'Mathematics', credits: '20 学分',
+    groups: [
+      { title: '必修 · 2 门 · 8 学分', courses: [['MATH 2415', '微积分 I', 4], ['MATH 2416', '微积分 II', 4]] },
+      { title: '选修 · 4 门 · 12 学分', slots: 4, legacySlots: 12, slotCredits: 3, fixedSlotCredits: true, note: 'MATH 2000 级及以上，其中至少 6 学分为 3000 级及以上' }
+    ]
+  },
+  {
+    name: '哲学与宗教', source: 'Philosophy and Religion', credits: '18 学分',
+    groups: [
+      { title: '必修 · 3 门 · 9 学分', courses: [
+        ['PHIL 1100', '哲学导论', 3],
+        ['REL 1700', '世界宗教导论', 3],
+        ['PHIL 4600', '高年级研讨课', 3]
+      ] },
+      { title: '选修 · 3 门 · 9 学分', choice: true, note: '至少 1 门为 3000 级', courses: [
+        ['PHIL 2300', '伦理学导论', 3],
+        ['PHIL 2502', '形式逻辑', 3],
+        ['PHIL 2505', '批判性思维', 3],
+        ['PHIL 3307', '法律哲学', 3],
+        ['PHIL 3309', '惩罚理论', 3],
+        ['PHIL 3314', '医学与医疗伦理', 3],
+        ['REL 2700', '东方宗教', 3],
+        ['REL 2702', '西方宗教', 3],
+        ['ID 1350', '环境伦理学导论', 3],
+        ['ID 3313', '正义与人权', 3],
+        ['PHIL 4610', '哲学独立研究', 3]
+      ] }
+    ]
+  },
+  {
+    name: '心理学', source: 'Psychology', credits: '21 学分',
+    creditNote: '至少半数课程须在 Kean University 修读。',
+    groups: [
+      { title: '必修先修课 · 1 门 · 3 学分', courses: [['PSY 1000', '心理学通识', 3]] },
+      { title: '选修 · 6 门 · 18–19 学分', note: '至少覆盖下列 5 类中的 3 类' },
+      { title: '发展心理学', choice: true, courses: [
+        ['PSY 2100', '儿童心理学', 3],
+        ['PSY 2110', '青少年心理学', 3],
+        ['PSY 3110', '毕生发展心理学', 3],
+        ['PSY 3120', '成人心理学', 3, '先修 PSY 2100 或 PSY 2110'],
+        ['PSY 3130', '老年心理学', 3, '先修 PSY 2100 或 PSY 2110']
+      ] },
+      { title: '理论基础', choice: true, courses: [
+        ['PSY 3310', '学习心理学', 3],
+        ['PSY 3320', '人格理论', 3],
+        ['PSY 3360', '动机理论', 3],
+        ['PSY 3540', '异常心理学', 3],
+        ['PSY 4350', '进化心理学', 3]
+      ] },
+      { title: '应用领域', choice: true, courses: [
+        ['PSY 2000', '专业心理学', 3],
+        ['PSY 3200', '心理统计学', 3],
+        ['PSY 3300', '研究设计与分析', 3],
+        ['PSY 3410', '教育心理学', 3],
+        ['PSY 3420', '环境心理学', 3],
+        ['PSY 3660', '社区心理学', 3],
+        ['PSY 4200', '测试与评估', 3, '先修 PSY 3200'],
+        ['PSY 4230', '实验心理学', 4, '先修 PSY 3200，仅限心理学主修'],
+        ['PSY 4400', '行为分析原理', 3],
+        ['PSY 4420', '工业与组织心理学', 3],
+        ['PSY 4430', '司法心理学', 3],
+        ['PSY 4450', '心理治疗与咨询技术', 3, '先修 PSY 3540']
+      ] },
+      { title: '社会与人际研究', choice: true, courses: [
+        ['PSY 2630', '偏见与种族主义心理学 I', 3],
+        ['PSY 2640', '婚姻与家庭导论', 3],
+        ['PSY 3000', '跨文化心理学', 3],
+        ['PSY 3340', '女性心理学', 3],
+        ['PSY 3630', '社会心理学', 3],
+        ['PSY 3650', '理解自己与他人', 3],
+        ['PSY 3680', '积极心理学', 3],
+        ['PSY 4500', '嘻哈文化心理学', 3],
+        ['PSY 4630', '偏见与种族主义心理学 II', 3],
+        ['PSY 4640', '婚姻与家庭治疗', 3],
+        ['PSRT 1101', '精神康复', 3]
+      ] },
+      { title: '心智与大脑', choice: true, courses: [
+        ['PSY 3330', '意识心理学', 3],
+        ['PSY 3370', '注意心理学', 3],
+        ['PSY 3380', '艺术心理学', 3],
+        ['PSY 4360', '生理心理学', 3],
+        ['PSY 4380', '知觉心理学', 3],
+        ['PSY 4390', '认知过程', 3],
+        ['PSY 4440', '功能神经心理学', 3]
+      ] },
+      { title: '按主题归类的课程', choice: true, note: '按授课主题确定类别', courses: [
+        ['PSY 4313', '游学', 3, '须获教师许可'],
+        ['PSY 4960', '专题研究', 3, '须获教师许可'],
+        ['PSY 4970', '独立研究', 3, '须获教师许可'],
+        ['PSY 3291', '心理学实习', 1],
+        ['PSY 3292', '心理学实习', 2],
+        ['PSY 3293', '心理学实习', 3]
+      ] }
+    ],
+    minimum: 'C'
+  }
+];
+const courseCatalog = {"ACCT 2200":["会计学原理",3,"Principles of Accounting I"],"ACCT 2210":["会计学原理",3,"Principles of Accounting II"],"ACCT 3210":["中级会计",3,"Intermediate Accounting I"],"ACCT 3220":["中级会计",3,"Intermediate Accounting II"],"ACCT 3230":["联邦所得税",3,"Federal Income Tax I"],"ACCT 3231":["联邦所得税",3,"Federal Income Tax II"],"ACCT 3240":["成本会计",3,"Cost Accounting"],"ACCT 4210":["高级会计",3,"Advanced Accounting"],"ACCT 4245":["会计信息系统",3,"Accounting Information System （blan ket waiver of ACCT2232"],"ACCT 4990":["审计学",3,"Auditing"],"ACCT 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"AD 4121":["",3,"Promotional Design"],"AH 1700":["",3,"Art History: Middle Ages Humanities"],"AH 1701":["",3,"Art History: Renaissance to Modern or"],"AH 3740":["",3,"Art History - Modern Art"],"ARCH 1000":["建筑简介",3,"Intro to Architecture"],"ARCH 1101":["城市规划与建筑",4,"Studio 1:Urbanism and Architecture"],"ARCH 1102":["建设与建筑",4,"Studio 2:Construction and Architecture"],"ARCH 1201":["建筑史",3,"Architectural History"],"ARCH 1301":["手绘技能",3,"Representation 1:Hand Skills"],"ARCH 1302":["手绘技能",3,"Representation 2:Hand Skills"],"ARCH 1601":["城市设计",3,"Elements and Principles 1:Urban Design"],"ARCH 1602":["Theory 形式理论",3,"Elements and Principles 2: Formal"],"ARCH 2103":["景观",4,"Studio 3:Landscape"],"ARCH 2104":["城市建筑",6,"Studio 4:Urban Building"],"ARCH 2203":["20世纪及21世纪建筑史",3,"History 3: 20 and 21 c. Architecture"],"ARCH 2204":["Architecture 古典及理性建筑史",3,"History 4:Classical and Rational"],"ARCH 2303":["Skills 手绘技能及数字技术",3,"Representation 3:Hand and Digital"],"ARCH 2304":["Digital Skills 手绘技能及数字技术",3,"Representation 4:Hand and"],"ARCH 2603":["Ethics of Architecture 生态、环境与建筑伦理",3,"Ecology, the Environment, and the"],"ARCH 3105":["综合项目 I",6,"Studio 5:Complex Program I"],"ARCH 3106":["游学",6,"Studio 6:Travel: Rome and Union"],"ARCH 3205":["古典与理性",3,"History 5: Classical and Rational"],"ARCH 3206":["Architecture 文艺复兴及巴洛克建筑史",3,"History 6: Renaissance and Baroque"],"ARCH 3401":["结构 1",3,"Structures 1"],"ARCH 4107":["Housing 设计、规划与住房",6,"Studio 7:Urban Design, Planning,"],"ARCH 4108":["Topics 个人自选主题工作室课程",6,"Studio 8:Optional Studio: Individual"],"ARCH 4207":["城市及景观形态史",3,"History 7: Urban and Landscape Forms"],"ARCH 4208":["建筑史及理论研讨",3,"History 8: History/Theory Seminar"],"ARCH 4402":["结构 2",3,"Structures 2"],"ARCH 4403":["建筑系统",3,"Building Systems 1"],"BCHM 4115L":["",1,"Biochemistry Lab"],"BCHM 4115":["",3,"Biochemistry Lecture"],"BIO 4316L":["",1,"Immunology Lab"],"BIO 3315L":["",1,"Microbiology Lab"],"BIO 1000":["",4,""],"BIO 1300":["",4,"General Biology I"],"BIO 1400":["",4,"General Biology II"],"BIO 2910":["",3,"Essentials of Bioformatics"],"BIO 3315":["",3,"Microbiology Lecture"],"BIO 3709":["",4,"Principles of Genetics"],"BIO 4316":["",3,"Immunology Lecture"],"BIO 4970":["",3,"Seminar in Integrative Biology"],"BLAW 2051":["国际商法",3,"Business Law I"],"CHEM 2581L":["",1,"Organic Chemistry Lab"],"CHEM 2582L":["",1,"Organic Chemistry II Lab"],"CHEM 1083":["",4,"Chemistry I"],"CHEM 1084":["",4,"Chemistry II"],"CHEM 2283":["",4,"Quantitative Analysis"],"CHEM 2491":["",3,"Inorganic Chemistry"],"CHEM 2581":["",3,"Organic Chemistry I Lecture"],"CHEM 2582":["",3,"Organic Chemistry II Lecture"],"CHEM 3284":["",4,"Instrumental Method of Analysis"],"CHEM 3381":["",3,"Physical Chemistry I"],"CHEM 3382":["",3,"Physical Chemistry II"],"CHEM 3383":["",2,"Physical Chem Lab and Rec I"],"CHEM 3384":["",2,"Physical Chem Lab & Rec II"],"CHEM 4182":["",3,"Advanced Organic Preparations"],"CHEM 4481":["",3,"Advanced Inorganic Chem"],"CHEM 4483":["",3,"Inorganic Chemistry Lab (3000/4000)"],"CHEM 4908":["",3,"Seminar in Chemistry"],"COMM 1402":["口语交流",3,"Speech and Communication"],"COMM 2403":["",3,"Digital Video Production or COMM 3533 Social Media"],"COMM 2425":["",3,"Lower Free Elective*:  Interpersonal Comm"],"COMM 2503":["大众传媒",null,"Mass Media"],"COMM 2920":["",3,"Lower Free Elective*:  Intro to Journalism"],"COMM 3510":["",3,"Upper Free Elective*:  Persuasion"],"COMM 3530":["跨文化交流",null,"Communication Across Cultures"],"COMM 3590":["商业与职业沟通",3,"Bus & Professional Communication"],"COMM 3660":["公共关系",3,"Intro to Public Relations"],"COMM 3720":["传播和媒体理论",3,"Comm & Media Theory"],"COMM 3820":["",3,"News Literacy or COMM 4660 Crisis Comm"],"COMM 3960":["",3,"Issues in Communication"],"COMM 4620":["公共关系写作",3,"Public Relations Writing"],"COMM 4630":["",3,"PR Campaigns"],"COMM 4962":["",3,"Senior Research Seminar"],"CPS 1032":["计算机应用",3,"Microcomputer Applications"],"CPS 1231":["",4,"Fundamentals of Computer Science"],"CPS 2231":["",4,"Computer Programming"],"CPS 2232":["",4,"Data Structures"],"CPS 2390":["",3,"Computer Organization and Architecture"],"CPS 3250":["",3,"Computer Operating Systems"],"CPS 3440":["",3,"Analysis of Algorithms"],"CPS 3962":["",3,"Object Oriented Analysis and Design"],"CPS 4150":["",4,"Computer Architecture"],"CPS 4222":["",3,"Principles of Networking"],"CPS 4951":["",3,"Senior Capstone"],"DSN 1100":["",3,"Intro to Design & Vis Culture Design Foundation"],"DSN 1101":["",3,"Visual Form I Design Foundation"],"DSN 1102":["",3,"Visual Form II"],"DSN 1103":["",3,"Visual Techniques I Design Foundation"],"DSN 1104":["",3,"Visual Techniques II"],"DSN 1200":["",3,""],"DSN 1300":["",3,""],"DSN 2200":["",3,"Sustainable Design II Additional required"],"DSN 4000":["",3,"Critical Perspectives in Design"],"DSN 4006":["",3,"ST: Production Methods II"],"DSN 4007":["",3,"3D or Immersive or Creative Coding"],"ECON 1020":["经济学原理",3,"/ 1021 Principles of EconomicsI/II I/II"],"ECON 3000":["贫困经济学",3,"Challenges of Global Poverty （or ECON 3300 Money and Banking ）"],"ECON 3020":["中级宏观经济学",3,"Intermediate Macroeconomics"],"ECON 3021":["中级微观经济学",3,"Intermediate Microeconomics"],"ECON 3200":["经济学计量方法",3,"Quantitative Methods in Economics"],"ECON 3400":["国际经济学",3,"International Economics"],"ECON 4200":["计量经济学导论",3,"Introduction to Econometrics"],"ECON 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"ENG 1030":["",3,""],"ENG 1300":["非母语学生英语作文",6,"College Composition for Non-Native Students I (counts as 6-credit free electives) I"],"ENG 1430":["非母语学生英语作文",6,"College Composition for Non-Native Students II (counts as 1030 and a 3-credit FE) II"],"ENG 2021":["写作过程",3,"Writing Process"],"ENG 2101":["英语起源及结构",3,"Structure&Origins of English"],"ENG 2403":["世界文学",3,"World Literature"],"ENG 3021":["文化修辞",3,"Cultural Rhetoric I"],"ENG 3029":["语言及文学研究",3,"Research in Language &Literature"],"ENG 3080":["网络写作",3,"Writing for Digital Spaces"],"ENG 3090":["商务与专业写作",3,"Bus & Pro Writing"],"ENG 3091":["",3,"Technical Writing"],"ENG 3101":["语言学导论",3,"Introduction to Linguistics"],"ENG 4817":["高阶研讨会写作",3,"Senior Seminar Writing"],"ENV 1100":["",4,"Foundations of Env Sci"],"ENV 2100":["",4,"Ecosystem Sci"],"ENV 3051":["",4,"Field Biology: Terrestrial System"],"ENV 3100":["",4,"Principles of Env Soil Science"],"ES 1101":["",4,"Intro to Earth Geog. Syst."],"ES 1200":["",4,"Introduction to Geology2"],"ES 1300":["",4,"Intro to Meteorology"],"ES 2101":["",4,"GeoHydro System"],"ES 2400":["",4,"Intro to Oceanography"],"ES 3101":["",4,"Atmospheric systems2"],"ESL 0303":["学术口语演讲",3,"Academic Oral Discourse I"],"ESL 0305":["学术书面用语",3,"Academic Written Discourse I"],"ESL 0403":["学术口语演讲",3,"Academic Oral Discourse II"],"ESL 0405":["学术书面用语",3,"Academic Written Discourse II"],"FA 2277":["",3,"Sculpture, Modeling & Casting"],"FA 2288":["",3,"Furniture Making I"],"FIN 3310":["基础金融",3,"Corporate Finance I"],"FIN 3311":["基础金融",3,"Corporate Finance II II (blanket waiver of ACCT3280 Government and Fund Accounting)"],"FIN 3320":["财务报表分析",3,"Financial Statement Analysis"],"FIN 3345":["创业金融",3,"Entrepreneurial Finance"],"FIN 3350":["国际商务金融",3,"International Business Finance"],"FIN 3380":["金融衍生品",3,"Derivatives"],"FIN 4300":["投资与投资组合管理",3,"Investments & Portfolio Management"],"FIN 4310":["金融机构与市场",3,"Financial Institutions & Markets"],"FIN 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"GBUS 4320":["可持续性全球商业",3,"Sustainable Global Business & Technology"],"GBUS 4330":["商业创新",3,"Innovation & Entrepreneurship"],"GBUS 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"GD 1000":["",3,"Computers in Graphic Design"],"GD 1050":["",3,"Digital Design Foundations Major Required Course 1"],"GD 2005":["",3,"Studio Skills Major Required Course 2"],"GD 2010":["",3,"Typography I Major Required Course 5"],"GD 3010":["",3,"Typography II Major Required Course 8"],"GD 3014":["",3,"GD Design I Major Required Course 3"],"GD 3015":["",3,"GD Design II Major Required Course 6"],"GD 3030":["",3,""],"GD 3050":["",3,"Advanced Digital Design Major Required Course 10（多编号二选一）"],"GD 3100":["",3,"Branding I"],"GD 3220":["",3,"Advertising I Major Required Course 9"],"GD 3224":["",3,""],"GD 3320":["",3,"Web & Interactive Design I Major Required Course 7"],"GD 3321":["",3,"Motion I Major Required Course 4"],"GD 4007":["",3,"3D or Immersive or Creative Coding"],"GD 4099":["",3,"Graphic Portfolio I（多编号二选一）"],"GD 4101":["",3,"Advanced Digital Design Major Required Course 10（多编号二选一）"],"GD 4225":["",3,""],"GD 4300":["",3,"Graphic Portfolio I（多编号二选一）"],"GD 4310":["",3,"Graphic Portfolio II Major Required Course 12 Exhibition"],"GD 4321":["",3,""],"GE 1000":["过渡到肯恩",1,"Transition to Kean"],"GE 2021":["研究与技术",3,"Research and Technology"],"GE 2023":["研究与技术",3,"Research and Technology"],"GE 2024":["",3,"Research and Technology"],"GE 2025":["研究与技术",3,"Research & Technology"],"HIST 1062":["世界历史",3,"Worlds of History"],"ID 1350":["",3,"Intro to ENV Ethics2"],"ID 2415":["",null,"Critical & Creative Thinking Course:  Small Group Comm"],"IND 1300":["",3,"Drafting & CAD in Industrial Design"],"IND 1308":["",3,"Intro to Industrial Design"],"IND 1310":["",3,"History of Industrial Design"],"IND 2300":["",3,"Industrial Design Fundamentals"],"IND 2301":["",3,"Model Design"],"IND 2302":["",3,"Design Delineation"],"IND 2303":["",3,"Digital Visualization Techniques"],"IND 2308":["",3,"Industrial Design Studio I"],"IND 2330":["",3,"CAD & 3D Modeling"],"IND 2350":["",3,"Production Methods"],"IND 3308":["",3,"Industrial Design Studio II"],"IND 3330":["",3,"Advanced CAD Systems"],"IND 4308":["",3,"Industrial Design Studio III"],"IND 4310":["",3,"Portfolio in Industrial Design"],"INTD 1102":["",3,"INTD Introductory Studio"],"INTD 1103":["",3,"INTD Drafting Studio"],"INTD 1105":["",3,"INTD Elements & Principles Studio"],"INTD 1106":["",3,"INTD Building Fundamentals Studio"],"INTD 2101":["",3,"INTD Studio I: Residential"],"INTD 2110":["",3,"Coputer-Aied Drafting"],"INTD 2111":["",1,"Digital Representaion Registar them all (each course lasts 5 weeks"],"INTD 2131":["",3,"Architectural Lighting Design Lecture course（多编号二选一）"],"INTD 2132":["",3,"Design + Built Environment Lecture course"],"INTD 2134":["",3,"Building Const. Studio"],"INTD 2201":["",3,"Interior Design Survey I (Lecture"],"INTD 2301":["",3,"Interior Design Survey II Lecture course"],"INTD 2500":["",1,"Internship Preparation"],"INTD 3100":["",3,"INTD Studio I"],"INTD 3110":["",3,"INTD Studio II: Commercial"],"INTD 3111":["",3,"INTD Studio III: Healthcare"],"INTD 3131":["",3,"Architectural Lighting Design Lecture course（多编号二选一）"],"INTD 3134":["",3,"Materials & Finishes Lecture course"],"INTD 3136":["",3,"Life Safety Codes for Interiors Lecture course"],"INTD 3150":["",3,"INTD Research Methods Thesis"],"INTD 4110":["",3,"INTD Studio IV"],"INTD 4111":["",3,"INTD Studio III"],"INTD 4113":["",3,"INTD Studio V: Portfolio or Grad Design"],"INTD 4122":["",3,"Construction Documents"],"INTD 4140":["",3,"Business Practices"],"MATH 1016":["统计学",3,"Statistics"],"MATH 2110":["",3,"Discrete Structures"],"MATH 2400":["商业及经济学微积分",3,"Calculus for Business & Economics (or 2415 Calculus I; in place of Math 1044)"],"MATH 2415":["商业及经济学微积分",4,"Calculus I (in place of MATH 1044/1054)"],"MATH 2416":["微积分或者自由选修",4,"Calculus II (or other 3000/4000 level free electives) II ( )"],"MATH 2526":["",3,"Applied Statistics I"],"MATH 2995":["",3,"Matrix & Linear Algebra"],"MATH 3415":["",4,"Calculus III"],"MATH 3544":["",3,"Prob. and Stats"],"MATH 3700":["",3,"Big Data Computing"],"MATH 3710":["",3,"Found of Data Analytics"],"MATH 3802":["",2,"Independent Study in Math"],"MATH 4710":["",3,"Data Visualization"],"MATH 4720":["",3,"Stat Data Mining"],"MATH 4890":["",3,"Senior Seminar"],"MGS 2030":["管理学原理",3,"Principles of Management"],"MGS 2150":["商业统计及应用",4,"Business Statistics"],"MGS 3001":["商业编程或者自由选修",3,"Python Programming for Business (or other 3000/4000 free electives) Python ( )"],"MGS 3013":["创业学",3,"Entrepreneurship"],"MGS 3025":["国际经济与贸易",3,"International Business & Trade"],"MGS 3030":["人力资源管理",3,"HR Management*"],"MGS 3032":["组织行为学",3,"Organizational Behavior"],"MGS 3035":["国际管理学",3,"International Management"],"MGS 3040":["管理信息系统",3,"Management Info Systems"],"MGS 3041":["高阶管理信息系统",3,"Advanced MIS"],"MGS 3050":["谈判策略",3,"Negotiation Strategies*"],"MGS 3100":["运营管理",3,"(old MGS4010) Operations Management"],"MGS 3101":["商业分析基础或商业数据挖掘或统计数据挖掘",3,"Foundations of Business Analytics, or MGS 3701 Data Mining in Business (or MATH 4720 Statistical Data Mining) ， （ ）"],"MGS 3150":["供应链管理基础",3,"(old MGS4120) Intro to Supply Chain Management"],"MGS 3360":["社会创业",3,"Social Entrepreneurship"],"MGS 3501":["商业数据库管理或其他专业选修",3,"Database Management in Business (or other Major elective*) （ *）"],"MGS 3520":["商业道德与公司责任",3,"Bus Ethics & Corp Responsibility"],"MGS 3701":["商业数据挖掘",3,"/MKT 3950 Data Mining in Business"],"MGS 4701":["商业分析综合应用",3,"Integrative Applications of Business Analytics"],"MGS 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"MGS 4999":["综合商务战略",3,"Integrative Business Strategy"],"MKT 2500":["营销学原理",3,"Principles of Marketing"],"MKT 3490":["网络营销",3,"Internet Marketing"],"MKT 3510":["消费者行为学",3,"Consumer Behavior"],"MKT 3550":["市场研究",3,"Marketing Research"],"MKT 3650":["营销渠道",3,"Marketing Channels (blanket approved GBUS Elective)"],"MKT 3720":["物流及运输",3,"Logistics and Transportation*"],"MKT 4220":["国际市场营销",3,"International Marketing"],"MKT 4300":["新产品开发",3,"New Product Development"],"MKT 4500":["营销战略研讨",3,"Seminar in Marketing Strategy"],"MKT 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"PHY 2091":["",4,"/2095 or CHEM*1083"],"PHYS 2091":["",4,"General Physics I"],"PHYS 2092":["",4,"General Physics I"],"PHYS 2095":["",4,"Physics I"],"PHYS 2196":["",4,"Physics II"],"PHYS 2197":["",4,"Physics III"],"PSY 1000":["心理学通识",3,"General Psychology"],"PSY 2000":["专业心理学",3,"Professional Psychology"],"PSY 3200":["心理统计学",3,"Psychological Statistics"],"PSY 4200":["测试与评估",3,"Tests and Measurements"],"PSY 4230":["实验心理学",4,"Experimental Psychology"],"PSY 4940":["当代心理问题",3,"Seminar: Issues in Contemporary Psychology"],"SUST 1000":["",3,"Intro to Sust Sci"],"SUST 4300":["",3,"Independent Practicum"],"TECH 2920":["",3,"Computer Systems"]};
+
+const Core = (() => {
+  const plan = (() => {
+    const module = { exports: {} }
+    const years = ['大一', '大二', '大三', '大四']
+const terms = [
+  [
+    ['CPS 1032', '计算机应用', 3],
+    ['ENG 1300', '非母语学生英文作文 I', 6],
+    ['ESL 0303', '学术口语演讲 I', 3],
+    ['ESL 0305', '学术书面用语 I', 3],
+    ['GE 1000', '过渡到肯恩', 1]
+  ],
+  [
+    ['MATH 2400', '商业及经济学微积分', 3],
+    ['ENG 1430', '非母语学生英文作文 II', 6],
+    ['ESL 0403', '学术口语演讲 II', 3],
+    ['ESL 0405', '学术书面用语 II', 3],
+    ['ECON 1021', '经济学原理 II', 3]
+  ],
+  [
+    ['ACCT 2200', '会计学原理 I', 3],
+    ['MGS 2150', '商业统计及应用', 4],
+    ['GE 2021', '研究与技术', 3],
+    ['COMM 1402', '口语交流', 3],
+    ['ECON 1020', '经济学原理 I', 3],
+    ['GE Humanities Elective', '通识人文选修', 3, '通识选修']
+  ],
+  [
+    ['ACCT 2210', '会计学原理 II', 3],
+    ['FIN 3310', '基础金融 I', 3],
+    ['MGS 2030', '管理学原理', 3],
+    ['MGS 3520', '商业道德与公司责任', 3],
+    ['ECON 3020', '中级宏观经济学', 3],
+    ['ENG 2403', '世界文学', 3]
+  ],
+  [
+    ['FIN 3311', '基础金融 II', 3],
+    ['FIN 3380', '金融衍生品', 3],
+    ['ECON 3021', '中级微观经济学', 3],
+    ['HIST 1062', '世界历史', 3],
+    ['GE Laboratory Science', '通识实验科学选修', 4, '通识选修'],
+    ['GE Social Science Elective', '通识社会科学选修', 3, '通识选修']
+  ],
+  [
+    ['FIN 4300', '投资与投资组合管理', 3],
+    ['FIN 3320', '财务报表分析', 3],
+    ['MKT 2500', '营销学原理', 3],
+    ['ECON 3200', '经济学计量方法', 3],
+    ['COMM 3590', '商业与职业沟通', 3],
+    ['ENG 3090', '商务与专业写作', 3]
+  ],
+  [
+    ['FIN 3350', '国际商务金融', 3],
+    ['MGS 3040', '管理信息系统', 3],
+    ['FIN 4998', '毕业论文', 3],
+    ['MGS 3100', '运营管理', 3]
+  ],
+  [
+    ['BLAW 2051', '国际商法 I', 3],
+    ['FIN 4310', '金融机构与市场', 3],
+    ['MGS 4999', '综合商务战略', 3],
+    ['Free Electives', '自由选修（3000/4000级）', 3, '自由选修']
+  ]
+]
+
+const chinaGroups = [
+  ['国情课', [
+    ['critical', '辨与思', 3],
+    ['society', '我与社会', 3],
+    ['history', '古与今', 3],
+    ['culture', '文化传承与国际化', 3],
+    ['thought', '习近平新时代中国特色社会主义思想概论', 3],
+    ['policy', '形势与政策', 2],
+    ['security', '国家安全教育', 1]
+  ]],
+  ['体育课', [
+    ['pe1', '体育：太极拳', 1],
+    ['pe2', '体育 · 第2门', 1],
+    ['pe3', '体育 · 第3门', 1],
+    ['pe4', '体育 · 第4门', 1]
+  ]],
+  ['艺术课', [
+    ['art1', '艺术：音乐鉴赏', 1],
+    ['art2', '艺术 · 第2门', 1]
+  ]]
+]
+
+const semesters = terms.map((rows, index) => ({
+  index,
+  year: years[Math.floor(index / 2)],
+  season: index % 2 ? '春季学期' : '秋季学期',
+  credits: rows.reduce((total, row) => total + row[2], 0)
+}))
+const US = [].concat(...terms.map((rows, index) => rows.map(([code, name, credits, category]) => ({
+  id: code, code, name, credits, category: category || '', system: 'US',
+  plannedElective: category === '通识选修' || category === '自由选修',
+  countsGpa: code !== 'ENG 1300',
+  term: index, year: semesters[index].year, semester: semesters[index].season
+}))))
+const China = [].concat(...chinaGroups.map(([category, rows]) => rows.map(([id, name, credits]) => ({
+  id, code: '', name, credits, category, system: 'China', term: null, year: null, semester: null
+}))))
+
+module.exports = { US, China, years, semesters, categories: chinaGroups.map(group => group[0]) }
+    return module.exports
+  })()
+  const transcript = {"US":{"records":{"ENG 1300":{"status":1,"grade":"","requirement":"P","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ESL 0303":{"status":1,"grade":"","requirement":"P","notes":"","credit":2,"confirmed":true,"visits":0,"minutes":0},"ESL 0305":{"status":1,"grade":"","requirement":"P","notes":"","credit":2,"confirmed":true,"visits":0,"minutes":0},"ENG 1430":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ESL 0403":{"status":0,"grade":"","requirement":"P","notes":"","credit":2,"confirmed":true,"visits":0,"minutes":0},"ESL 0405":{"status":0,"grade":"","requirement":"P","notes":"","credit":2,"confirmed":true,"visits":0,"minutes":0},"GE 1000":{"status":1,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"GE 2021":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"GE Humanities Elective":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ENG 2403":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"HIST 1062":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"GE Laboratory Science":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"GE Social Science Elective":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"COMM 1402":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"COMM 3590":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ENG 3090":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MATH 2400":{"status":1,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"CPS 1032":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MGS 2150":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ECON 3200":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ECON 1020":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ECON 1021":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ECON 3020":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ECON 3021":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ACCT 2200":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ACCT 2210":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MGS 2030":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MGS 3520":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MKT 2500":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MGS 3040":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MGS 3100":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"BLAW 2051":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MGS 4999":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 3310":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 3311":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 3380":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 3320":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 4300":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 3350":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 4998":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 4310":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"Free Electives":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0}},"metadata":{"ENG 1300":{"category":"英语与学术写作","code":"ENG 1300","countsCredits":true},"ESL 0303":{"category":"英语与学术写作","code":"ESL 0303","countsCredits":false},"ESL 0305":{"category":"英语与学术写作","code":"ESL 0305","countsCredits":false},"ENG 1430":{"category":"英语与学术写作","code":"ENG 1430","countsCredits":true},"ESL 0403":{"category":"英语与学术写作","code":"ESL 0403","countsCredits":false},"ESL 0405":{"category":"英语与学术写作","code":"ESL 0405","countsCredits":false},"GE 1000":{"category":"通识课","code":"GE 1000","countsCredits":true},"GE 2021":{"category":"通识课","code":"GE 2021","countsCredits":true},"GE Humanities Elective":{"category":"通识课","code":"GE Humanities Elective","countsCredits":true},"ENG 2403":{"category":"通识课","code":"ENG 2403","countsCredits":true},"HIST 1062":{"category":"通识课","code":"HIST 1062","countsCredits":true},"GE Laboratory Science":{"category":"通识课","code":"GE Laboratory Science","countsCredits":true},"GE Social Science Elective":{"category":"通识课","code":"GE Social Science Elective","countsCredits":true},"COMM 1402":{"category":"沟通与写作","code":"COMM 1402","countsCredits":true},"COMM 3590":{"category":"沟通与写作","code":"COMM 3590","countsCredits":true},"ENG 3090":{"category":"沟通与写作","code":"ENG 3090","countsCredits":true},"MATH 2400":{"category":"数学、统计与计算机","code":"MATH 2400","countsCredits":true},"CPS 1032":{"category":"数学、统计与计算机","code":"CPS 1032","countsCredits":true},"MGS 2150":{"category":"数学、统计与计算机","code":"MGS 2150","countsCredits":true},"ECON 3200":{"category":"数学、统计与计算机","code":"ECON 3200","countsCredits":true},"ECON 1020":{"category":"经济学","code":"ECON 1020","countsCredits":true},"ECON 1021":{"category":"经济学","code":"ECON 1021","countsCredits":true},"ECON 3020":{"category":"经济学","code":"ECON 3020","countsCredits":true},"ECON 3021":{"category":"经济学","code":"ECON 3021","countsCredits":true},"ACCT 2200":{"category":"会计与商科核心","code":"ACCT 2200","countsCredits":true},"ACCT 2210":{"category":"会计与商科核心","code":"ACCT 2210","countsCredits":true},"MGS 2030":{"category":"会计与商科核心","code":"MGS 2030","countsCredits":true},"MGS 3520":{"category":"会计与商科核心","code":"MGS 3520","countsCredits":true},"MKT 2500":{"category":"会计与商科核心","code":"MKT 2500","countsCredits":true},"MGS 3040":{"category":"会计与商科核心","code":"MGS 3040","countsCredits":true},"MGS 3100":{"category":"会计与商科核心","code":"MGS 3100","countsCredits":true},"BLAW 2051":{"category":"会计与商科核心","code":"BLAW 2051","countsCredits":true},"MGS 4999":{"category":"会计与商科核心","code":"MGS 4999","countsCredits":true},"FIN 3310":{"category":"金融专业课","code":"FIN 3310","countsCredits":true},"FIN 3311":{"category":"金融专业课","code":"FIN 3311","countsCredits":true},"FIN 3380":{"category":"金融专业课","code":"FIN 3380","countsCredits":true},"FIN 3320":{"category":"金融专业课","code":"FIN 3320","countsCredits":true},"FIN 4300":{"category":"金融专业课","code":"FIN 4300","countsCredits":true},"FIN 3350":{"category":"金融专业课","code":"FIN 3350","countsCredits":true},"FIN 4998":{"category":"金融专业课","code":"FIN 4998","countsCredits":true},"FIN 4310":{"category":"金融专业课","code":"FIN 4310","countsCredits":true},"Free Electives":{"category":"自由选修","code":"Free Electives","countsCredits":true}}},"China":{"records":{"critical":{"status":0,"grade":"","requirement":"","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"society":{"status":1,"grade":"","requirement":"","notes":"CNCC 2402 · 周三 17:30","credit":0,"confirmed":true,"visits":0,"minutes":0},"history":{"status":1,"grade":"","requirement":"","notes":"CNCC 2403 · 周二 17:30","credit":0,"confirmed":true,"visits":0,"minutes":0},"culture":{"status":0,"grade":"","requirement":"","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"thought":{"status":1,"grade":"","requirement":"","notes":"CNCC 2405 · 周一 14:30","credit":0,"confirmed":true,"visits":0,"minutes":0},"policy":{"status":0,"grade":"","requirement":"毕业前不少于12次且累计不少于1350分钟","notes":"自行报名，无统一时间","credit":0,"confirmed":true,"visits":0,"minutes":0},"security":{"status":1,"grade":"","requirement":"","notes":"线上课程","credit":0,"confirmed":true,"visits":0,"minutes":0},"pe1":{"status":1,"grade":"","requirement":"","notes":"PE 2005 · 周五 14:30 · 陈聪","credit":0,"confirmed":true,"visits":0,"minutes":0},"pe2":{"status":0,"grade":"","requirement":"","notes":"课程待选，每门 1 学分","credit":0,"confirmed":true,"visits":0,"minutes":0},"pe3":{"status":0,"grade":"","requirement":"","notes":"课程待选，每门 1 学分","credit":0,"confirmed":true,"visits":0,"minutes":0},"pe4":{"status":0,"grade":"","requirement":"","notes":"课程待选，每门 1 学分","credit":0,"confirmed":true,"visits":0,"minutes":0},"art1":{"status":1,"grade":"","requirement":"","notes":"AE 2005 · 周四 08:30 · 徐小妹","credit":0,"confirmed":true,"visits":0,"minutes":0},"art2":{"status":0,"grade":"","requirement":"","notes":"课程待选，1 学分","credit":0,"confirmed":true,"visits":0,"minutes":0}},"metadata":{"critical":{"category":"国情课","code":"CNCC 2501","countsCredits":true},"society":{"category":"国情课","code":"CNCC 2502","countsCredits":true},"history":{"category":"国情课","code":"CNCC 2503","countsCredits":true},"culture":{"category":"国情课","code":"CNCC 2504","countsCredits":true},"thought":{"category":"国情课","code":"CNCC 2505","countsCredits":true},"policy":{"category":"国情课","code":"CNCC 2506","countsCredits":true},"security":{"category":"国情课","code":"CNCC 2507","countsCredits":true},"pe1":{"category":"体育课","code":"PE 2005","countsCredits":true},"pe2":{"category":"体育课","code":"","countsCredits":true},"pe3":{"category":"体育课","code":"","countsCredits":true},"pe4":{"category":"体育课","code":"","countsCredits":true},"art1":{"category":"艺术课","code":"AE 2005","countsCredits":true},"art2":{"category":"艺术课","code":"","countsCredits":true}}}}
+  for (const system of ['US', 'China']) {
+    plan[system].forEach(course => Object.assign(course, transcript[system].metadata[course.id], { automaticCredit: true }))
+  }
+  plan.minorCourses = new Map()
+  const majorIds = new Set(plan.US.map(course => course.id))
+  for (const minor of minorPlans) {
+    for (const [groupIndex, group] of minor.groups.entries()) {
+      group.slotIds = Array.from({ length: group.legacySlots || group.slots || 0 }, (_, index) => {
+        const id = 'minor-elective:' + minor.source + ':' + groupIndex + ':' + index
+        plan.minorCourses.set(id, {
+          id, name: '待选择', code: '', credits: group.slotCredits, system: 'US',
+          minorElective: true, fixedCredits: group.fixedSlotCredits === true
+        })
+        return id
+      })
+      for (const [code, name, credits] of group.courses || []) {
+        if (!majorIds.has(code)) {
+          plan.minorCourses.set(code, { id: code, code, name: name || code, credits, system: 'US', category: '' })
+        }
+      }
+    }
+  }
+  const rules = (() => {
+    const module = { exports: {} }
+    function normalize(value) {
+  return value.trim().toUpperCase().replace(/[−–－]/g, '-')
+}
+
+function parseRules(source) {
+  const rules = []
+  source.split(/\r?\n/).forEach((line, index) => {
+    if (!line.trim()) return
+    const fail = message => { throw new Error('第 ' + (index + 1) + ' 行：' + message) }
+    const parts = line.split('|').map(part => part.trim())
+    if (parts.length !== 3) fail('请使用「成绩 | 绩点 | 学分」格式')
+    const [raw, point, credit] = parts
+    const key = normalize(raw)
+    if (!key || key.length > 32) fail('请填写 1–32 字符的成绩')
+    if (credit !== '是' && credit !== '否') fail('学分列只能填「是」或「否」')
+    if (point !== '-' && (!/^\d+(?:\.\d+)?$/.test(point) || !Number.isFinite(Number(point)))) {
+      fail('绩点请填写非负数字，或填 - 排除该成绩')
+    }
+    const match = /^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/.exec(key)
+    const lessThan = /^<(\d+(?:\.\d+)?)$/.exec(key)
+    const range = match ? [Number(match[1]), Number(match[2])] : null
+    const upperExclusive = lessThan ? Number(lessThan[1]) : null
+    if (upperExclusive !== null && (upperExclusive <= 0 || upperExclusive > 100)) fail('分数上限必须在 0–100 内')
+    if (range && (range[0] > range[1] || range[1] > 100)) fail('区间应从低到高，且在 0–100 内')
+    if (rules.some(rule => rule.key === key || (range && rule.range &&
+        range[0] <= rule.range[1] && range[1] >= rule.range[0]))) {
+      fail('成绩重复或区间重叠')
+    }
+    if (rules.some(rule =>
+      (upperExclusive !== null && (rule.upperExclusive !== null || (rule.range && rule.range[0] < upperExclusive))) ||
+      (range && rule.upperExclusive !== null && range[0] < rule.upperExclusive)
+    )) fail('分数区间重叠')
+    rules.push({ key, range, upperExclusive, point: point === '-' ? null : Number(point), earnsCredit: credit === '是' })
+  })
+  return rules
+}
+
+function matchGrade(rules, grade) {
+  const key = normalize(grade)
+  const exact = rules.find(rule => !rule.range && rule.key === key)
+  if (exact) return exact
+  if (!/^\d+(?:\.\d+)?$/.test(key)) return null
+  const score = Number(key)
+  return rules.find(rule =>
+    (rule.range && score >= rule.range[0] && score <= rule.range[1]) ||
+    (rule.upperExclusive !== null && score >= 0 && score < rule.upperExclusive)
+  ) || null
+}
+
+module.exports = { parseRules, matchGrade }
+    return module.exports
+  })()
+  const policy = (() => {
+    const module = { exports: {} }
+    // 根据用户提供的两张成绩对照表录入，两个体系分别保存。
+const letterPoints = [
+  ['A', 4], ['A-', 3.7], ['B+', 3.3], ['B', 3],
+  ['B-', 2.7], ['C+', 2.3], ['C', 2], ['D', 1], ['F', 0]
+]
+const scoreRanges = [
+  ['93-100', 4], ['90-92.9', 3.7], ['87-89.9', 3.3],
+  ['83-86.9', 3], ['80-82.9', 2.7], ['77-79.9', 2.3],
+  ['70-76.9', 2], ['60-69.9', 1], ['<60', 0]
+]
+const format = ([grade, points]) => grade + ' | ' + points + ' | ' + (points > 0 ? '是' : '否')
+const specialGrades = ['P | - | 是', 'W | - | 否']
+const referenceRules = {
+  US: letterPoints.concat(scoreRanges).map(format).concat(specialGrades).join('\n'),
+  China: letterPoints.map(format).concat(specialGrades).join('\n')
+}
+
+function importProgress(data, snapshot) {
+  for (const system of ['US', 'China']) {
+    data[system].records = JSON.parse(JSON.stringify(snapshot[system].records))
+  }
+  return data
+}
+
+function initialState(snapshot) {
+  return importProgress({
+    version: 1,
+    currentTerm: null,
+    US: { records: {}, rules: referenceRules.US },
+    China: { records: {}, rules: referenceRules.China }
+  }, snapshot)
+}
+
+module.exports = { referenceRules, initialState, importProgress }
+    return module.exports
+  })()
+  const initializationVersion = 'desktop-2026-11-10-reset-1'
+  const progressImportVersion = 'pdf-progress-2026-11-10-1'
+  const blankAccountState = () => ({
+    version: 1,
+    currentTerm: null,
+    registrations: {},
+    US: { records: {}, rules: policy.referenceRules.US },
+    China: { records: {}, rules: policy.referenceRules.China }
+  })
+  const activeAccount = () => window.__gpawayActiveAccount || null
+  const isSilasAccount = () => false
+  const scopedStorageKey = key => {
+    const acct = activeAccount()
+    return acct ? key + ':' + acct.keyId : key + ':guest'
+  }
+  const syncChinaPlanForAccount = () => {
+    const silas = isSilasAccount()
+    const pe1 = plan.China.find(c => c.id === 'pe1')
+    const art1 = plan.China.find(c => c.id === 'art1')
+    if (pe1) {
+      pe1.name = silas ? '体育：太极拳' : '体育 · 第1门'
+      pe1.code = silas ? 'PE 2005' : ''
+    }
+    if (art1) {
+      art1.name = silas ? '艺术：音乐鉴赏' : '艺术 · 第1门'
+      art1.code = silas ? 'AE 2005' : ''
+    }
+  }
+
+  const storage = {
+    readFailed: false,
+    getStorageSync(key) {
+      syncChinaPlanForAccount()
+      const targetKey = scopedStorageKey(key)
+      try {
+        if (!isSilasAccount()) {
+          const source = localStorage.getItem(targetKey)
+          if (source === null) return blankAccountState()
+          const decoded = store.decode(source)
+          if (!decoded.registrations) decoded.registrations = {}
+          return decoded
+        }
+        const source = localStorage.getItem(targetKey)
+        const stored = source === null ? null : JSON.parse(source)
+        if (!stored || stored.initializationVersion !== initializationVersion) {
+          const clean = policy.initialState(transcript)
+          this.setStorageSync(key, clean)
+          return clean
+        }
+        const data = store.decode(source)
+        if (stored.progressImportVersion !== progressImportVersion) {
+          policy.importProgress(data, transcript)
+          this.setStorageSync(key, data)
+        }
+        return data
+      } catch {
+        this.readFailed = true
+        return isSilasAccount() ? policy.initialState(transcript) : blankAccountState()
+      }
+    },
+    setStorageSync(key, data) {
+      const targetKey = scopedStorageKey(key)
+      localStorage.setItem(targetKey, JSON.stringify({ ...data, initializationVersion, progressImportVersion }))
+    }
+  }
+  const store = ((require, wx) => {
+    const module = { exports: {} }
+    const plan = require('../data/plan')
+const { parseRules } = require('./rules')
+const KEY = 'gpaway.v1'
+const statuses = ['未修', '在修', '已完成']
+const creditOptions = ['按成绩规则或修读状态', '计入学分', '不计入学分']
+
+function emptyRecord() {
+  return { status: 0, grade: '', requirement: '', notes: '', credit: 0, confirmed: false, visits: 0, minutes: 0 }
+}
+
+function defaults() {
+  return { version: 1, currentTerm: null, US: { records: {}, rules: '' }, China: { records: {}, rules: '' } }
+}
+
+function load() {
+  return wx.getStorageSync(KEY) || defaults()
+}
+
+function save(data) {
+  wx.setStorageSync(KEY, data)
+}
+
+function getRecord(data, system, id) {
+  return Object.assign(emptyRecord(), data[system].records[id])
+}
+
+function canEditCourseIdentity(course) {
+  return course.minorElective === true ||
+    isPlannedElective(course) ||
+    (course.system === 'China' && ['体育课', '艺术课'].includes(course.category))
+}
+
+function isPlannedElective(course) {
+  return course.plannedElective === true
+}
+
+function recordValid(record) {
+  return record && [0, 1, 2].includes(record.status) && [0, 1, 2].includes(record.credit) &&
+    typeof record.confirmed === 'boolean' && Number.isSafeInteger(record.visits) && record.visits >= 0 &&
+    Number.isSafeInteger(record.minutes) && record.minutes >= 0 &&
+    ['grade', 'requirement', 'notes'].every(key => typeof record[key] === 'string') &&
+    record.grade.length <= 32 && record.requirement.length <= 120 && record.notes.length <= 300
+}
+
+function decode(source) {
+  const data = JSON.parse(source)
+  if (!data || data.version !== 1) throw new Error('请粘贴有效的学业数据备份')
+  const validSeason = typeof data.currentTerm === 'string' && /^[0-3]-(秋季|冬季|春季|夏季)$/.test(data.currentTerm)
+  if (data.currentTerm !== null && !validSeason && !plan.semesters.some(term => term.index === data.currentTerm)) {
+    throw new Error('备份中的当前学期无效')
+  }
+  const restored = defaults()
+  if (data.registrations) {
+    restored.registrations = {}
+    for (const [term, ids] of Object.entries(data.registrations)) {
+      if (!/^[0-3]-(春季|秋季|夏季|冬季)$/.test(term) || !Array.isArray(ids) ||
+          ids.some(id => !plan.US.some(course => course.id === id) && !plan.minorCourses?.has(id))) throw new Error('注册课程备份无效')
+      restored.registrations[term] = [...new Set(ids)]
+    }
+  }
+  restored.currentTerm = data.currentTerm
+  for (const system of ['US', 'China']) {
+    const entry = data[system]
+    if (!entry || typeof entry.rules !== 'string' || entry.rules.length > 4000 ||
+        !entry.records || typeof entry.records !== 'object' || Array.isArray(entry.records)) {
+      throw new Error(system + ' 备份结构无效')
+    }
+    parseRules(entry.rules)
+    restored[system].rules = entry.rules
+    for (const id of Object.keys(entry.records)) {
+      const record = entry.records[id]
+      const course = plan[system].find(course => course.id === id) ||
+        (system === 'US' ? plan.minorCourses?.get(id) : undefined)
+      if (!course || !recordValid(record)) {
+        throw new Error(system + ' 课程记录无效：' + id)
+      }
+      const clean = emptyRecord()
+      Object.keys(clean).forEach(key => { clean[key] = record[key] })
+      if (canEditCourseIdentity(course)) {
+        for (const [field, limit] of [['courseName', 80], ['courseCode', 32]]) {
+          if (typeof record[field] === 'string') clean[field] = record[field].trim().slice(0, limit)
+        }
+      }
+      if (canEditCourseIdentity(course) && Number.isFinite(record.courseCredits) &&
+          record.courseCredits >= 1 && record.courseCredits <= 12) {
+        clean.courseCredits = record.courseCredits
+      }
+      if (typeof record.score === 'string' && /^\d+(?:\.\d+)?$/.test(record.score) && Number(record.score) <= 100) {
+        clean.score = record.score
+      }
+      if (typeof record.letterGrade === 'string') clean.letterGrade = record.letterGrade.slice(0, 32)
+      if (record.gradeMode === 'score') clean.gradeMode = 'score'
+      restored[system].records[id] = clean
+    }
+  }
+  return restored
+}
+
+module.exports = { statuses, creditOptions, getRecord, load, save, decode, canEditCourseIdentity, isPlannedElective }
+    return module.exports
+  })((name => name === '../data/plan' ? plan : rules), storage)
+  const readRecord = store.getRecord
+  const hasCourseGrade = record =>
+    [record.score, record.letterGrade, record.grade].some(value => typeof value === 'string' && value.trim() !== '')
+  const currentTermKey = data => typeof data.currentTerm === 'number'
+    ? Math.floor(data.currentTerm / 2) + (data.currentTerm % 2 ? '-春季' : '-秋季')
+    : data.currentTerm
+  const courseStatus = (data, system, id, record) => {
+    if (system === 'China') return record.status
+    if (hasCourseGrade(record)) return 2
+    const term = data.registrations
+      ? Object.keys(data.registrations).find(key => data.registrations[key].includes(id))
+      : data.US.records[id]?.status === 1 ? '0-秋季' : undefined
+    return term ? (term === currentTermKey(data) ? 1 : 3) : 0
+  }
+  store.statuses[2] = '已修'
+  store.statuses[3] = '计划中'
+  store.getRecord = (data, system, id) => {
+    const record = readRecord(data, system, id)
+    return { ...record, status: courseStatus(data, system, id, record), confirmed: true }
+  }
+  const dependencies = { '../data/plan': plan, './store': store, './rules': rules }
+  const progress = ((require) => {
+    const module = { exports: {} }
+    const plan = require('../data/plan')
+const { getRecord, statuses } = require('./store')
+const { parseRules, matchGrade } = require('./rules')
+
+function courseResult(record, rules, course = {}) {
+  if (course.countsCredits === false) {
+    return { point: null, earnsCredit: false, unmatched: false }
+  }
+  const finalGrade = record.status === 2 && !!record.grade.trim()
+  const rule = finalGrade ? matchGrade(rules, record.grade) : null
+  const earnsCredit = record.status === 2 &&
+    (course.automaticCredit || record.credit === 1 || (record.credit === 0 && (!rule || rule.earnsCredit)))
+  return {
+    point: rule && course.countsGpa !== false ? rule.point : null,
+    earnsCredit,
+    unmatched: finalGrade && course.countsGpa !== false && !rule
+  }
+}
+
+function courseViews(data, system) {
+  const rules = parseRules(data[system].rules)
+  return plan[system].map(course => {
+    const record = getRecord(data, system, course.id)
+    const result = courseResult(record, rules, course)
+    const credits = record.courseCredits ?? course.credits
+    return Object.assign({}, course, record, result, {
+      credits,
+      countedCredits: course.countsCredits === false ? 0 : credits,
+      statusText: record.confirmed ? statuses[record.status] : '待核对',
+      pointText: result.point === null ? '—' : result.point.toFixed(2)
+    })
+  })
+}
+
+function summarize(courses) {
+  let total = 0
+  let completed = 0
+  let inProgress = 0
+  let weighted = 0
+  let gpaCredits = 0
+  let unmatched = 0
+  let plannedTotal = 0
+  courses.forEach(course => {
+    const credits = course.countedCredits === undefined ? course.credits : course.countedCredits
+    plannedTotal += course.credits
+    total += credits
+    if (course.earnsCredit) completed += credits
+    if (course.status === 1) inProgress += credits
+    if (course.point !== null) {
+      gpaCredits += credits
+      weighted += course.point * credits
+    }
+    if (course.unmatched) unmatched += 1
+  })
+  const gpa = gpaCredits ? weighted / gpaCredits : null
+  return {
+    total, completed, inProgress, gpa, unmatched, plannedTotal,
+    remaining: total - completed,
+    percent: total ? Math.round(completed / total * 100) : 0,
+    gpaText: gpa === null ? '—' : gpa.toFixed(2)
+  }
+}
+
+module.exports = { courseViews, courseResult, summarize }
+    return module.exports
+  })(name => dependencies[name])
+  return { plan, ...rules, ...store, ...progress, storage, hasCourseGrade, courseStatus, currentTermKey, referenceRules: policy.referenceRules }
+})();
+(() => {
+  'use strict'
+
+  const { plan, courseViews, summarize, getRecord, parseRules, decode, canEditCourseIdentity, isPlannedElective } = Core
+  const systems = { US: '美方', China: '中方' }
+  const termCaps = { 秋季: 19, 冬季: 4, 春季: 19, 夏季: 7 }
+  const registrationSeasonGroups = [
+    { name: '大学期', seasons: ['秋季', '春季'] },
+    { name: '小学期', seasons: ['冬季', '夏季'] }
+  ]
+  const normalizeCode = value => String(value || '').toUpperCase().replace(/\s+/g, '')
+  const catalogByCode = new Map(Object.entries(courseCatalog).map(([code, entry]) => [normalizeCode(code), entry]))
+  const minorCourseByCode = new Map(minorPlans.flatMap(minor => minor.groups.flatMap(group =>
+    (group.courses || []).map(([code, name, credits]) => [normalizeCode(code), [name, credits]]))))
+  const referenceScoreRules = Core.parseRules(Core.referenceRules.US)
+  const $ = id => document.getElementById(id)
+  const currentSearch = () => $(system === 'China' ? 'china-course-search' : 'course-search')
+  const escape = value => String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character])
+  const statusClass = status => ['', ' in-progress', ' complete', ' scheduled'][status] || ''
+  const disclosureLabel = '<span class="expand-label" aria-hidden="true"><span class="when-closed">展开</span><span class="when-open">收起</span></span>'
+  const line = (label, value) => `<div class="line-item"><span>${label}</span><strong>${value}</strong></div>`
+  const termLabel = term => term.year + ' · ' + term.season
+  const defaultGroups = {
+    US: [...plan.years.map((_, index) => 'year-' + index), ...plan.semesters.map(term => 'term-' + term.index)],
+    China: plan.categories.map((_, index) => 'category-' + index)
+  }
+  const courseDisclosure = { US: new Set(defaultGroups.US), China: new Set(defaultGroups.China) }
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const folding = new WeakMap()
+
+  let data = Core.load()
+  let page = 'home'
+  let system = 'US'
+  let activeCourse = null
+  let identityOnly = false
+  let gradeMode = 'letter'
+  let activeRules = null
+  let pendingImport = null
+  let importSequence = 0
+  let registrationTerm = Core.currentTermKey(data) || '0-秋季'
+  let usView = 'registered'
+  let selectedMinor = ''
+  let pendingRemoval
+  const removalWords = ['amber', 'breeze', 'cedar', 'coral', 'fern', 'harbor', 'maple', 'pearl', 'river', 'willow']
+  let toastTimer
+  const revealing = new WeakMap()
+  const motion = getComputedStyle(document.documentElement)
+  const settleSpring = motion.getPropertyValue('--settle-spring').trim()
+  const compactLayout = window.matchMedia('(max-width: 560px)')
+
+  function sheetRest() {
+    if (reducedMotion.matches) return { opacity: 0 }
+    return compactLayout.matches
+      ? { opacity: 0, translate: '0 32px' }
+      : { opacity: 0, scale: .982 }
+  }
+
+  function enter(element, distance = 12) {
+    const previous = revealing.get(element)
+    const live = previous?.playState === 'running' ? getComputedStyle(element) : null
+    const start = live && { opacity: live.opacity, translate: live.translate, scale: live.scale }
+    previous?.cancel()
+    if (reducedMotion.matches) {
+      revealing.set(element, element.animate([{ opacity: .65 }, { opacity: 1 }], { duration: 130 }))
+      return
+    }
+    const sheet = element instanceof HTMLDialogElement
+    const startFrame = sheet ? sheetRest() : { opacity: .58, translate: `0 ${distance}px` }
+    const endFrame = sheet
+      ? { opacity: 1, translate: '0 0', scale: 1 }
+      : { opacity: 1, translate: '0 0' }
+    revealing.set(element, element.animate([
+      start || startFrame, endFrame
+    ], { duration: sheet ? 240 : 280, easing: sheet ? 'cubic-bezier(.18,.72,.24,1)' : settleSpring }))
+  }
+
+  function closeDialog(dialog) {
+    if (dialog.dataset.closing) return
+    dialog.dataset.closing = 'true'
+    const visual = getComputedStyle(dialog)
+    const start = { opacity: visual.opacity, translate: visual.translate, scale: visual.scale }
+    revealing.get(dialog)?.cancel()
+    const exit = dialog.animate([start, sheetRest()],
+      { duration: reducedMotion.matches ? 100 : 160, easing: 'cubic-bezier(.35,0,.7,1)', fill: 'forwards' })
+    return exit.finished.then(() => {
+      dialog.close()
+      exit.cancel()
+      delete dialog.dataset.closing
+    })
+  }
+
+  function celebrateCourseCompletion() {
+    if (reducedMotion.matches) return
+    document.querySelector('.course-confetti')?.remove()
+    const confetti = document.createElement('canvas')
+    const context = confetti.getContext('2d')
+    if (!context) return
+    confetti.className = 'course-confetti'
+    confetti.setAttribute('aria-hidden', 'true')
+    document.body.append(confetti)
+    const { width, height } = confetti.getBoundingClientRect()
+    const density = Math.min(devicePixelRatio, 1.5)
+    confetti.width = Math.round(width * density)
+    confetti.height = Math.round(height * density)
+    context.scale(density, density)
+
+    // Simulate in viewport units so the two bursts reach the center on wide and narrow screens.
+    const particles = Array.from({ length: 96 }, (_, index) => {
+      const right = index % 2
+      const angle = .35 + Math.random() * .9
+      const speed = 1.45 + Math.random() * 1.25
+      return {
+        x: right ? 1 : 0,
+        y: .81 + Math.random() * .085,
+        vx: (right ? -1 : 1) * Math.cos(angle) * speed,
+        vy: -Math.sin(angle) * speed,
+        delay: Math.random() ** 2 * .25,
+        drag: .36 + Math.random() * .42,
+        phase: Math.random() * Math.PI * 2,
+        spin: (Math.random() - .5) * 12,
+        flutter: 7 + Math.random() * 10,
+        size: 3 + Math.random() * 5,
+        front: ['#333', '#707070', '#b5b5b5', '#f4f4f4'][index % 4]
+      }
+    })
+    const start = performance.now()
+    let previousTime = start
+    function frame(now) {
+      if (!confetti.isConnected) return
+      const elapsed = (now - start) / 1000
+      const dt = Math.min((now - previousTime) / 1000, .033)
+      previousTime = now
+      context.clearRect(0, 0, width, height)
+      let active = false
+      for (const piece of particles) {
+        const age = elapsed - piece.delay
+        if (piece.y > 1.04 && piece.vy > 0) continue
+        active = true
+        if (age < 0) continue
+
+        // Gravity and quadratic drag, with projected area changing as the paper flips.
+        const flip = Math.cos(piece.phase + age * piece.flutter)
+        const air = piece.drag * (.65 + Math.abs(flip) * .7) * Math.hypot(piece.vx, piece.vy)
+        const sway = Math.sin(piece.phase + age * piece.flutter * .8) * .38
+        piece.vx += (sway - air * piece.vx) * dt
+        piece.vy += (1.02 - air * piece.vy) * dt
+        piece.x += piece.vx * dt
+        piece.y += piece.vy * dt
+
+        context.save()
+        context.translate(piece.x * width, piece.y * height)
+        context.rotate(piece.phase + piece.spin * age)
+        context.scale(Math.max(.12, Math.abs(flip)), 1)
+        context.fillStyle = flip < 0 ? '#969696' : piece.front
+        context.fillRect(-piece.size / 2, -piece.size * .75, piece.size, piece.size * 1.5)
+        context.restore()
+      }
+      if (active && elapsed < 4.5) requestAnimationFrame(frame)
+      else confetti.remove()
+    }
+    requestAnimationFrame(frame)
+  }
+
+  function toggleDetails(details) {
+    const opening = !(folding.get(details)?.opening ?? details.open)
+    if (opening && (details.dataset.overview || details.classList.contains('registration-year'))) {
+      const peers = details.dataset.overview ? document.querySelectorAll('[data-overview]') : details.parentElement.children
+      for (const other of peers) {
+        if (other !== details && (folding.get(other)?.opening ?? other.open)) {
+          animateDetails(other, false)
+        }
+      }
+    }
+    animateDetails(details, opening)
+  }
+
+  function animateDetails(details, opening) {
+    const main = details.closest('main')
+    if (!opening && main && !details.closest('[popover], dialog')) {
+      main.style.minHeight = Math.max(0, Math.ceil(innerHeight - main.getBoundingClientRect().top)) + 'px'
+    }
+    const height = details.getBoundingClientRect().height
+    const previous = folding.get(details)
+    if (previous) cancelAnimationFrame(previous.frame)
+    details.style.height = ''
+    if (reducedMotion.matches) {
+      details.open = opening
+      details.removeAttribute('data-folding-closed')
+      details.style.overflow = ''
+      folding.delete(details)
+      return
+    }
+    details.open = true
+    details.style.overflow = 'hidden'
+    const target = opening ? details.getBoundingClientRect().height :
+      details.querySelector('summary').getBoundingClientRect().height +
+      parseFloat(getComputedStyle(details).borderTopWidth) + parseFloat(getComputedStyle(details).borderBottomWidth)
+    details.toggleAttribute('data-folding-closed', !opening)
+    details.style.height = height + 'px'
+    const spring = { opening, velocity: previous?.velocity || 0, frame: 0 }
+    const start = performance.now()
+    const offset = height - target
+    const frequency = 23
+    const slope = spring.velocity + frequency * offset
+    folding.set(details, spring)
+
+    function step(now) {
+      const elapsed = (now - start) / 1000
+      const decay = Math.exp(-frequency * elapsed)
+      const displacement = (offset + slope * elapsed) * decay
+      spring.velocity = (slope - frequency * (offset + slope * elapsed)) * decay
+      if (Math.abs(displacement) > .35 || Math.abs(spring.velocity) > 5) {
+        details.style.height = Math.max(0, target + displacement) + 'px'
+        spring.frame = requestAnimationFrame(step)
+        return
+      }
+      details.style.height = ''
+      details.open = opening
+      details.removeAttribute('data-folding-closed')
+      details.style.overflow = ''
+      folding.delete(details)
+    }
+    spring.frame = requestAnimationFrame(step)
+  }
+
+  function startCourses(key) {
+    if (page === 'courses') rememberGroups()
+    system = key
+    if (key === 'US') {
+      usView = 'registered'
+      registrationTerm = Core.currentTermKey(data) || '0-秋季'
+      currentSearch().value = ''
+    }
+    courseDisclosure[key] = new Set(defaultGroups[key])
+    if (page === 'courses') renderCourses(true)
+    else openPage('courses')
+    window.__gpawaySafeFocus?.(currentSearch(), { preventScroll: true })
+  }
+
+  function message(id, text) {
+    const element = $(id)
+    const appearing = element.hidden && text
+    element.textContent = text
+    element.hidden = !text
+    if (appearing) enter(element, 4)
+  }
+
+  function announce(text, undo) {
+    clearTimeout(toastTimer)
+    const toast = $('toast')
+    toast.textContent = text
+    if (undo) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'toast-undo'
+      button.textContent = '撤销'
+      button.addEventListener('click', undo, { once: true })
+      toast.append(button)
+    }
+    enter(toast, 6)
+    toast.classList.remove('is-leaving', 'is-entering'); void toast.offsetWidth; toast.classList.add('is-entering'); toastTimer = setTimeout(() => { toast.classList.add('is-leaving'); setTimeout(() => { toast.textContent = ''; toast.classList.remove('is-leaving', 'is-entering'); }, 220); }, undo ? 8000 : 2400)
+  }
+
+  function saveData(next) {
+    try {
+      Core.save(next)
+    } catch {
+      throw new Error('浏览器无法保存记录。请检查本地存储权限或空间。')
+    }
+    data = next
+    message('storage-warning', '')
+  }
+
+  function updateData(change) {
+    const next = JSON.parse(JSON.stringify(data))
+    change(next)
+    saveData(next)
+  }
+
+  function openPage(next) {
+    if (page === next) return
+    if (page === 'courses') rememberGroups()
+    for (const name of ['home', 'courses', 'settings']) {
+      $(name + '-page').hidden = name !== next
+    }
+    for (const button of document.querySelectorAll('nav [data-page]')) {
+      if (button.dataset.page === next) button.setAttribute('aria-current', 'page')
+      else button.removeAttribute('aria-current')
+    }
+    page = next
+    $('course-navigation').toggleAttribute('data-active', page === 'courses')
+    if (page !== 'courses') {
+      $('course-navigation').querySelector('[aria-current="page"]')?.removeAttribute('aria-current')
+    }
+    render()
+    enter($(next + '-page'))
+    document.querySelector('main').style.minHeight = ''
+    window.scrollTo(0, 0)
+  }
+
+  function overviewCard(key, courses, open) {
+    const stats = summarize(courses)
+    const title = systems[key] + '课程'
+    const isUS = key === 'US'
+    const current = Core.currentTermKey(data)
+    const currentIds = isUS && current ? registrationData()[current] || [] : []
+    const currentCourses = courses.filter(course => currentIds.includes(course.id))
+    const policy = getRecord(data, 'China', 'policy')
+    const detail = isUS ? `
+      ${line('当前学期绩点', summarize(currentCourses).gpaText)}
+      <p class="field-hint">${current ? escape(registrationTermLabel(current)) : '<button class="inline-link" data-page="settings">设置当前学期</button>'}</p>
+      ${line('专业最低绩点', '2.30')}
+      <div class="detail-block">
+        <h3>各学年学分进度</h3>
+        ${plan.years.map(year => {
+          const yearly = summarize(courses.filter(course => course.year === year))
+          return `<div class="year-line"><div class="year-label"><span>${year}</span><span>${yearly.completed} / ${yearly.total}</span></div>
+            <progress value="${yearly.completed}" max="${yearly.total}" aria-label="${year}学分进度"></progress></div>`
+        }).join('')}
+      </div>` : `
+      <div class="detail-block">
+        <h3>形势与政策</h3>
+        ${line('参加次数', policy.visits + ' / 12 次')}
+        ${line('累计时长', policy.minutes + ' / 1350 分钟')}
+      </div>`
+
+    return `<section class="card overview-card${isUS ? '' : ' china'}">
+      <header class="card-head">
+        <h2>${title}</h2>
+        <button class="button manage-courses" data-start="${key}" aria-label="管理${title}">管理课程</button>
+      </header>
+      <div class="overview-content">
+        <div class="metrics">
+          <div><p class="metric-label">累计绩点</p><p class="metric-value">${stats.gpaText}</p></div>
+          <div><p class="metric-label">已获学分</p><p class="metric-value">${stats.completed} <small>/ ${stats.total}</small></p></div>
+        </div>
+        <div class="overview-progress" role="progressbar" aria-label="${title}学分完成率"
+          aria-valuenow="${Math.min(100, stats.percent)}" aria-valuetext="${stats.percent}%"
+          style="--progress: ${Math.min(100, stats.percent)}%">
+          <strong>${stats.percent}%</strong><span>完成率</span>
+        </div>
+      </div>
+      <details class="disclosure" data-overview="${key}"${open ? ' open' : ''}>
+        <summary><span>学分与学期详情</span><span class="disclosure-control">${disclosureLabel}</span></summary>
+        <div class="detail-body">
+          ${line('在修学分', stats.inProgress)}
+          ${line('剩余学分（含在修）', stats.remaining)}
+          ${detail}
+          ${stats.unmatched ? `<p class="field-hint">${stats.unmatched} 门课程的成绩待配置绩点规则。</p>` : ''}
+        </div>
+      </details>
+    </section>`
+  }
+
+  function renderHome() {
+    const open = new Set(Array.from($('overview').querySelectorAll('details[open]'), item => item.dataset.overview))
+    const us = courseViews(data, 'US')
+    const china = courseViews(data, 'China')
+    $('overview').innerHTML = overviewCard('US', us, open.has('US')) + overviewCard('China', china, open.has('China'))
+    const waiting = us.concat(china).filter(course => !course.confirmed).length
+    $('getting-started').hidden = waiting !== 55
+  }
+
+  function courseIdentity(course, record) {
+    if (!canEditCourseIdentity(course)) return { name: course.name, code: course.code }
+    const name = (record.courseName || course.name).replace(/^(体育|艺术)\s*[：·]\s*/, '')
+    return {
+      name: /^第\s*\d+\s*门$/.test(name) ? '待注册' : name,
+      code: record.courseCode ?? course.code
+    }
+  }
+
+  function courseCreditNote(course) {
+    if (course.countsCredits === false) return '不计入学分和绩点'
+    return course.countsGpa === false ? '不计入绩点' : ''
+  }
+
+  function courseSummary(course, showGrade = false) {
+    const { name, code } = courseIdentity(course, course)
+    const creditNote = courseCreditNote(course)
+    const meta = [code !== name ? code : '', Number.isFinite(course.credits) ? course.credits + ' 学分' : '']
+    let gradeLine = ''
+    if (showGrade && (course.grade || course.score || course.letterGrade)) {
+      const raw = course.grade || ''
+      const legacyScore = /^\d+(?:\.\d+)?$/.test(raw)
+      const score = course.score ?? (legacyScore ? raw : '')
+      const rules = parseRules(data[course.system].rules)
+      const conversion = scoreConversion(score, course.system, rules)
+      const letter = course.letterGrade ?? (legacyScore ? conversion.grade : raw)
+      const effective = legacyScore && !conversion.configured ? conversion.grade : raw
+      const point = Core.matchGrade(rules, effective)?.point
+      const displayedPoint = creditNote ? 'P' : point == null ? '—' : point.toFixed(2)
+      gradeLine = `<span class="course-grade-summary">成绩 ${escape(score || '—')} · 等第 ${escape(letter || '—')} · 绩点 ${displayedPoint}</span>`
+    }
+    return `<span><span class="course-title">${escape(name).replace(/([（(][^）)]*学分[^）)]*[）)])/g, '<span class="credit-paren">$1</span>')}</span><span class="course-meta">${escape(meta.filter(Boolean).join(' · '))}
+      ${creditNote ? `<span class="course-credit-note">${creditNote}</span>` : ''}</span>${gradeLine}</span>`
+  }
+
+  function courseRow(course) {
+    const readOnly = course.system === 'US' && usView === 'planned'
+    const badge = statusClass(course.status)
+    const content = courseSummary(course, true)
+    const status = `<span class="badge${badge}">${course.statusText}</span>`
+    const attributes = `data-course="${escape(course.id)}" data-curriculum="${course.system}"`
+    if (readOnly) {
+      const edit = isPlannedElective(course) ? `<button class="edit-label minor-edit" ${attributes}>编辑</button>` : ''
+      return `<div class="course-button planned-course" ${attributes}>${content}<span class="course-actions">${edit}${status}</span></div>`
+    }
+    if (course.system === 'US') {
+      return `<div class="course-button registered-course" ${attributes}>${content}
+        <div class="course-actions">
+          <button class="edit-label" data-course="${escape(course.id)}" data-curriculum="US">编辑</button>
+          ${status}
+          <button class="remove-label" data-unregister="${escape(course.id)}">移除</button>
+        </div>
+      </div>`
+    }
+    return `<button class="course-button" ${attributes}>${content}<span class="course-actions"><span class="edit-label">编辑</span>${status}</span></button>`
+  }
+
+  function group(key, title, credits, contents) {
+    return `<details class="card group" data-group="${key}"${courseDisclosure[system].has(key) ? ' open' : ''}>
+      <summary><span class="group-title">${title}</span><span class="group-meta"><span>${credits} 学分</span> ${disclosureLabel}</span></summary>
+      <div class="group-body">${contents}</div>
+    </details>`
+  }
+
+  function rememberGroups() {
+    if (system === 'US' && usView !== 'planned') return
+    if (currentSearch().value.trim()) return
+    courseDisclosure[system] = new Set(Array.from(
+      $('course-list').querySelectorAll('details[open]'), item => item.dataset.group
+    ))
+  }
+
+  function renderCourses(animated = false) {
+    const list = $('course-list')
+    list.dataset.system = system
+    $('course-search').closest('label').hidden = system !== 'US'
+    $('china-course-search').closest('label').hidden = system !== 'China'
+    const showingMinor = system === 'US' && usView === 'minor'
+    const navigation = $('course-navigation')
+    for (const button of navigation.querySelectorAll('[data-system="China"], [data-usview]')) {
+      const active = system === 'China' ? button.dataset.system === system : button.dataset.usview === usView
+      if (active) button.setAttribute('aria-current', 'page')
+      else button.removeAttribute('aria-current')
+    }
+    const activeView = navigation.querySelector('[aria-current="page"]')
+    $('courses-title').textContent = activeView.querySelector('.full-nav-label')?.textContent || activeView.textContent
+    $('plan-major').hidden = system !== 'US' || usView !== 'planned'
+    if (showingMinor) {
+      list.innerHTML = `
+        <section class="card registration-header">
+          <label>辅修科目<select id="minor-subject">
+            <option value="">请选择辅修科目</option>
+            ${minorPlans.map(minor => `<option value="${escape(minor.source)}">${escape(minor.name)}</option>`).join('')}
+          </select></label>
+        </section>
+        <div id="minor-requirements" hidden></div>`
+      $('minor-subject').value = selectedMinor
+      renderMinorRequirements()
+      filterCourses()
+      if (animated) enter(list, 6)
+      return
+    }
+    if (system === 'US' && usView === 'registered') {
+      renderRegistration()
+    } else {
+      const courses = courseViews(data, system)
+      list.innerHTML = system === 'US' ? plan.years.map((year, index) => {
+        const yearly = courses.filter(course => course.year === year)
+        const terms = plan.semesters.filter(term => term.year === year).map(term => {
+          const semester = yearly.filter(course => course.term === term.index)
+          const stats = summarize(semester)
+          const key = 'term-' + term.index
+          return `<details class="term" data-group="${key}"${courseDisclosure.US.has(key) ? ' open' : ''}>
+            <summary><span class="term-label">${term.season}<span class="term-meta">${stats.total} 学分 · 学期绩点 ${stats.gpaText}</span></span><span class="disclosure-control">${disclosureLabel}</span></summary>
+            ${semester.map(courseRow).join('')}
+          </details>`
+        }).join('')
+        return group('year-' + index, year, summarize(yearly).total, terms)
+      }).join('') : plan.categories.map((category, index) => {
+        const list = courses.filter(course => course.category === category)
+        return group('category-' + index, category, summarize(list).total, list.map(courseRow).join(''))
+      }).join('')
+    }
+    filterCourses()
+    if (animated) {
+      enter(list.querySelector('.registration-list') || list, 6)
+    }
+  }
+
+
+  function registrationData() {
+    if (!data.registrations) {
+      data.registrations = { '0-秋季': plan.US.filter(c => data.US.records[c.id]?.status === 1).map(c => c.id) }
+    }
+    return data.registrations
+  }
+
+  function registrationCourse(id) {
+    const course = plan.US.find(item => item.id === id) || plan.minorCourses.get(id)
+    if (!course) return undefined
+    const record = getRecord(data, 'US', id)
+    const credits = course.fixedCredits ? course.credits : record.courseCredits ?? course.credits
+    return { ...course, ...record, credits, statusText: Core.statuses[record.status] }
+  }
+
+  const minorDocMap = {
+    'Accounting': { file: './docs/Minor-Accounting.pdf', label: 'Accounting-Minor.pdf' },
+    'Computer Science': { file: './docs/Minor-Computer-Science.pdf', label: 'Computer-Science-Minor.pdf' },
+    'Economics': { file: './docs/Minor-Economics.pdf', label: 'Economics-Minor.pdf' },
+    'Fintech': { file: './docs/Minor-Fintech.pdf', label: 'Fintech-Minor.pdf' },
+    'Management': { file: './docs/Minor-Management.pdf', label: 'Management-Minor.pdf' },
+    'Mathematics': { file: './docs/Minor-Mathematics.pdf', label: 'Mathematical-Sciences-Minor.pdf' },
+    'Philosophy and Religion': { file: './docs/Minor-Philosophy-and-Religion.pdf', label: 'Philosophy-and-Religion-Minor.pdf' },
+    'Psychology': { file: './docs/Minor-Psychology.pdf', label: 'Psychology-Minor.pdf' }
+  }
+
+  function renderMinorRequirements(animated = false) {
+    const container = $('minor-requirements')
+    const minor = minorPlans.find(item => item.source === selectedMinor)
+    container.hidden = !minor
+    if (!minor) {
+      container.replaceChildren()
+      return
+    }
+    const majorCourses = new Map(courseViews(data, 'US').map(course => [course.id, course]))
+    const docInfo = minorDocMap[minor.source]
+    const renderMinorCourseRows = (group, rows) => rows.length ? `<div class="registration-list">${rows.map(([code, title, credits, note]) => {
+      const major = majorCourses.get(code)
+      const course = major || plan.minorCourses.get(code)
+      const record = getRecord(data, 'US', code)
+      const displayedCredits = course.fixedCredits ? course.credits : record.courseCredits ?? credits ?? course.credits
+      const badge = statusClass(record.status)
+      const statusText = Core.statuses[record.status]
+      return `<div class="course-button minor-course">
+        <div>${courseSummary({ ...course, ...record, name: title, credits: displayedCredits }, true)}
+          ${major ? '<span class="course-credit-note minor-plan-note">包含在四年计划里</span>' : ''}
+          ${group.choice && record.status === 0 ? '<span class="course-credit-note minor-plan-note">待选择</span>' : ''}
+          ${!course.minorElective && !Number.isFinite(displayedCredits) ? '<span class="course-credit-note minor-plan-note">学分待核对</span>' : ''}
+          ${note ? `<span class="course-meta">${escape(note)}</span>` : ''}
+        </div>
+        <div class="course-actions">
+          <button class="edit-label minor-edit" data-course="${escape(code)}" data-curriculum="US">编辑</button>
+          <span class="badge ${badge}">${statusText}</span>
+        </div>
+      </div>`
+    }).join('')}</div>` : ''
+
+    const groupRows = g => {
+      const sIds = (g.slotIds || []).filter((id, idx) => idx < g.slots || Object.hasOwn(data.US.records, id))
+      return [...(g.courses || []), ...sIds.map(id => [id, '待选择'])]
+    }
+
+    const blocks = []
+    for (let i = 0; i < minor.groups.length; i++) {
+      const group = minor.groups[i]
+      const rows = groupRows(group)
+      if (!rows.length && i + 1 < minor.groups.length && minor.groups[i + 1].choice) {
+        const subs = []
+        while (i + 1 < minor.groups.length && minor.groups[i + 1].choice) {
+          i++
+          const sub = minor.groups[i]
+          subs.push(`<details class="minor-subgroup" open>
+            <summary><span>${escape(sub.title)}${sub.note ? `<small class="minor-note">${escape(sub.note)}</small>` : ''}</span><span class="disclosure-control">${disclosureLabel}</span></summary>
+            ${renderMinorCourseRows(sub, groupRows(sub))}
+          </details>`)
+        }
+        blocks.push(`<details class="card minor-group" open>
+          <summary><span>${escape(group.title)}${group.note ? `<small class="minor-note">${escape(group.note)}</small>` : ''}</span><span class="disclosure-control">${disclosureLabel}</span></summary>
+          <div class="minor-subgroups">${subs.join('')}</div>
+        </details>`)
+      } else {
+        blocks.push(`<details class="card minor-group" open>
+          <summary><span>${escape(group.title)}${group.note ? `<small class="minor-note">${escape(group.note)}</small>` : ''}</span><span class="disclosure-control">${disclosureLabel}</span></summary>
+          ${renderMinorCourseRows(group, rows)}
+        </details>`)
+      }
+    }
+
+    container.innerHTML = `
+      <section class="card registration-header minor-overview">
+        <div class="minor-credit-heading">
+          <div class="minor-credit-title"><h3>学分要求</h3><strong>${escape(minor.credits || '总学分未注明')}</strong></div>
+          ${docInfo ? `<a href="${docInfo.file}" download="${docInfo.label}" target="_blank" rel="noopener" class="doc-download-pill">下载官方PDF</a>` : ''}
+        </div>
+        ${minor.creditNote ? `<p class="course-meta minor-credit-note">${escape(minor.creditNote)}</p>` : ''}
+      </section>
+      <div class="minor-groups">${blocks.join('')}</div>
+    `
+    if (animated) enter(container)
+  }
+  function registrationTermLabel(key) {
+    if (!key) return '暂未设置'
+    const [year, season] = key.split('-')
+    return plan.years[Number(year)] + ' · ' + season + '学期'
+  }
+
+  function termPicker(id, label, selected, optional = false) {
+    const options = plan.years.map((year, index) => `
+      <details class="registration-year">
+        <summary><span>${escape(year)}</span><span class="disclosure-control">${disclosureLabel}</span></summary>
+        <div class="registration-seasons">${registrationSeasonGroups.map(({ name, seasons }) => `
+          <div class="registration-season-group" role="group" aria-label="${name}">
+            <p class="registration-season-heading">${name}</p>
+            ${seasons.map(season => {
+              const value = index + '-' + season
+              return `<button type="button" data-term-choice="${value}" aria-pressed="${value === selected}">${season}学期</button>`
+            }).join('')}
+          </div>`).join('')}</div>
+      </details>`).join('')
+    return `<div class="registration-term-field">
+      <label for="${id}">${label}</label>
+      <button id="${id}" class="term-picker-trigger" type="button" popovertarget="${id}-menu">
+        <span>${escape(registrationTermLabel(selected))}</span><span class="picker-action" aria-hidden="true">选择</span>
+      </button>
+      <div id="${id}-menu" class="term-picker-menu" popover aria-label="${label}">
+        ${optional ? `<div class="registration-season-group"><button type="button" data-term-choice="" aria-pressed="${!selected}">暂未设置</button></div>` : ''}
+        ${options}
+      </div>
+    </div>`
+  }
+
+  function renderRegistration() {
+    const list = $('course-list')
+    const ids = registrationData()[registrationTerm] || []
+    const rows = ids.map(registrationCourse).filter(Boolean)
+    const season = registrationTerm.split('-')[1]
+    const cap = termCaps[season]
+    const credits = rows.reduce((total, course) => total + (course.credits ?? 0), 0)
+    const extraFee = Math.max(0, credits - cap) * 2030
+    list.innerHTML = `
+      <section class="card registration-panel">
+        <header class="registration-header">
+          <div class="registration-toolbar">
+            ${termPicker('registration-term', '注册学期', registrationTerm)}
+            <button class="button primary" id="add-registration">＋ 添加注册课程</button>
+          </div>
+          <div class="registration-stats">
+            <span>学分上限 <strong>${cap}</strong></span>
+            <span>本学期已注册学分 <strong>${credits}</strong></span>
+            ${extraFee ? `<span>需要额外缴纳的费用 <strong>${extraFee.toLocaleString('zh-CN')} 元</strong></span>` : ''}
+          </div>
+        </header>
+        <div class="registration-list">${rows.map(courseRow).join('') || '<p class="registration-empty">本学期暂无注册课程。</p>'}</div>
+      </section>`
+  }
+  document.addEventListener('change', event => {
+    if (event.target.id === 'minor-subject') {
+      selectedMinor = event.target.value
+      renderMinorRequirements(true)
+    }
+  })
+  document.addEventListener('click', event => {
+    const b=event.target.closest('button'); if(!b)return
+    if ('termChoice' in b.dataset) {
+      const menu = b.closest('.term-picker-menu')
+      const value = b.dataset.termChoice
+      menu.hidePopover()
+      if (menu.id === 'current-term-menu') {
+        try {
+          updateData(next => { next.currentTerm = value || null })
+          if (value) registrationTerm = value
+          announce('当前学期已保存')
+        } catch (error) {
+          announce(error.message)
+        }
+        render()
+        window.__gpawaySafeFocus?.($('current-term'), { preventScroll: true })
+      } else {
+        registrationTerm = value
+        renderCourses(true)
+        window.__gpawaySafeFocus?.($('registration-term'), { preventScroll: true })
+      }
+    }
+    if (b.dataset.usview && (page !== 'courses' || usView !== b.dataset.usview || system !== 'US')) {
+      system = 'US'
+      if (b.dataset.usview === 'minor' && usView !== 'minor') selectedMinor = ''
+      usView = b.dataset.usview
+      if (usView === 'planned') courseDisclosure.US = new Set(defaultGroups.US)
+      if (page !== 'courses') openPage('courses')
+      else {
+        renderCourses(true)
+        document.querySelector('main').style.minHeight = ''
+        window.scrollTo(0, 0)
+      }
+    }
+    if (b.dataset.unregister) {
+      const course = registrationCourse(b.dataset.unregister)
+      if (!course || !registrationData()[registrationTerm]?.includes(course.id)) return
+      pendingRemoval = { term: registrationTerm, id: course.id }
+      $('remove-course-summary').innerHTML = courseSummary(course)
+      $('remove-confirmation').value = ''
+      $('remove-word').textContent = ''
+      $('remove-verification').hidden = true
+      $('remove-submit').textContent = '确认删除'
+      $('remove-submit').disabled = false
+      message('remove-error', '')
+      $('remove-dialog').showModal()
+      enter($('remove-dialog'))
+    }
+    if (b.dataset.registrationSource) renderRegistrationOptions(b.dataset.registrationSource)
+    if (b.id === 'add-registration') {
+      renderRegistrationOptions('plan')
+      $('registration-dialog').showModal()
+      enter($('registration-dialog'))
+    }
+  })
+
+  function renderRegistrationOptions(source) {
+    const registered = new Set(Object.values(registrationData()).flat())
+    const optionsFor = ids => [...new Set(ids)].filter(id => !registered.has(id)).map(registrationCourse)
+      .filter(course => course && (!course.minorElective || course.courseName || course.courseCode))
+      .map(course => `<label class="registration-option">
+        <input type="radio" name="registration-course" value="${escape(course.id)}" required>
+        ${courseSummary(course)}
+      </label>`).join('')
+    let groups
+    if (source === 'minor') {
+      groups = minorPlans.map(minor => {
+        const ids = minor.groups.flatMap(group => [...(group.courses || []).map(([id]) => id), ...group.slotIds])
+        const options = optionsFor(ids)
+        return `<details class="registration-option-group">
+          <summary><span>${escape(minor.name)}</span><span class="disclosure-control">${disclosureLabel}</span></summary>
+          ${options || '<p class="registration-empty">暂无可添加的课程。</p>'}
+        </details>`
+      }).join('')
+    } else {
+      groups = plan.semesters.map(term => {
+        const options = optionsFor(plan.US.filter(course => course.term === term.index).map(course => course.id))
+        return options ? `<section class="registration-option-group"><h3>${escape(termLabel(term))}</h3>${options}</section>` : ''
+      }).join('')
+    }
+    for (const button of $('registration-form').querySelectorAll('[data-registration-source]')) {
+      const active = button.dataset.registrationSource === source
+      button.classList.toggle('primary', active)
+      button.classList.toggle('secondary', !active)
+      button.setAttribute('aria-pressed', String(active))
+    }
+    const list = $('registration-options')
+    list.innerHTML = groups || '<p>暂无可添加的计划课程。</p>'
+    list.scrollTop = 0
+    $('registration-submit').disabled = true
+    message('registration-error', '')
+    if ($('registration-dialog').open) enter(list, 4)
+  }
+  $('registration-options').addEventListener('change', () => {
+    $('registration-submit').disabled = !$('registration-options').querySelector('input:checked')
+  })
+  $('remove-confirmation').addEventListener('input', () => {
+    $('remove-submit').disabled = $('remove-confirmation').value.trim().toLowerCase() !== pendingRemoval?.word
+  })
+  $('remove-form').addEventListener('submit', async event => {
+    event.preventDefault()
+    const dialog = $('remove-dialog')
+    if (!dialog.open || dialog.dataset.closing || !pendingRemoval) return
+    if (!pendingRemoval.word) {
+      pendingRemoval.word = removalWords[Math.floor(Math.random() * removalWords.length)]
+      $('remove-word').textContent = pendingRemoval.word
+      $('remove-verification').hidden = false
+      $('remove-submit').textContent = '验证并删除'
+      $('remove-submit').disabled = true
+      enter($('remove-verification'), 4)
+      window.__gpawaySafeFocus?.($('remove-confirmation'))
+      return
+    }
+    if ($('remove-confirmation').value.trim().toLowerCase() !== pendingRemoval.word) return
+    const { term, id } = pendingRemoval
+    const index = registrationData()[term]?.indexOf(id) ?? -1
+    if (index < 0) return
+    try {
+      updateData(next => {
+        next.registrations[term] = (next.registrations[term] || []).filter(courseId => courseId !== id)
+      })
+    } catch (error) {
+      message('remove-error', error.message)
+      return
+    }
+    pendingRemoval = undefined
+    await closeDialog(dialog)
+    renderCourses(true)
+    window.__gpawaySafeFocus?.($('add-registration'))
+    function undoRemoval() {
+      if (Object.values(registrationData()).some(ids => ids.includes(id))) {
+        announce('课程已在注册列表中')
+        return
+      }
+      try {
+        updateData(next => {
+          const ids = next.registrations[term] ||= []
+          ids.splice(index, 0, id)
+        })
+      } catch (error) {
+        announce(error.message, undoRemoval)
+        return
+      }
+      render()
+      announce('已撤销移除')
+    }
+    announce('已移除注册课程', undoRemoval)
+  })
+  $('registration-form').addEventListener('submit', async event => {
+    event.preventDefault()
+    if ($('registration-dialog').dataset.closing) return
+    const id = new FormData(event.currentTarget).get('registration-course')
+    const course = registrationCourse(id)
+    if (!course) return
+    const ids=registrationData()[registrationTerm] || []
+    if (Object.values(registrationData()).flat().includes(id)) return
+    try {
+      updateData(next => { next.registrations[registrationTerm] = [...ids, id] })
+    } catch (error) {
+      message('registration-error', error.message)
+      return
+    }
+    await closeDialog($('registration-dialog'))
+    renderCourses(true)
+    window.__gpawaySafeFocus?.($('add-registration'))
+  })
+
+  let searchIndex
+  function courseSearchIndex() {
+    if (searchIndex?.data === data && searchIndex.system === system) return searchIndex.entries
+    const registered = new Set(Object.values(registrationData()).flat())
+    const entries = new Map()
+    for (const course of courseViews(data, system)) {
+      const identity = courseIdentity(course, course)
+      if (identity.name === '待注册' && !identity.code) continue
+      if (isPlannedElective(course) && !course.courseName && !course.courseCode && !registered.has(course.id)) continue
+      const sources = system === 'China' ? ['中方课程'] : ['计划课程']
+      if (system === 'US' && registered.has(course.id)) sources.unshift('注册课程')
+      entries.set(course.id, { course, sources, editable: system === 'China' || registered.has(course.id) || isPlannedElective(course) })
+    }
+    for (const minor of system === 'US' ? minorPlans : []) {
+      for (const group of minor.groups) {
+        const courses = (group.courses || []).map(([id, name, credits]) => ({ id, name, credits }))
+        for (const id of group.slotIds) {
+          const record = getRecord(data, 'US', id)
+          if (record.courseName || record.courseCode) courses.push({ id })
+        }
+        for (const item of courses) {
+          const key = item.id
+          let entry = entries.get(key)
+          if (!entry) {
+            const base = plan.minorCourses.get(item.id)
+            const record = getRecord(data, 'US', item.id)
+            const credits = base.fixedCredits ? base.credits : record.courseCredits ?? item.credits ?? base.credits
+            entry = { course: { ...base, ...record, credits, statusText: Core.statuses[record.status] },
+              sources: registered.has(item.id) ? ['注册课程'] : [] }
+            entries.set(key, entry)
+          }
+          entry.sources.push(minor.name + '辅修')
+          entry.minor ||= minor.source
+          entry.editable = true
+        }
+      }
+    }
+    const searchable = [...entries.values()].map(entry => {
+      const { course } = entry
+      const { name, code } = courseIdentity(course, course)
+      return { ...entry, terms: [normalizeCode(name), normalizeCode(code)] }
+    })
+    searchIndex = { data, system, entries: searchable }
+    return searchable
+  }
+
+  function filterCourses() {
+    const query = normalizeCode(currentSearch().value)
+    const results = $('course-search-results')
+    $('course-list').hidden = !!query
+    const wasHidden = results.hidden
+    if (!query) {
+      results.hidden = true
+      $('course-feedback').textContent = ''
+      return
+    }
+    const matches = courseSearchIndex().filter(({ terms }) => terms.some(term => term.includes(query)))
+    results.innerHTML = matches.length ? '<div class="registration-list">' + matches.map(({ course, sources, editable, minor }) => {
+      const badge = statusClass(course.status)
+      return `<div class="course-button search-course">
+        <div>${courseSummary(course, true)}<span class="course-meta">${escape(sources.join(' · '))}</span></div>
+        <div class="course-actions">
+          ${editable ? `<button class="edit-label minor-edit" data-course="${escape(course.id)}" data-curriculum="${course.system}" data-search-minor="${escape(minor || '')}">编辑</button>` : ''}
+          <span class="badge${badge}">${escape(course.statusText)}</span>
+        </div>
+      </div>`
+    }).join('') + '</div>' : ''
+    results.hidden = !matches.length
+    $('course-feedback').textContent = matches.length ? '找到 ' + matches.length + ' 门课程' : '无匹配课程'
+    if (wasHidden && matches.length) enter(results, 8)
+  }
+  function render() {
+    if (page === 'home') renderHome()
+    if (page === 'courses') renderCourses()
+    if (page === 'settings') {
+      $('current-term-picker').innerHTML = termPicker('current-term', '美方当前学期', Core.currentTermKey(data), true)
+      $('rules-us-state').textContent = data.US.rules.trim() ? '已配置' : '待配置'
+      $('rules-china-state').textContent = data.China.rules.trim() ? '已配置' : '待配置'
+    }
+    document.querySelectorAll('#course-list .course-main strong, #course-list .course-name').forEach(el => { if ((el.textContent || '').includes('习近平')) el.classList.add('is-allow-wrap') })
+    window.__gpawayCheckCurrentTerm?.(120)
+  }
+
+  function openCourse(key, id, searchMinor) {
+    const minorSource = searchMinor ?? (key === 'US' && usView === 'minor' ? selectedMinor : '')
+    const registeredMinor = key === 'US' && !minorSource && plan.minorCourses.has(id) &&
+      Object.values(registrationData()).some(ids => ids.includes(id))
+    const minor = minorPlans.find(item => item.source === minorSource || (registeredMinor &&
+      item.groups.some(group => group.slotIds.includes(id) || group.courses?.some(([code]) => code === id))))
+    activeCourse = plan[key].find(course => course.id === id) ||
+      (minor ? plan.minorCourses.get(id) : undefined)
+    if (!activeCourse) return
+    const fromPlan = key === 'US' && usView === 'planned' && searchMinor === undefined
+    if (fromPlan && !isPlannedElective(activeCourse)) return
+    identityOnly = fromPlan || (searchMinor === '' && isPlannedElective(activeCourse) &&
+      !Object.values(registrationData()).some(ids => ids.includes(id)))
+    $('edit-course-grades').hidden = identityOnly
+    $('edit-status-auto').hidden = key === 'China'
+    $('edit-status-manual').hidden = key !== 'China'
+    $('edit-score').disabled = identityOnly
+    const record = getRecord(data, key, id)
+    $('edit-china-status').value = String(record.status)
+    const minorEntry = minor?.groups.flatMap(group => group.courses || []).find(([code]) => code === id)
+    if (minorEntry) {
+      activeCourse = { ...activeCourse, name: minorEntry[1], credits: minorEntry[2] ?? activeCourse.credits }
+    }
+    const { name, code } = courseIdentity(activeCourse, record)
+    const credits = activeCourse.fixedCredits ? activeCourse.credits : record.courseCredits ?? activeCourse.credits
+    $('edit-course-identity').hidden = !canEditCourseIdentity(activeCourse)
+    $('edit-course-name').value = activeCourse.minorElective ? record.courseName || '' : name
+    $('edit-course-code').value = code || ''
+    $('edit-course-credits-field').hidden = !canEditCourseIdentity(activeCourse) || isPlannedElective(activeCourse)
+    $('edit-course-credits').readOnly = Boolean(activeCourse.fixedCredits)
+    $('edit-course-credits').value = canEditCourseIdentity(activeCourse) ? credits ?? '' : ''
+    $('edit-system').textContent = minor ? '辅修课程' : systems[key] + '课程'
+    $('edit-title').textContent = name
+    $('edit-meta').textContent = [
+      code, activeCourse.countsCredits === false ? '非学分课程' : Number.isFinite(credits) ? credits + ' 学分' : ''
+    ].filter(Boolean).join(' · ')
+    const grades = parseRules(data[key].rules).filter(rule => !rule.range && rule.upperExclusive === null).map(rule => rule.key)
+    $('edit-grade').replaceChildren(new Option('暂未录入', ''), ...grades.map(grade => new Option(grade, grade)), new Option('其他成绩', '__custom__'))
+    const oldScore = /^\d+(?:\.\d+)?$/.test(record.grade) && Number(record.grade) <= 100
+    $('edit-score').value = record.score ?? (oldScore ? record.grade : '')
+    gradeMode = record.gradeMode === 'score' || oldScore && record.letterGrade === undefined ? 'score' : 'letter'
+    const letter = record.letterGrade ?? (oldScore ? '' : record.grade)
+    $('edit-grade').value = letter && !grades.includes(letter) ? '__custom__' : letter
+    $('edit-custom-grade').value = letter && !grades.includes(letter) ? letter : ''
+    if (gradeMode === 'score') fillGradeFromScore()
+    $('edit-requirement').textContent = (minor ? minor.minimum : record.requirement) || '未设置'
+    $('edit-requirement-section').hidden = key === 'China'
+    for (const field of ['visits', 'minutes']) {
+      $('edit-' + field).value = record[field]
+    }
+    message('edit-credit-note', courseCreditNote(activeCourse))
+    $('policy-fields').hidden = id !== 'policy'
+    message('edit-error', '')
+    updateCoursePreview()
+    $('course-dialog').showModal()
+    enter($('course-dialog'))
+    window.__gpawaySafeFocus?.($(identityOnly ? 'edit-course-name' : 'edit-score'))
+  }
+
+  function courseDraft() {
+    const record = getRecord(data, activeCourse.system, activeCourse.id)
+    if (canEditCourseIdentity(activeCourse)) {
+      record.courseName = $('edit-course-name').value.trim()
+      record.courseCode = $('edit-course-code').value.trim()
+    }
+    if (identityOnly) return record
+    if (canEditCourseIdentity(activeCourse) && !isPlannedElective(activeCourse)) {
+      const credits = activeCourse.fixedCredits ? activeCourse.credits : $('edit-course-credits').valueAsNumber
+      if (Number.isFinite(credits)) record.courseCredits = credits
+      else delete record.courseCredits
+    }
+    const letterGrade = $('edit-grade').value === '__custom__' ? $('edit-custom-grade').value.trim() : $('edit-grade').value
+    const score = enteredScore()
+    const { configured, grade } = scoreConversion(score)
+    return {
+      ...record,
+      status: activeCourse.system === 'China' ? Number($('edit-china-status').value) :
+        Core.courseStatus(data, activeCourse.system, activeCourse.id, { score, letterGrade }),
+      score,
+      letterGrade,
+      gradeMode,
+      grade: gradeMode === 'score' ? (configured ? score : grade) : letterGrade,
+      credit: activeCourse.countsCredits === false ? 2 : 1,
+      confirmed: true,
+      visits: Number($('edit-visits').value),
+      minutes: Number($('edit-minutes').value)
+    }
+  }
+
+  function scoreConversion(score, key = activeCourse.system, rules = parseRules(data[key].rules)) {
+    if (!/^\d+(?:\.\d+)?$/.test(score) || Number(score) > 100) return { grade: '', configured: false }
+    const configured = Core.matchGrade(rules, score)
+    const usesReference = data[key].rules === Core.referenceRules[key] ||
+      key === 'China' && !rules.some(rule => rule.range || rule.upperExclusive !== null)
+    const reference = usesReference && Core.matchGrade(referenceScoreRules, String(Math.floor(Number(score) * 10) / 10))
+    const rule = configured || reference
+    const letters = configured ? rules : referenceScoreRules
+    const letter = rule && letters.find(item => /^[A-F][+-]?$/.test(item.key) && item.point === rule.point)
+    return { grade: letter ? letter.key : '', configured: !!configured }
+  }
+
+  function enteredScore() {
+    const field = $('edit-score')
+    return field.value !== '' && field.validity.valid ? String(field.valueAsNumber) : ''
+  }
+
+  function fillGradeFromScore() {
+    const { grade } = scoreConversion(enteredScore())
+    $('edit-grade').value = grade
+    $('edit-custom-grade').value = ''
+  }
+
+  function updateCoursePreview() {
+    const field = $('edit-custom-grade-field')
+    const appearing = field.hidden && $('edit-grade').value === '__custom__'
+    field.hidden = $('edit-grade').value !== '__custom__'
+    if (appearing) enter(field, 4)
+    const record = courseDraft()
+    $('edit-status').value = Core.statuses[record.status]
+    const rule = Core.matchGrade(parseRules(data[activeCourse.system].rules), record.grade)
+    const point = rule?.point
+    $('edit-gpa').textContent = point == null ? '—' : point.toFixed(2)
+  }
+
+  function openRules(key) {
+    activeRules = key
+    $('rules-title').textContent = systems[key] + '绩点规则'
+    renderRuleRows(data[key].rules)
+    message('rules-error', '')
+    $('rules-dialog').showModal()
+    enter($('rules-dialog'))
+  }
+
+  function addRuleRow(grade = '', point = '', credit = '是') {
+    const row = document.createElement('div')
+    row.className = 'rule-row'
+    row.innerHTML = `<label>成绩或分数区间<input class="rule-grade" maxlength="32" placeholder="按学校规定填写" value="${escape(grade)}"></label>
+      <label>绩点<input class="rule-point" placeholder="数字或 -" value="${escape(point)}"></label>
+      <label>取得学分<select class="rule-credit"><option>是</option><option>否</option></select></label>
+      <button type="button" class="remove-rule" aria-label="删除这条规则">删除</button>`
+    row.querySelector('select').value = credit
+    $('rule-rows').append(row)
+  }
+
+  function renderRuleRows(source) {
+    $('rule-rows').replaceChildren()
+    for (const line of source.split(/\r?\n/).filter(line => line.trim())) {
+      const parts = line.split('|').map(part => part.trim())
+      addRuleRow(parts[0], parts[1], parts[2])
+    }
+    if (!$('rule-rows').children.length) addRuleRow()
+  }
+
+  function collectRules() {
+    return Array.from($('rule-rows').children).filter(row =>
+      row.querySelector('.rule-grade').value.trim() || row.querySelector('.rule-point').value.trim()
+    ).map(row => [
+      row.querySelector('.rule-grade').value.trim(), row.querySelector('.rule-point').value.trim(),
+      row.querySelector('.rule-credit').value
+    ].join(' | ')).join('\n')
+  }
+
+  function resetImport() {
+    pendingImport = null
+    message('import-preview', '')
+    message('import-error', '')
+    $('import-submit').textContent = '检查备份'
+  }
+
+  function openImport() {
+    $('import-form').reset()
+    resetImport()
+    $('import-submit').disabled = false
+    $('import-dialog').showModal()
+    enter($('import-dialog'))
+  }
+
+  document.addEventListener('click', event => {
+    const summary = event.target.closest('summary')
+    if (summary) {
+      event.preventDefault()
+      toggleDetails(summary.parentElement)
+      return
+    }
+    const button = event.target.closest('button')
+    if (!button) return
+    const action = button.dataset
+    if (action.start) startCourses(action.start)
+    if (action.page) openPage(action.page)
+    if (action.system && (page !== 'courses' || action.system !== system)) {
+      if (page === 'courses') rememberGroups()
+      system = action.system
+      courseDisclosure[system] = new Set(defaultGroups[system])
+      if (page !== 'courses') openPage('courses')
+      else {
+        renderCourses(true)
+        document.querySelector('main').style.minHeight = ''
+        window.scrollTo(0, 0)
+      }
+    }
+    if (action.course) openCourse(action.curriculum, action.course, action.searchMinor)
+    if (action.rules) openRules(action.rules)
+    if ('close' in action) closeDialog(button.closest('dialog'))
+  })
+
+  for (const dialog of document.querySelectorAll('dialog')) {
+    dialog.addEventListener('cancel', event => { event.preventDefault(); closeDialog(dialog) })
+  }
+  for (const id of ['course-search', 'china-course-search']) {
+    $(id).addEventListener('input', () => filterCourses())
+  }
+  $('add-rule').addEventListener('click', () => {
+    addRuleRow()
+    const row = $('rule-rows').lastElementChild
+    enter(row)
+    window.__gpawaySafeFocus?.(row.querySelector('input'))
+  })
+  $('rule-rows').addEventListener('click', event => {
+    if (event.target.closest('.remove-rule')) {
+      event.target.closest('.rule-row').remove()
+    }
+  })
+
+
+  $('course-form').addEventListener('input', event => {
+    if (event.target.id === 'edit-course-code') {
+      const key = normalizeCode(event.target.value)
+      const [name, credits, english] = catalogByCode.get(key) || []
+      const [minorName, minorCredits] = minorCourseByCode.get(key) || []
+      const planned = [...plan.US, ...plan.China].find(course => normalizeCode(course.code) === key && key)
+      const courseName = name || minorName || planned?.name || english
+      const courseCredits = credits ?? minorCredits ?? planned?.credits
+      if (courseName) $('edit-course-name').value = courseName
+      if (!activeCourse.fixedCredits && Number.isFinite(courseCredits)) $('edit-course-credits').value = courseCredits
+    }
+    if (event.target.id === 'edit-score') {
+      gradeMode = 'score'
+      fillGradeFromScore()
+    }
+    if (['edit-grade', 'edit-custom-grade'].includes(event.target.id)) gradeMode = 'letter'
+    if (activeCourse.system === 'China' && ['edit-score', 'edit-grade', 'edit-custom-grade'].includes(event.target.id) &&
+        Core.hasCourseGrade(courseDraft())) {
+      $('edit-china-status').value = '2'
+    }
+    updateCoursePreview()
+  })
+  $('course-form').addEventListener('submit', async event => {
+    event.preventDefault()
+    if ($('course-dialog').dataset.closing) return
+    const record = courseDraft()
+    if (record.status === 3) record.status = 1
+    const { id, system: key } = activeCourse
+    const wasComplete = getRecord(data, key, id).status === 2
+    try {
+      updateData(next => { next[key].records[id] = record })
+    } catch (error) {
+      message('edit-error', error.message)
+      return
+    }
+    await closeDialog($('course-dialog'))
+    rememberGroups()
+    if (page === 'courses') renderCourses(true)
+    else render()
+    const visibleList = currentSearch().value.trim() ? $('course-search-results') : $('course-list')
+    Array.from(visibleList.querySelectorAll('button[data-course]')).find(button => button.dataset.course === id)?.focus()
+    const completed = !wasComplete && getRecord(data, key, id).status === 2
+    if (completed) celebrateCourseCompletion()
+    announce(completed ? '课程已修，记录已保存' : '课程记录已保存')
+  })
+
+  $('rules-form').addEventListener('submit', async event => {
+    event.preventDefault()
+    if ($('rules-dialog').dataset.closing) return
+    const source = collectRules()
+    try {
+      parseRules(source)
+      updateData(next => { next[activeRules].rules = source })
+    } catch (error) {
+      message('rules-error', error.message)
+      return
+    }
+    await closeDialog($('rules-dialog'))
+    render()
+    announce('绩点规则已保存')
+  })
+
+  $('export').addEventListener('click', () => {
+    const backup = JSON.stringify(data, null, 2) + '\n'
+    $('export-source').value = backup
+    $('download-backup').href = 'data:application/json;charset=utf-8,' + encodeURIComponent(backup)
+    $('export-message').textContent = '下载文件，或把完整文本保存到你选择的位置。'
+    $('export-dialog').showModal()
+    enter($('export-dialog'))
+  })
+
+  $('copy-backup').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('export-source').value)
+      $('export-message').textContent = '备份文本已复制。'
+    } catch {
+      window.__gpawaySafeFocus?.($('export-source'))
+      $('export-source').select()
+      $('export-message').textContent = '已选中备份文本，请使用浏览器的复制命令。'
+    }
+  })
+  $('import').addEventListener('click', openImport)
+  $('import-source').addEventListener('input', () => {
+    importSequence += 1
+    $('import-submit').disabled = false
+    resetImport()
+  })
+  $('import-file').addEventListener('change', async event => {
+    const sequence = ++importSequence
+    resetImport()
+    const file = event.target.files[0]
+    if (!file) return
+    $('import-source').value = ''
+    $('import-submit').disabled = true
+    try {
+      if (file.size > 1024 * 1024) throw new Error('备份文件超过 1 MB。')
+      const source = await file.text()
+      if (sequence === importSequence) $('import-source').value = source
+    } catch (error) {
+      if (sequence === importSequence) message('import-error', '无法读取备份文件。' + error.message)
+    } finally {
+      if (sequence === importSequence) $('import-submit').disabled = false
+    }
+  })
+  $('import-dialog').addEventListener('close', () => { importSequence += 1 })
+  $('import-form').addEventListener('submit', async event => {
+    event.preventDefault()
+    if ($('import-dialog').dataset.closing) return
+    if (pendingImport) {
+      try {
+        saveData(pendingImport)
+      } catch (error) {
+        message('import-error', error.message)
+        return
+      }
+      await closeDialog($('import-dialog'))
+      render()
+      announce('备份已恢复')
+      return
+    }
+    try {
+      pendingImport = decode($('import-source').value.trim())
+      const count = Object.keys(pendingImport.US.records).length + Object.keys(pendingImport.China.records).length
+      message('import-error', '')
+      message('import-preview', `已读取 ${count} 条课程记录。确认恢复后将替换当前记录和设置。`)
+      $('import-submit').textContent = '确认恢复'
+    } catch (error) {
+      message('import-error', error instanceof SyntaxError ? '请选择或粘贴完整的备份数据。' : error.message)
+    }
+  })
+
+  Core.statuses.forEach((label, index) => $('edit-china-status').add(new Option(label, String(index))))
+  if (Core.storage.readFailed) message('storage-warning', '无法读取浏览器中的学业记录。可以在设置中导入备份。')
+  window.__gpawayReloadAccount = () => {
+    data = Core.load()
+    registrationTerm = Core.currentTermKey(data) || '0-秋季'
+    system = 'US'
+    usView = 'registered'
+    selectedMinor = ''
+    searchIndex = undefined
+    courseDisclosure.US = new Set(defaultGroups.US)
+    courseDisclosure.China = new Set(defaultGroups.China)
+    if ($('course-search')) $('course-search').value = ''
+    if ($('china-course-search')) $('china-course-search').value = ''
+    page = 'home'
+    for (const name of ['home', 'courses', 'settings']) {
+      $(name + '-page').hidden = name !== 'home'
+    }
+    for (const button of document.querySelectorAll('nav [data-page]')) {
+      if (button.dataset.page === 'home') button.setAttribute('aria-current', 'page')
+      else button.removeAttribute('aria-current')
+    }
+    $('course-navigation').toggleAttribute('data-active', false)
+    $('course-navigation').querySelector('[aria-current="page"]')?.removeAttribute('aria-current')
+    render()
+    window.scrollTo(0, 0)
+  }
+  window.__gpawayIsMobile = () => window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 760
+  window.__gpawaySafeFocus = (el, opts) => {
+    if (!el || window.__gpawayIsMobile()) return
+    try { el.focus(opts) } catch {}
+  }
+  if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.__gpawayPatched) {
+    const origShowModal = HTMLDialogElement.prototype.showModal
+    HTMLDialogElement.prototype.showModal = function(...args) {
+      origShowModal.apply(this, args)
+      if (window.__gpawayIsMobile?.()) {
+        const ae = document.activeElement
+        if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) {
+          try { ae.blur() } catch {}
+        }
+      }
+    }
+    HTMLDialogElement.prototype.__gpawayPatched = true
+  }
+  window.__gpawayOpenDialog = dlg => {
+    if (!dlg || dlg.open) return
+    dlg.showModal()
+    if (window.__gpawayIsMobile() && document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      document.activeElement.blur()
+    }
+    enter(dlg)
+  }
+  window.__gpawayOpenLogoutDialog = () => {
+    const dlg = $('logout-dialog')
+    if (!dlg || dlg.open) return
+    const acct = window.__gpawayActiveAccount
+    $('logout-account-label').textContent = acct ? acct.username : ''
+    dlg.showModal()
+    if (window.__gpawayIsMobile() && document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      document.activeElement.blur()
+    }
+    enter(dlg)
+  }
+  window.__gpawayCloseDialog = dlg => {
+    if (!dlg) return Promise.resolve()
+    const finalize = () => {
+      try { if (dlg.open) dlg.close() } catch {}
+      delete dlg.dataset.closing
+    }
+    try {
+      const p = closeDialog(dlg)
+      if (!p || typeof p.then !== 'function') {
+        finalize()
+        return Promise.resolve()
+      }
+      return Promise.race([
+        p.catch(() => {}),
+        new Promise(resolve => setTimeout(resolve, 240))
+      ]).then(finalize)
+    } catch {
+      finalize()
+      return Promise.resolve()
+    }
+  }
+  window.__gpawayAnnounce = announce
+  window.__gpawayGetCurrentTerm = () => Core.currentTermKey(data)
+  window.__gpawaySetCurrentTerm = termKey => {
+    if (!termKey) return
+    data.currentTerm = termKey
+    registrationTerm = termKey
+    saveData(data)
+    render()
+  }
+  window.__gpawayNavigatePage = targetPage => {
+    if (!['home', 'courses', 'settings'].includes(targetPage)) return
+    page = targetPage
+    $('home-page').hidden = page !== 'home'
+    $('courses-page').hidden = page !== 'courses'
+    $('settings-page').hidden = page !== 'settings'
+    for (const button of document.querySelectorAll('nav [data-page]')) {
+      if (button.dataset.page === page) button.setAttribute('aria-current', 'page')
+      else button.removeAttribute('aria-current')
+    }
+    $('course-navigation')?.toggleAttribute('data-active', page === 'courses')
+    if (page !== 'courses') $('course-navigation')?.querySelector('[aria-current="page"]')?.removeAttribute('aria-current')
+    render()
+  }
+  window.__gpawayNavigateCourses = (sys, view) => {
+    system = sys === 'China' ? 'China' : 'US'
+    if (system === 'US') usView = (view === 'planned' || view === 'minor') ? view : 'registered'
+    page = 'courses'
+    $('home-page').hidden = true
+    $('courses-page').hidden = false
+    $('settings-page').hidden = true
+    for (const button of document.querySelectorAll('nav [data-page]')) {
+      button.removeAttribute('aria-current')
+    }
+    $('course-navigation')?.toggleAttribute('data-active', true)
+    renderCourses(true)
+    document.querySelectorAll('#course-list .course-main strong, #course-list .course-name').forEach(el => {
+      if ((el.textContent || '').includes('习近平')) el.classList.add('is-allow-wrap')
+    })
+    const listEl = $('course-list')
+    const titleEl = $('courses-title')
+    if (listEl) {
+      listEl.classList.remove('m-course-switch-in')
+      void listEl.offsetWidth
+      listEl.classList.add('m-course-switch-in')
+    }
+    if (titleEl) {
+      titleEl.classList.remove('m-course-title-in')
+      void titleEl.offsetWidth
+      titleEl.classList.add('m-course-title-in')
+    }
+  }
+  window.__gpawayCatalogLookup = code => {
+    const norm = String(code || '').toUpperCase().replace(/[\s*-]+/g, ' ').trim()
+    const match = c => (c.code || '').toUpperCase().replace(/\s+/g, ' ').trim() === norm || (c.id || '').toUpperCase() === norm
+    const us = plan.US.find(match)
+    if (us) return { system: 'US', id: us.id, code: us.code, name: us.name, credits: us.credits }
+    const cn = plan.China.find(match)
+    if (cn) return { system: 'China', id: cn.id, code: cn.code || norm, name: cn.name, credits: cn.credits }
+    for (const [id, mc] of plan.minorCourses.entries()) {
+      if ((mc.code || '').toUpperCase().replace(/\s+/g, ' ').trim() === norm || id.toUpperCase() === norm) {
+        return { system: 'US', id, code: mc.code || norm, name: mc.name, credits: mc.credits, minor: true }
+      }
+    }
+    return null
+  }
+  window.__gpawayChinaLookup = (rawName, usedIds = new Set()) => {
+    const t = String(rawName || '').trim()
+    if (!t) return null
+    const rules = [
+      ['critical', /辨与思|马克思主义基本原理/],
+      ['society', /我与社会|思想道德/],
+      ['history', /古与今|中国近现代史/],
+      ['culture', /文化传承|毛泽东思想/],
+      ['thought', /习近平新时代|习思想/],
+      ['policy', /形势与政策/],
+      ['security', /国家安全/]
+    ]
+    for (const [id, re] of rules) {
+      if (re.test(t) && !usedIds.has(id)) {
+        const cn = plan.China.find(c => c.id === id)
+        if (cn) return { system: 'China', id: cn.id, code: t, name: cn.name, credits: cn.credits }
+      }
+    }
+    if (/体育|太极拳|羽毛球|篮球|网球|乒乓球|足球|游泳|瑜伽|健美操|排球|健身|体能/.test(t)) {
+      const slot = ['pe1', 'pe2', 'pe3', 'pe4'].find(id => !usedIds.has(id))
+      if (slot) {
+        const cn = plan.China.find(c => c.id === slot)
+        if (cn) return { system: 'China', id: cn.id, code: t, name: t.includes('体育') ? t : ('体育：' + t), credits: cn.credits }
+      }
+    }
+    if (/艺术|音乐|美术|美育|书法|戏剧|影视|舞蹈/.test(t)) {
+      const slot = ['art1', 'art2'].find(id => !usedIds.has(id))
+      if (slot) {
+        const cn = plan.China.find(c => c.id === slot)
+        if (cn) return { system: 'China', id: cn.id, code: t, name: t.includes('艺术') ? t : ('艺术：' + t), credits: cn.credits }
+      }
+    }
+    const direct = plan.China.find(c => !usedIds.has(c.id) && (c.name === t || t.includes(c.name) || c.name.includes(t)))
+    if (direct) return { system: 'China', id: direct.id, code: t, name: direct.name, credits: direct.credits }
+    return null
+  }
+  const seasonRank = { '秋季': 0, '冬季': 1, '春季': 2, '夏季': 3 }
+  const parseKeanwiseTerm = raw => {
+    const str = String(raw || '').trim()
+    let m = str.match(/\b(20\d{2})\s*(Fall|Spring|Summer|Winter|FA|SP|SU|WI|秋季|冬季|春季|夏季)\b/i)
+    let yr, s
+    if (m) {
+      yr = parseInt(m[1], 10)
+      s = m[2].toUpperCase()
+    } else {
+      m = str.match(/\b(Fall|Spring|Summer|Winter|FA|SP|SU|WI|秋季|冬季|春季|夏季)\s*(20\d{2})\b/i)
+      if (!m) return null
+      s = m[1].toUpperCase()
+      yr = parseInt(m[2], 10)
+    }
+    if (s.startsWith('FA') || s === '秋季') return { acadYear: yr, season: '秋季', rank: 0 }
+    if (s.startsWith('WI') || s === '冬季') return { acadYear: yr - 1, season: '冬季', rank: 1 }
+    if (s.startsWith('SP') || s === '春季') return { acadYear: yr - 1, season: '春季', rank: 2 }
+    if (s.startsWith('SU') || s === '夏季') return { acadYear: yr - 1, season: '夏季', rank: 3 }
+    return null
+  }
+  const termKeyOrder = key => {
+    const [y, s] = String(key || '0-秋季').split('-')
+    return (parseInt(y, 10) || 0) * 4 + (seasonRank[s] ?? 0)
+  }
+
+  window.__gpawaySyncKeanwise = (items, cohortYear = null) => {
+    if (!Array.isArray(items) || !items.length) return 0
+    if (!data.registrations || typeof data.registrations !== 'object') data.registrations = {}
+
+    const parsedTerms = items.map(it => parseKeanwiseTerm(it.term))
+    const validAcadYears = parsedTerms.filter(Boolean).map(t => t.acadYear)
+    if (typeof cohortYear === 'number' && Number.isFinite(cohortYear) && cohortYear >= 2018 && cohortYear <= 2035) {
+      data.enrollmentYear = cohortYear
+    } else if (validAcadYears.length) {
+      const minAcadYear = Math.min(...validAcadYears)
+      if (typeof data.enrollmentYear !== 'number' || !Number.isFinite(data.enrollmentYear)) {
+        const curKey = Core.currentTermKey(data)
+        const curYearIdx = curKey ? Math.max(0, Math.min(3, parseInt(String(curKey).split('-')[0], 10) || 0)) : 0
+        const distinctYears = new Set(validAcadYears).size
+        data.enrollmentYear = (distinctYears === 1 && curKey) ? (minAcadYear - curYearIdx) : minAcadYear
+      } else if (minAcadYear < data.enrollmentYear) {
+        data.enrollmentYear = minAcadYear
+      }
+    }
+
+    let count = 0
+    let latestTermKey = null
+    let latestTermOrd = -1
+    let latestInProgressKey = null
+    let latestInProgressOrd = -1
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i]
+      const hit = item.system === 'China' && item.id
+        ? { system: 'China', id: item.id, code: item.code, name: item.name }
+        : window.__gpawayCatalogLookup(item.code)
+      if (!hit) continue
+
+      const rec = Core.getRecord(data, hit.system, hit.id)
+      rec.confirmed = true
+      const cleanGrade = String(item.grade || '').trim()
+      const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')
+      if (hasFinal) {
+        rec.grade = hit.system === 'US' ? cleanGrade.toUpperCase() : cleanGrade
+        rec.letterGrade = rec.grade
+        rec.status = 2
+      } else {
+        rec.status = 1
+      }
+      data[hit.system].records[hit.id] = rec
+
+      const pt = parsedTerms[i]
+      let targetKey = Core.currentTermKey(data) || registrationTerm || '0-秋季'
+      if (pt && typeof data.enrollmentYear === 'number') {
+        const yIdx = Math.max(0, Math.min(3, pt.acadYear - data.enrollmentYear))
+        targetKey = yIdx + '-' + pt.season
+      }
+
+      if (hit.system === 'US') {
+        /* Remove this course from any other semester first so it never appears duplicated across terms */
+        for (const k of Object.keys(data.registrations)) {
+          if (k !== targetKey && Array.isArray(data.registrations[k])) {
+            data.registrations[k] = data.registrations[k].filter(cid => cid !== hit.id)
+            if (data.registrations[k].length === 0) delete data.registrations[k]
+          }
+        }
+        const list = Array.isArray(data.registrations[targetKey]) ? [...data.registrations[targetKey]] : []
+        if (!list.includes(hit.id)) list.push(hit.id)
+        data.registrations[targetKey] = list
+
+        const ord = termKeyOrder(targetKey)
+        if (ord >= latestTermOrd) {
+          latestTermOrd = ord
+          latestTermKey = targetKey
+        }
+        if (!hasFinal && ord >= latestInProgressOrd) {
+          latestInProgressOrd = ord
+          latestInProgressKey = targetKey
+        }
+      }
+      count++
+    }
+
+    if (latestTermKey) {
+      if (!data.currentTerm && latestInProgressKey) data.currentTerm = latestInProgressKey
+      else if (!data.currentTerm) data.currentTerm = latestTermKey
+      registrationTerm = latestTermKey
+    }
+    saveData(data)
+    render()
+    return count
+  }
+
+  render()
+  if (window.__gpawayActiveAccount) enter($('home-page'))
+})()
