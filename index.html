@@ -5,13 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
   <title>GPAway · 我的学业</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261202-lg3">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261203-ui1">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap">
-    <meta name="theme-color" content="#EDF2F8">
+    <meta name="theme-color" content="#EEF3F8">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="GPAway">
@@ -31,12 +28,6 @@
   </script>
 </head>
 <body>
-  <div class="lg-ambient-blobs" aria-hidden="true">
-    <span class="lg-blob lg-blob-1"></span>
-    <span class="lg-blob lg-blob-2"></span>
-    <span class="lg-blob lg-blob-3"></span>
-  </div>
-
   <section id="auth-page" class="auth-page" aria-labelledby="auth-heading" hidden>
     <header class="auth-topbar">
       <div class="auth-topbar-brand">
@@ -51,91 +42,32 @@
           <p class="auth-subheadline">个人四年学业管理系统</p>
         </div>
 
-        <!-- Alternating 2-Scene Stage: (1) Hand-Drawn Line-Art Hero -> (2) Brisk UI Preview -> Loop -->
-        <div class="auth-scenes" id="auth-scenes" aria-hidden="true">
-          <!-- Scene 1: Claude-orange Calligraphic One-Line Sketch Animation (一笔画变粗细橙色简笔画) -->
-          <figure class="auth-scene auth-scene-sketch is-active" id="auth-scene-sketch">
-            <div class="sketch-canvas-wrap">
-              <canvas id="auth-sketch-canvas" class="sketch-canvas" width="936" height="420"></canvas>
-            </div>
-          </figure>
-
-          <!-- Scene 2: Brisk Compact Liquid Glass UI Preview (快速交替演示) -->
-          <div class="auth-scene auth-scene-preview" id="auth-scene-preview">
-            <div class="pv-card pv-main">
-              <div class="pv-head">
-                <span class="pv-title">美方课程</span>
-                <span class="pv-chip">大三 · 春季学期</span>
-              </div>
-              <div class="pv-stats">
-                <div class="pv-stat"><small>累计绩点</small><b>3.78</b></div>
-                <div class="pv-stat"><small>已获学分</small><span class="pv-credit-val"><b class="pv-credits"></b><em>/ 120</em></span></div>
-                <div class="pv-ring-wrap">
-                  <svg class="pv-ring" viewBox="0 0 56 56">
-                    <circle class="pv-ring-track" cx="28" cy="28" r="22"/>
-                    <circle class="pv-ring-fill" cx="28" cy="28" r="22"/>
-                  </svg>
-                  <span class="pv-ring-label"></span>
-                </div>
-              </div>
-            </div>
-
-            <div class="pv-card pv-list">
-              <div class="pv-row" style="--r:0">
-                <div><b>商业及经济学微积分</b><small>MATH 2400 · 3 学分</small></div>
-                <span class="pv-badges"><i class="pv-b1">计划中</i><i class="pv-b2">在修</i><i class="pv-b3">已修</i></span>
-              </div>
-              <div class="pv-row" style="--r:1">
-                <div><b>会计学原理 I</b><small>ACCT 2200 · 3 学分</small></div>
-                <span class="pv-badges"><i class="pv-b1">计划中</i><i class="pv-b2">在修</i><i class="pv-b3">已修</i></span>
-              </div>
-              <div class="pv-row" style="--r:2">
-                <div><b>管理学原理</b><small>MGS 2030 · 3 学分</small></div>
-                <span class="pv-badges"><i class="pv-b1">计划中</i><i class="pv-b2">在修</i><i class="pv-b3">已修</i></span>
-              </div>
-            </div>
-
-            <div class="pv-toast"><span class="pv-check"></span>课程已完成，绩点已更新</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="mobile-auth-cta" id="mobile-auth-cta">
-        <button type="button" class="m-cta-btn m-cta-primary" id="m-open-login">登录账号以继续</button>
-        <button type="button" class="m-cta-btn m-cta-secondary" id="m-open-register">创建账号</button>
-        <p class="m-cta-terms">继续即表示您同意 GPAway 的<button type="button" id="m-open-terms" class="m-cta-terms-link">《用户协议与免责声明》</button>。</p>
       </div>
 
       <form id="auth-form" class="auth-card" novalidate autocomplete="off">
-        <div class="mobile-auth-topbar">
-          <button type="button" id="mobile-auth-close" class="settings-back-btn mobile-auth-back" aria-label="返回欢迎页">‹ 返回</button>
-        </div>
-        <div class="auth-card-head">
-          <img class="mobile-auth-logo" src="data:image/png;base64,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" alt="GPAway">
           <h2 id="auth-card-title">账号登录</h2>
           <p id="auth-card-subtitle">请输入用户名与密码以继续。</p>
         </div>
 
-        <div class="auth-tabs" id="auth-tabs" role="tablist" aria-label="账号操作" data-mode="login">
+        <div class="auth-tabs" id="auth-tabs" role="group" aria-label="账号操作" data-mode="login">
           <span class="auth-tab-indicator" aria-hidden="true"></span>
-          <button type="button" class="auth-tab" role="tab" data-auth-mode="login" aria-selected="true">登录</button>
-          <button type="button" class="auth-tab" role="tab" data-auth-mode="register" aria-selected="false">创建账号</button>
+          <button type="button" class="auth-tab" data-auth-mode="login" aria-pressed="true">登录</button>
+          <button type="button" class="auth-tab" data-auth-mode="register" aria-pressed="false">创建账号</button>
         </div>
 
         <div class="auth-fields">
-          <div id="auth-user-reveal" class="auth-reveal" style="margin-top:0">
+          <div id="auth-user-reveal" class="auth-reveal">
             <div class="auth-reveal-inner">
               <label class="auth-field">
                 <span>用户名</span>
                 <div class="auth-input-wrap">
                   <input id="auth-user" type="text" lang="en" inputmode="latin" autocapitalize="none" autocorrect="off" placeholder="请输入用户名" autocomplete="off" data-lpignore="true" spellcheck="false" maxlength="24" required>
-                  <button type="button" id="auth-step-next" class="auth-step-next" aria-label="继续输入密码" title="继续输入密码">→</button>
                 </div>
               </label>
             </div>
           </div>
 
-          <div id="auth-pass-reveal" class="auth-reveal is-collapsed">
+          <div id="auth-pass-reveal" class="auth-reveal">
             <div class="auth-reveal-inner">
               <label class="auth-field">
                 <span>密码</span>
@@ -150,7 +82,7 @@
             </div>
           </div>
 
-          <div id="auth-confirm-reveal" class="auth-reveal is-collapsed">
+          <div id="auth-confirm-reveal" class="auth-reveal is-collapsed" inert>
             <div class="auth-reveal-inner">
               <label class="auth-field">
                 <span>确认密码</span>
@@ -159,7 +91,7 @@
             </div>
           </div>
 
-          <div id="auth-agree-reveal" class="auth-reveal is-collapsed">
+          <div id="auth-agree-reveal" class="auth-reveal is-collapsed" inert>
             <div class="auth-reveal-inner">
               <div class="auth-agree-box" id="auth-agree-box">
                 <label class="auth-agree-label">
@@ -174,6 +106,7 @@
 
         <p id="auth-error" class="auth-error" role="alert" aria-live="polite"></p>
         <button type="submit" id="auth-submit" class="button primary auth-submit">登录</button>
+        <button type="button" id="auth-view-terms" class="auth-terms">用户协议与免责声明</button>
       </form>
     </div>
   </section>
@@ -278,8 +211,8 @@
       <header class="page-heading courses-heading">
         <div class="courses-head-row">
           <h1 id="courses-title">课程</h1>
-          <label class="course-search" id="us-search-wrap"><input id="course-search" type="search" aria-label="搜索课程" placeholder="搜索课程名称或编号"><button type="button" class="m-search-close" aria-label="收起搜索">×</button></label>
-          <label class="course-search" id="china-search-wrap" hidden><input id="china-course-search" type="search" aria-label="搜索课程" placeholder="搜索课程名称或编号"><button type="button" class="m-search-close" aria-label="收起搜索">×</button></label>
+          <label class="course-search" id="us-search-wrap"><input id="course-search" type="search" aria-label="搜索课程" placeholder="搜索课程名称或编号"></label>
+          <label class="course-search" id="china-search-wrap" hidden><input id="china-course-search" type="search" aria-label="搜索课程" placeholder="搜索课程名称或编号"></label>
         </div>
         <div id="plan-major" class="lede plan-major-bar" hidden>
           <span>金融学（国际金融方向）</span>
@@ -875,7 +808,6 @@
   </dialog>
 
   <nav id="mobile-dock" class="mobile-dock" aria-label="底部导航" data-active-idx="0">
-    <canvas id="mobile-dock-gl" class="mobile-dock-gl" aria-hidden="true"></canvas>
     <span class="mobile-dock-indicator" aria-hidden="true"></span>
     <button type="button" class="mobile-dock-tab" data-m-tab="home" aria-current="page">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7v9a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6.5h-5V21H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>
@@ -900,8 +832,7 @@
     document.getElementById('auth-page').hidden = false;
   }
   </script>
-  <script src="./assets/core-app.js?v=20261202-lg3" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261202-lg3" defer></script>
-  <script src="./assets/motion-spring.js?v=20261202-lg3" defer></script>
+  <script src="./assets/core-app.js?v=20261203-ui1" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261203-ui1" defer></script>
 </body>
 </html>

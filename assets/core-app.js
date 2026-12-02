@@ -695,116 +695,47 @@ module.exports = { courseViews, courseResult, summarize }
   const compactLayout = window.matchMedia('(max-width: 560px)')
 
   function sheetRest() {
-    if (reducedMotion.matches) return { opacity: 0 }
     return compactLayout.matches
-      ? { opacity: 0, translate: '0 32px' }
+      ? { opacity: 0, translate: '0 12px' }
       : { opacity: 0, scale: .982 }
   }
 
-  function enter(element, distance = 12) {
+  function enter(element, distance = 6) {
     const previous = revealing.get(element)
     const live = previous?.playState === 'running' ? getComputedStyle(element) : null
     const start = live && { opacity: live.opacity, translate: live.translate, scale: live.scale }
     previous?.cancel()
     if (reducedMotion.matches) {
-      revealing.set(element, element.animate([{ opacity: .65 }, { opacity: 1 }], { duration: 130 }))
       return
     }
     const sheet = element instanceof HTMLDialogElement
-    const startFrame = sheet ? sheetRest() : { opacity: .58, translate: `0 ${distance}px` }
+    const startFrame = sheet ? sheetRest() : { opacity: .88, translate: `0 ${distance}px` }
     const endFrame = sheet
       ? { opacity: 1, translate: '0 0', scale: 1 }
       : { opacity: 1, translate: '0 0' }
     revealing.set(element, element.animate([
       start || startFrame, endFrame
-    ], { duration: sheet ? 240 : 280, easing: sheet ? 'cubic-bezier(.18,.72,.24,1)' : settleSpring }))
+    ], { duration: sheet ? 200 : 180, easing: sheet ? 'cubic-bezier(.18,.72,.24,1)' : settleSpring }))
   }
 
   function closeDialog(dialog) {
     if (dialog.dataset.closing) return
+    if (reducedMotion.matches) {
+      revealing.get(dialog)?.cancel()
+      dialog.close()
+      return
+    }
     dialog.dataset.closing = 'true'
     const visual = getComputedStyle(dialog)
     const start = { opacity: visual.opacity, translate: visual.translate, scale: visual.scale }
     revealing.get(dialog)?.cancel()
     const exit = dialog.animate([start, sheetRest()],
-      { duration: reducedMotion.matches ? 100 : 160, easing: 'cubic-bezier(.35,0,.7,1)', fill: 'forwards' })
+      { duration: 140, easing: 'cubic-bezier(.35,0,.7,1)', fill: 'forwards' })
     return exit.finished.then(() => {
       dialog.close()
       exit.cancel()
       delete dialog.dataset.closing
     })
-  }
-
-  function celebrateCourseCompletion() {
-    if (reducedMotion.matches) return
-    document.querySelector('.course-confetti')?.remove()
-    const confetti = document.createElement('canvas')
-    const context = confetti.getContext('2d')
-    if (!context) return
-    confetti.className = 'course-confetti'
-    confetti.setAttribute('aria-hidden', 'true')
-    document.body.append(confetti)
-    const { width, height } = confetti.getBoundingClientRect()
-    const density = Math.min(devicePixelRatio, 1.5)
-    confetti.width = Math.round(width * density)
-    confetti.height = Math.round(height * density)
-    context.scale(density, density)
-
-    // Simulate in viewport units so the two bursts reach the center on wide and narrow screens.
-    const particles = Array.from({ length: 96 }, (_, index) => {
-      const right = index % 2
-      const angle = .35 + Math.random() * .9
-      const speed = 1.45 + Math.random() * 1.25
-      return {
-        x: right ? 1 : 0,
-        y: .81 + Math.random() * .085,
-        vx: (right ? -1 : 1) * Math.cos(angle) * speed,
-        vy: -Math.sin(angle) * speed,
-        delay: Math.random() ** 2 * .25,
-        drag: .36 + Math.random() * .42,
-        phase: Math.random() * Math.PI * 2,
-        spin: (Math.random() - .5) * 12,
-        flutter: 7 + Math.random() * 10,
-        size: 3 + Math.random() * 5,
-        front: ['#333', '#707070', '#b5b5b5', '#f4f4f4'][index % 4]
-      }
-    })
-    const start = performance.now()
-    let previousTime = start
-    function frame(now) {
-      if (!confetti.isConnected) return
-      const elapsed = (now - start) / 1000
-      const dt = Math.min((now - previousTime) / 1000, .033)
-      previousTime = now
-      context.clearRect(0, 0, width, height)
-      let active = false
-      for (const piece of particles) {
-        const age = elapsed - piece.delay
-        if (piece.y > 1.04 && piece.vy > 0) continue
-        active = true
-        if (age < 0) continue
-
-        // Gravity and quadratic drag, with projected area changing as the paper flips.
-        const flip = Math.cos(piece.phase + age * piece.flutter)
-        const air = piece.drag * (.65 + Math.abs(flip) * .7) * Math.hypot(piece.vx, piece.vy)
-        const sway = Math.sin(piece.phase + age * piece.flutter * .8) * .38
-        piece.vx += (sway - air * piece.vx) * dt
-        piece.vy += (1.02 - air * piece.vy) * dt
-        piece.x += piece.vx * dt
-        piece.y += piece.vy * dt
-
-        context.save()
-        context.translate(piece.x * width, piece.y * height)
-        context.rotate(piece.phase + piece.spin * age)
-        context.scale(Math.max(.12, Math.abs(flip)), 1)
-        context.fillStyle = flip < 0 ? '#969696' : piece.front
-        context.fillRect(-piece.size / 2, -piece.size * .75, piece.size, piece.size * 1.5)
-        context.restore()
-      }
-      if (active && elapsed < 4.5) requestAnimationFrame(frame)
-      else confetti.remove()
-    }
-    requestAnimationFrame(frame)
   }
 
   function toggleDetails(details) {
@@ -903,8 +834,16 @@ module.exports = { courseViews, courseResult, summarize }
       button.addEventListener('click', undo, { once: true })
       toast.append(button)
     }
-    enter(toast, 6)
-    toast.classList.remove('is-leaving', 'is-entering'); void toast.offsetWidth; toast.classList.add('is-entering'); toastTimer = setTimeout(() => { toast.classList.add('is-leaving'); setTimeout(() => { toast.textContent = ''; toast.classList.remove('is-leaving', 'is-entering'); }, 220); }, undo ? 8000 : 2400)
+    toast.classList.remove('is-leaving', 'is-entering')
+    void toast.offsetWidth
+    toast.classList.add('is-entering')
+    toastTimer = setTimeout(() => {
+      toast.classList.replace('is-entering', 'is-leaving')
+      toastTimer = setTimeout(() => {
+        toast.textContent = ''
+        toast.classList.remove('is-leaving')
+      }, reducedMotion.matches ? 0 : 140)
+    }, undo ? 8000 : 2400)
   }
 
   function saveData(next) {
@@ -1814,7 +1753,6 @@ module.exports = { courseViews, courseResult, summarize }
     const visibleList = currentSearch().value.trim() ? $('course-search-results') : $('course-list')
     Array.from(visibleList.querySelectorAll('button[data-course]')).find(button => button.dataset.course === id)?.focus()
     const completed = !wasComplete && getRecord(data, key, id).status === 2
-    if (completed) celebrateCourseCompletion()
     announce(completed ? '课程已修，记录已保存' : '课程记录已保存')
   })
 
