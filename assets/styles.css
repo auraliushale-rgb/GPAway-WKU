@@ -144,15 +144,15 @@ summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 select { appearance: none; cursor: pointer; }
 
-/* Uniform Porcelain Canvas (matches Desktop, Mobile & iOS Safari overscroll with zero color seam!) */
+/* Uniform Porcelain Canvas (#F4F5F8 across :root, html, body, Desktop, iPad & Mobile!) */
 html {
-  background-color: #F3F5F9;
+  background-color: #F4F5F8;
 }
 body {
   display: flow-root;
   min-height: 100dvh;
   position: relative;
-  background-color: #F3F5F9;
+  background-color: #F4F5F8;
   background-image: none;
 }
 
@@ -3192,30 +3192,30 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .lg-blob {
   position: absolute;
   border-radius: 50%;
-  opacity: 0.78;
+  opacity: 0.72;
 }
 .lg-blob-1 {
-  width: 68vmax;
-  height: 68vmax;
-  top: -16vmax;
-  left: -14vmax;
-  background: radial-gradient(circle at 45% 45%, rgba(114, 190, 255, 0.34) 0%, rgba(154, 210, 255, 0.14) 38%, rgba(180, 222, 255, 0) 70%);
+  width: 72vmin;
+  height: 72vmin;
+  top: -16vmin;
+  left: -14vmin;
+  background: radial-gradient(circle at 45% 45%, rgba(120, 192, 255, 0.24) 0%, rgba(164, 214, 255, 0.09) 42%, rgba(180, 222, 255, 0) 72%);
   animation: lg-float-1 22s ease-in-out infinite alternate;
 }
 .lg-blob-2 {
-  width: 64vmax;
-  height: 64vmax;
-  bottom: -16vmax;
-  right: -14vmax;
-  background: radial-gradient(circle at 52% 52%, rgba(255, 174, 138, 0.30) 0%, rgba(255, 206, 184, 0.12) 40%, rgba(255, 220, 204, 0) 70%);
+  width: 68vmin;
+  height: 68vmin;
+  bottom: -16vmin;
+  right: -14vmin;
+  background: radial-gradient(circle at 52% 52%, rgba(255, 180, 146, 0.20) 0%, rgba(255, 210, 190, 0.08) 42%, rgba(255, 220, 204, 0) 72%);
   animation: lg-float-2 26s ease-in-out infinite alternate;
 }
 .lg-blob-3 {
-  width: 58vmax;
-  height: 58vmax;
-  top: 24%;
-  left: 24%;
-  background: radial-gradient(circle at 50% 50%, rgba(164, 176, 255, 0.26) 0%, rgba(196, 206, 255, 0.10) 40%, rgba(210, 220, 255, 0) 70%);
+  width: 60vmin;
+  height: 60vmin;
+  top: 26%;
+  left: 26%;
+  background: radial-gradient(circle at 50% 50%, rgba(168, 180, 255, 0.18) 0%, rgba(196, 206, 255, 0.07) 42%, rgba(210, 220, 255, 0) 72%);
   animation: lg-float-3 30s ease-in-out infinite alternate;
 }
 @keyframes lg-float-1 {
@@ -3518,23 +3518,43 @@ label.course-search input[type="search"]:focus-visible,
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    background-color: #F3F5F9 !important;
+    background-color: #F4F5F8 !important;
   }
-  /* 60FPS Mobile GPU Optimization + Zero Safari Square-Box Glow Bleed */
+  /* 120FPS ProMotion Mobile Optimization:
+     - ZERO offscreen backdrop-filter / mask-image on scrolling cards & inner controls
+     - Keep real Liquid Glass backdrop-filter ONLY on floating chrome (#mobile-dock, #mobile-courses-nav, search pill, open dialogs) */
   .lg-blob {
     animation: none !important;
   }
+  .lgr-layer,
+  .lgr-warp,
   .lgr-rim,
   .lgr-hover-glow {
     display: none !important;
   }
-  .lgr-mounted,
-  .mobile-dock {
-    -webkit-mask-image: -webkit-radial-gradient(white, black);
+  .card,
+  .overview-card,
+  .start-card,
+  .lgr-mounted {
+    background: rgba(255, 255, 255, 0.78) !important;
+    -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+    -webkit-mask-image: none !important;
+            mask-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.90) !important;
+    box-shadow:
+      inset 0 1px 0 #FFFFFF,
+      0 8px 24px -10px rgba(15, 23, 42, 0.08),
+      0 1px 3px rgba(15, 23, 42, 0.03) !important;
+    isolation: auto !important;
   }
-  .lgr-warp {
-    -webkit-backdrop-filter: blur(16px) saturate(185%) brightness(1.03) !important;
-            backdrop-filter: blur(16px) saturate(185%) brightness(1.03) !important;
+  .inline-link,
+  .doc-download-pill,
+  .settings-back-btn,
+  .term-picker-trigger,
+  label.course-search input[type="search"] {
+    -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
   }
   /* Mobile Content Protection: Lock text selection & iOS long-press callout outside inputs */
   html, body, #app-shell, #auth-page, main, section, div, p, span, h1, h2, h3, label, button, a, li, summary, small, strong {
@@ -3559,7 +3579,7 @@ label.course-search input[type="search"]:focus-visible,
   html, body {
     overflow-x: clip;
     overscroll-behavior-y: auto;
-    background-color: #F3F5F9 !important;
+    background-color: #F4F5F8 !important;
     background-image: none !important;
     min-height: 100dvh;
   }
@@ -3579,7 +3599,7 @@ label.course-search input[type="search"]:focus-visible,
     height: 100dvh;
     max-height: 100dvh;
     min-height: 100dvh;
-    background: #F3F5F9;
+    background: #F4F5F8;
     overflow: hidden;
     overscroll-behavior: none;
     touch-action: none;
@@ -3668,9 +3688,9 @@ label.course-search input[type="search"]:focus-visible,
   .m-cta-btn:active { transform: scale(0.975); }
   .m-cta-primary {
     border: 0;
-    background: linear-gradient(160deg, #4B505A 0%, #363A43 100%) !important;
-    color: #FFFFFF !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 18px rgba(15, 23, 42, 0.14);
+    background: linear-gradient(160deg, rgba(84, 88, 96, 0.90) 0%, rgba(64, 68, 76, 0.96) 100%) !important;
+    color: #F9FAFB !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 5px 16px rgba(15, 23, 42, 0.12);
   }
   .m-cta-secondary {
     border: 1px solid rgba(46, 48, 54, 0.16);
@@ -3712,7 +3732,7 @@ label.course-search input[type="search"]:focus-visible,
     padding: max(18px, env(safe-area-inset-top)) 22px max(28px, env(safe-area-inset-bottom));
     border-radius: 0;
     border: 0;
-    background: #F3F5F9 !important;
+    background: #F4F5F8 !important;
     -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
     box-shadow: none !important;
@@ -3991,11 +4011,11 @@ label.course-search input[type="search"]:focus-visible,
   }
   .m-pill:active { transform: scale(0.96); }
   .m-pill[aria-selected="true"] {
-    background: linear-gradient(160deg, #4B505A 0%, #363A43 100%) !important;
+    background: linear-gradient(160deg, rgba(84, 88, 96, 0.90) 0%, rgba(64, 68, 76, 0.96) 100%) !important;
     border-color: transparent !important;
-    color: #FFFFFF !important;
+    color: #F9FAFB !important;
     font-weight: 700;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 12px rgba(15, 23, 42, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(15, 23, 42, 0.12);
   }
 
   /* Mobile Content & Dedicated Mobile Cards (Balanced rhythm, generous top breathing room) */
