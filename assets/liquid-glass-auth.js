@@ -2161,7 +2161,8 @@
       const start = performance.now();
       function tick(now) {
         if (authPage.hidden || !sceneSketch.classList.contains('is-active')) return;
-        if (!document.hidden && !(authForm && authForm.classList.contains('is-mobile-open'))) {
+        const mobileAuthCard = document.getElementById('auth-form');
+        if (!document.hidden && !(mobileAuthCard && mobileAuthCard.classList.contains('is-mobile-open'))) {
           renderCalligraphicFrame(now - start);
         }
         sketchRaf = requestAnimationFrame(tick);
