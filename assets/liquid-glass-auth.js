@@ -73,9 +73,9 @@
     const LGR = (() => {
       const SVG_NS = 'http://www.w3.org/2000/svg';
       const ua = navigator.userAgent || '';
-      const supportsSvg = /Chrome\/\d+/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+      const supportsSvg = !reduceTransp.matches && /Chrome\/\d+/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
       const SAMPLES = 256;
-      const CACHE_LIMIT = 16;
+      const CACHE_LIMIT = 64;
       const mapCache = new Map();
       let filterSeq = 0;
 
@@ -226,22 +226,32 @@
         return imageDataToUrl(W, H, data);
       }
 
-      function getGlassMaps(rawW, rawH, rawR) {
+      function getGlassMaps(rawW, rawH, rawR, variant) {
         const width = Math.max(16, Math.round(rawW / 2) * 2);
         const height = Math.max(16, Math.round(rawH / 2) * 2);
         const radius = Math.min(Math.max(4, Math.round(rawR)), width / 2, height / 2);
-        const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-        const key = `${width}|${height}|${radius}|${dpr}`;
+        const isNarrow = window.innerWidth <= 760;
+        const dpr = Math.min(isNarrow ? 1.5 : 2, window.devicePixelRatio || 1);
+        const key = `${width}|${height}|${radius}|${variant}|${dpr}|${supportsSvg ? 1 : 0}`;
         const hit = mapCache.get(key);
         if (hit) return hit;
 
-        const bezel = Math.min(radius, 28, Math.min(width, height) * 0.22);
-        const disp = supportsSvg ? buildDisplacementMap(width, height, radius, bezel, bezel * 1.35, 1.5) : null;
+        const minSide = Math.min(width, height);
+        const isClear = (variant === 'clear');
+        const bezel = isClear
+          ? Math.max(8, Math.min(Math.min(minSide * 0.24, 44), Math.min(radius, minSide / 2)))
+          : Math.max(6, Math.min(Math.min(minSide * 0.14, 28), Math.min(radius, minSide / 2)));
+        const thickness = bezel * (isClear ? 1.55 : 1.85);
+        const refraction = isClear ? 1.35 : 1.55;
+        const dispersion = isClear ? 0.055 : 0.035;
+
+        const disp = supportsSvg ? buildDisplacementMap(width, height, radius, bezel, thickness, 1.5) : null;
         const specular = buildSpecularMap(width, height, radius, bezel, -135, dpr);
         const mask = buildInteriorMask(width, height, radius, bezel);
         const res = {
           displacement: disp ? disp.url : '',
-          scale: disp ? disp.scale : 0,
+          scale: disp ? disp.scale * refraction : 0,
+          dispersion,
           specular,
           mask,
           width,
@@ -303,11 +313,34 @@
           result: 'map'
         }));
 
-        filter.appendChild(svgEl('feDisplacementMap', {
-          in: 'SourceGraphic', in2: 'map',
-          scale: maps.scale.toFixed(2),
-          xChannelSelector: 'R', yChannelSelector: 'G'
-        }));
+        const d = maps.dispersion;
+        const sc = maps.scale;
+        if (d > 0) {
+          const channels = [
+            { name: 'r', spread: 1, matrix: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0' },
+            { name: 'g', spread: 0, matrix: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0' },
+            { name: 'b', spread: -1, matrix: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0' }
+          ];
+          channels.forEach(ch => {
+            filter.appendChild(svgEl('feDisplacementMap', {
+              in: 'SourceGraphic', in2: 'map',
+              scale: (sc * (1 + ch.spread * d)).toFixed(2),
+              xChannelSelector: 'R', yChannelSelector: 'G',
+              result: 'bent-' + ch.name
+            }));
+            filter.appendChild(svgEl('feColorMatrix', {
+              in: 'bent-' + ch.name, type: 'matrix', values: ch.matrix, result: ch.name
+            }));
+          });
+          filter.appendChild(svgEl('feComposite', { in: 'r', in2: 'g', operator: 'arithmetic', k1: '0', k2: '1', k3: '1', k4: '0', result: 'rg' }));
+          filter.appendChild(svgEl('feComposite', { in: 'rg', in2: 'b', operator: 'arithmetic', k1: '0', k2: '1', k3: '1', k4: '0' }));
+        } else {
+          filter.appendChild(svgEl('feDisplacementMap', {
+            in: 'SourceGraphic', in2: 'map',
+            scale: sc.toFixed(2),
+            xChannelSelector: 'R', yChannelSelector: 'G'
+          }));
+        }
       }
 
       const resizeObs = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(entries => {
@@ -334,7 +367,8 @@
         const cs = getComputedStyle(el);
         if (cs.display === 'none' || cs.visibility === 'hidden') return;
         const rad = parseFloat(cs.borderTopLeftRadius) || 24;
-        const maps = getGlassMaps(rect.width, rect.height, rad);
+        const variant = el.dataset.lgVariant || 'regular';
+        const maps = getGlassMaps(rect.width, rect.height, rad, variant);
 
         const blurVar = 'var(--lg-blur, var(--lg-preset-blur))';
         const toneVars = 'saturate(var(--lg-saturation, var(--lg-preset-saturation))) brightness(var(--lg-brightness, var(--lg-preset-brightness)))';
@@ -349,31 +383,193 @@
         el.style.backdropFilter = `var(--lg-backdrop-override, ${backdrop})`;
         el.style.webkitBackdropFilter = `var(--lg-backdrop-override, ${backdrop})`;
 
-        const tint = el.querySelector(':scope > .lg__tint');
-        const specular = el.querySelector(':scope > .lg__specular');
-        tint.style.maskImage = `url("${maps.mask}")`;
-        tint.style.webkitMaskImage = `url("${maps.mask}")`;
-        specular.style.backgroundImage = `url("${maps.specular}")`;
+        if (el.tagName === 'DETAILS') {
+          el.style.setProperty('--lg-spec-url', `url("${maps.specular}")`);
+        } else {
+          const tintEl = el.querySelector(':scope > .lg__tint');
+          const specEl = el.querySelector(':scope > .lg__specular');
+          if (tintEl) {
+            tintEl.style.maskImage = `url("${maps.mask}")`;
+            tintEl.style.webkitMaskImage = `url("${maps.mask}")`;
+          }
+          if (specEl) {
+            specEl.style.backgroundImage = `url("${maps.specular}")`;
+          }
+        }
       }
 
-      function init() {
-        document.querySelectorAll('.masthead, .auth-card, .mobile-dock').forEach(el => {
-          el.dataset.lgFilterId = 'lg-f-' + (++filterSeq);
-          el.classList.add('lg-surface');
-          for (const name of ['tint', 'specular']) {
-            const layer = document.createElement('span');
-            layer.className = 'lg__' + name;
-            layer.setAttribute('aria-hidden', 'true');
-            el.append(layer);
-          }
-          if (resizeObs) resizeObs.observe(el);
-          else window.addEventListener('resize', () => scheduleSync(el), { passive: true });
-          reduceTransp.addEventListener('change', () => scheduleSync(el));
-          scheduleSync(el);
+      function mountSurface(el, variant = 'regular', interactive = false) {
+        if (!el || el.dataset.lgMounted === '1') return;
+        el.dataset.lgMounted = '1';
+        el.dataset.lgVariant = variant;
+        el.dataset.lgFilterId = 'lg-f-' + (++filterSeq);
+        el.classList.add('lg-surface', 'lg--' + variant);
+        if (!supportsSvg) el.classList.add('lg--fallback');
+        if (interactive) el.classList.add('lg--interactive');
+
+        if (el.tagName !== 'DETAILS' && el.tagName !== 'INPUT') {
+          const tint = document.createElement('span');
+          tint.className = 'lg__tint';
+          tint.setAttribute('aria-hidden', 'true');
+          const spec = document.createElement('span');
+          spec.className = 'lg__specular';
+          spec.setAttribute('aria-hidden', 'true');
+          const glow = document.createElement('span');
+          glow.className = 'lg__glow';
+          glow.setAttribute('aria-hidden', 'true');
+          el.appendChild(tint);
+          el.appendChild(spec);
+          el.appendChild(glow);
+        } else if (el.tagName === 'DETAILS') {
+          el.classList.add('lg--details');
+          el.addEventListener('toggle', () => scheduleSync(el));
+        }
+
+        if (resizeObs) resizeObs.observe(el);
+        scheduleSync(el);
+      }
+
+      function applySpecularOffset(el, _ox, _oy, mxPct, myPct, activeGlow) {
+        if (!el) return;
+        if (mxPct != null && myPct != null) {
+          el.style.setProperty('--lg-px', mxPct.toFixed(1) + '%');
+          el.style.setProperty('--lg-py', myPct.toFixed(1) + '%');
+        }
+        if (activeGlow != null) {
+          el.style.setProperty('--lg-glow-op', String(activeGlow));
+        }
+      }
+
+      function mountAll() {
+        document.querySelectorAll('.masthead, #mobile-dock, #mobile-courses-nav').forEach(el => {
+          mountSurface(el, 'clear', el.id === 'mobile-dock');
+        });
+        document.querySelectorAll('.overview-card, .start-card, .card, .auth-card, dialog').forEach(el => {
+          const isBtn = el.tagName === 'BUTTON';
+          mountSurface(el, 'regular', isBtn);
+        });
+        document.querySelectorAll('.doc-download-pill, .settings-back-btn, .overview-card .manage-courses').forEach(el => {
+          el.classList.add('lgr-elastic-pill');
         });
       }
-      return { init };
+
+      let rafId = 0;
+      let lastPtr = null;
+      const isCoarsePointer = window.matchMedia('(pointer: coarse)');
+
+      function tickPointer() {
+        rafId = 0;
+        if (!lastPtr || reduceMotion.matches || isCoarsePointer.matches) return;
+        const gx = lastPtr.clientX;
+        const gy = lastPtr.clientY;
+
+        const surface = lastPtr.target?.closest?.('.lg-surface');
+        if (surface) {
+          const r = surface.getBoundingClientRect();
+          if (r.width && r.height) {
+            const px = ((gx - r.left) / r.width) * 100;
+            const py = ((gy - r.top) / r.height) * 100;
+            applySpecularOffset(surface, 0, 0, px, py, 0.85);
+          }
+        }
+
+        const pills = document.querySelectorAll('.lgr-elastic-pill');
+        const activationZone = 110;
+        const elasticity = 0.10;
+        pills.forEach(pill => {
+          const r = pill.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const dx = gx - cx;
+          const dy = gy - cy;
+          const edgeX = Math.max(0, Math.abs(dx) - r.width / 2);
+          const edgeY = Math.max(0, Math.abs(dy) - r.height / 2);
+          const edgeDist = Math.sqrt(edgeX * edgeX + edgeY * edgeY);
+          if (edgeDist > activationZone) {
+            if (pill.dataset.lgrElasticActive === '1') {
+              pill.style.transform = '';
+              pill.dataset.lgrElasticActive = '0';
+            }
+            return;
+          }
+          const fadeIn = 1 - edgeDist / activationZone;
+          const tx = dx * elasticity * 0.08 * fadeIn;
+          const ty = dy * elasticity * 0.08 * fadeIn;
+          pill.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
+          pill.dataset.lgrElasticActive = '1';
+        });
+      }
+
+      function bindInteractions() {
+        window.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'mouse' || reduceMotion.matches) return;
+          lastPtr = e;
+          if (!rafId) rafId = requestAnimationFrame(tickPointer);
+        }, { passive: true });
+
+        document.addEventListener('pointerout', (e) => {
+          const surface = e.target?.closest?.('.lg-surface');
+          if (!surface || surface.contains(e.relatedTarget)) return;
+          surface.style.setProperty('--lg-glow-op', '0');
+        }, { passive: true });
+
+        document.addEventListener('pointerdown', (e) => {
+          const surface = e.target?.closest?.('.lg--interactive');
+          if (!surface) return;
+          const r = surface.getBoundingClientRect();
+          if (r.width && r.height) {
+            surface.style.setProperty('--lg-px', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+            surface.style.setProperty('--lg-py', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+          }
+          surface.classList.add('lg--pressed');
+        }, { passive: true });
+
+        const clearPressed = () => {
+          document.querySelectorAll('.lg--pressed').forEach(el => el.classList.remove('lg--pressed'));
+        };
+        document.addEventListener('pointerup', clearPressed, { passive: true });
+        document.addEventListener('pointercancel', clearPressed, { passive: true });
+
+        let mutRaf = 0;
+        const domObs = new MutationObserver(() => {
+          if (!mutRaf) {
+            mutRaf = requestAnimationFrame(() => {
+              mutRaf = 0;
+              mountAll();
+            });
+          }
+        });
+        const mainWrap = document.querySelector('main.wrap');
+        if (mainWrap) domObs.observe(mainWrap, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+        const appShellEl = document.getElementById('app-shell');
+        if (appShellEl) domObs.observe(appShellEl, { attributes: true, attributeFilter: ['hidden'] });
+        const authFormEl = document.getElementById('auth-form');
+        if (authFormEl) new MutationObserver(() => scheduleSync(authFormEl)).observe(authFormEl, { attributes: true, attributeFilter: ['class'] });
+        document.querySelectorAll('dialog').forEach(dlg => {
+          new MutationObserver(() => { if (dlg.open) scheduleSync(dlg); }).observe(dlg, { attributes: true, attributeFilter: ['open'] });
+        });
+      }
+
+      function syncAllVisible() {
+        document.querySelectorAll('.lg-surface').forEach(el => scheduleSync(el));
+      }
+
+      return {
+        init() {
+          mountAll();
+          bindInteractions();
+          window.addEventListener('resize', syncAllVisible, { passive: true });
+        },
+        mountAll() {
+          mountAll();
+          syncAllVisible();
+        },
+        syncSurface,
+        applySpecularOffset
+      };
     })();
+    window.__gpawayLGR = LGR;
 
     /* Standalone Auth Page Controller */
     const authPage = document.getElementById('auth-page');
@@ -384,6 +580,8 @@
     const tabsWrap = document.getElementById('auth-tabs');
     const tabButtons = Array.from(document.querySelectorAll('[data-auth-mode]'));
     const userInput = document.getElementById('auth-user');
+    const stepNextBtn = document.getElementById('auth-step-next');
+    const passReveal = document.getElementById('auth-pass-reveal');
     const passInput = document.getElementById('auth-pass');
     const confirmReveal = document.getElementById('auth-confirm-reveal');
     const confirmInput = document.getElementById('auth-confirm');
@@ -407,6 +605,7 @@
     const delAcctLabel = document.getElementById('delete-account-label');
     const delAcctPass = document.getElementById('delete-account-pass');
     const delAcctError = document.getElementById('delete-account-error');
+    const userReveal = document.getElementById('auth-user-reveal');
     const agreeReveal = document.getElementById('auth-agree-reveal');
     const agreeCheck = document.getElementById('auth-agree-check');
     const openAgreeBtn = document.getElementById('open-agreement-btn');
@@ -448,6 +647,8 @@
     const DEFAULT_LOGO_URL = document.querySelector('.auth-topbar-logo')?.getAttribute('src') || '';
 
     let mode = 'login';
+    let passStepOpen = false;
+    let lastStepOpenAt = 0;
     let transitioning = false;
     let agreementReadDone = false;
     let agreementTimer = 0;
@@ -599,7 +800,7 @@
         settingsRootView.classList.add('is-pop-in');
       }
       if (settingsPageHead) settingsPageHead.hidden = false;
-      window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'instant' : 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function openSettingsSubpage(name) {
@@ -630,7 +831,7 @@
       target.classList.remove('is-push-in');
       void target.offsetWidth;
       target.classList.add('is-push-in');
-      window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'instant' : 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     document.querySelectorAll('[data-settings-open]').forEach(btn => {
@@ -990,7 +1191,7 @@
     });
 
     function leaveToAuthPage() {
-      const exitMs = reduceMotion.matches ? 0 : 150;
+      const exitMs = reduceMotion.matches ? 30 : 210;
       appShell.classList.add('is-exiting');
       setTimeout(() => {
         try { sessionStorage.removeItem(SESSION_KEY); } catch {}
@@ -1021,33 +1222,150 @@
       errorEl.classList.toggle('is-visible', Boolean(msg));
     }
 
+    function triggerShake() {
+      if (reduceMotion.matches) return;
+      form.classList.remove('is-shaking');
+      void form.offsetWidth;
+      form.classList.add('is-shaking');
+    }
+    form.addEventListener('animationend', (e) => {
+      if (e.animationName === 'auth-shake') form.classList.remove('is-shaking');
+    });
+
+    function openPasswordStep() {
+      const u = userInput.value.trim();
+      if (!u) {
+        showError('请先输入用户名。');
+        userInput.focus();
+        return false;
+      }
+      showError('');
+      passStepOpen = true;
+      lastStepOpenAt = Date.now();
+      const forgotRow = document.getElementById('auth-forgot-row');
+      if (forgotRow) forgotRow.hidden = false;
+      passReveal.classList.remove('is-collapsed');
+      stepNextBtn.classList.add('is-done');
+      cardSubtitle.textContent = '请输入账号 ' + u + ' 的密码。';
+      setTimeout(() => window.__gpawaySafeFocus?.(passInput), reduceMotion.matches ? 0 : 90);
+      return true;
+    }
+
     function setMode(nextMode) {
-      const registering = nextMode === 'register';
-      if (mode !== nextMode) userInput.value = '';
+      const changed = mode !== nextMode;
+      const isMobileView = window.innerWidth <= 760;
       mode = nextMode;
-      tabsWrap.dataset.mode = mode;
-      tabButtons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.authMode === mode)));
+      if (form) form.dataset.mobileAuthMode = nextMode;
+      tabsWrap.dataset.mode = nextMode;
+      tabButtons.forEach(btn => btn.setAttribute('aria-selected', String(btn.dataset.authMode === nextMode)));
+      const registering = nextMode === 'register';
+      showError('');
+      if (changed) userInput.value = '';
       passInput.value = '';
       confirmInput.value = '';
       resetAgreementState();
-      showError('');
-      document.getElementById('auth-forgot-row').hidden = registering;
-      for (const field of [confirmReveal, agreeReveal]) {
-        field.inert = !registering;
-        field.classList.toggle('is-collapsed', !registering);
+      const forgotRow = document.getElementById('auth-forgot-row');
+      if (forgotRow) forgotRow.hidden = registering || (!isMobileView && !passStepOpen);
+      if (registering) {
+        passStepOpen = true;
+        userReveal.hidden = false;
+        passReveal.hidden = false;
+        confirmReveal.hidden = false;
+        agreeReveal.hidden = false;
+        userReveal.classList.remove('is-collapsed');
+        passReveal.classList.remove('is-collapsed');
+        confirmReveal.classList.remove('is-collapsed');
+        agreeReveal.classList.remove('is-collapsed');
+        stepNextBtn.classList.add('is-done');
+        cardTitle.textContent = '创建账号';
+        cardSubtitle.textContent = '设置新账号并阅读同意用户协议后即可使用。';
+        passInput.autocomplete = 'off';
+        confirmInput.autocomplete = 'off';
+        submitBtn.textContent = '创建账号并登录';
+        setTimeout(() => window.__gpawaySafeFocus?.(userInput), reduceMotion.matches ? 0 : 90);
+      } else {
+        userReveal.hidden = false;
+        passReveal.hidden = false;
+        if (isMobileView) {
+          /* Dedicated standalone Mobile Login: username + password directly expanded, confirm/agree hidden */
+          passStepOpen = true;
+          userReveal.classList.remove('is-collapsed');
+          passReveal.classList.remove('is-collapsed');
+          confirmReveal.classList.add('is-collapsed');
+          agreeReveal.classList.add('is-collapsed');
+          confirmReveal.hidden = true;
+          agreeReveal.hidden = true;
+          stepNextBtn.classList.add('is-done');
+          cardSubtitle.textContent = '请输入用户名与密码以继续。';
+        } else {
+          passStepOpen = false;
+          confirmReveal.hidden = false;
+          agreeReveal.hidden = false;
+          userReveal.classList.remove('is-collapsed');
+          passReveal.classList.add('is-collapsed');
+          confirmReveal.classList.add('is-collapsed');
+          agreeReveal.classList.add('is-collapsed');
+          stepNextBtn.classList.remove('is-done');
+          cardSubtitle.textContent = '请输入用户名以继续。';
+        }
+        cardTitle.textContent = '账号登录';
+        passInput.autocomplete = 'off';
+        submitBtn.textContent = '登录';
+        window.__gpawaySafeFocus?.(userInput);
       }
-      cardTitle.textContent = registering ? '创建账号' : '账号登录';
-      cardSubtitle.textContent = registering ? '设置用户名和密码，并阅读用户协议。' : '请输入用户名与密码以继续。';
-      submitBtn.textContent = registering ? '创建账号并登录' : '登录';
     }
 
     tabButtons.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.authMode)));
-    document.getElementById('auth-view-terms').addEventListener('click', () => openAgreementModal('public-view'));
-    userInput.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' || event.isComposing) return;
-      event.preventDefault();
-      if (userInput.value.trim()) passInput.focus();
-      else showError('请先输入用户名。');
+
+    /* Claude-style Mobile Landing Page -> Standalone Opaque Auth Subpage */
+    const mOpenLoginBtn = document.getElementById('m-open-login');
+    const mOpenRegisterBtn = document.getElementById('m-open-register');
+    const mOpenTermsBtn = document.getElementById('m-open-terms');
+    const mAuthCloseBtn = document.getElementById('mobile-auth-close');
+    function openMobileAuthModal(targetMode) {
+      setMode(targetMode);
+      form?.classList.add('is-mobile-open');
+    }
+    function closeMobileAuthModal() {
+      form?.classList.remove('is-mobile-open');
+      if (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+        try { document.activeElement.blur(); } catch {}
+      }
+    }
+    mOpenLoginBtn?.addEventListener('click', () => openMobileAuthModal('login'));
+    mOpenRegisterBtn?.addEventListener('click', () => openMobileAuthModal('register'));
+    mOpenTermsBtn?.addEventListener('click', () => openAgreementModal('public-view'));
+    mAuthCloseBtn?.addEventListener('click', closeMobileAuthModal);
+
+    /* Inline → button inside Username advances smoothly to Password without any error */
+    stepNextBtn.addEventListener('click', () => {
+      if (mode === 'login') openPasswordStep();
+    });
+
+    /* Enter key progression: Username -> Password -> Confirm Password (NEVER premature password error!) */
+    userInput.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (mode === 'login') {
+        if (!passStepOpen) openPasswordStep();
+        else {
+          if (!userInput.value.trim()) { showError('请先输入用户名。'); return; }
+          showError('');
+          lastStepOpenAt = Date.now();
+          passInput.focus();
+        }
+      } else {
+        if (!userInput.value.trim()) { showError('请先输入用户名。'); return; }
+        showError('');
+        passInput.focus();
+      }
+    });
+    userInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
     });
 
     passInput.addEventListener('keydown', (e) => {
@@ -1159,6 +1477,7 @@
 
     /* Zero-Overlap Standalone Page Route Transition (#auth-page -> #app-shell) */
     function enterAppRoute(session, isNewAccount = false) {
+      closeMobileAuthModal();
       transitioning = true;
       window.__gpawayActiveAccount = session;
       try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch {}
@@ -1166,7 +1485,7 @@
       showError('');
       submitBtn.disabled = true;
 
-      const exitMs = reduceMotion.matches ? 0 : 150;
+      const exitMs = reduceMotion.matches ? 30 : 230;
       authPage.classList.add('is-exiting');
 
       setTimeout(() => {
@@ -1177,7 +1496,7 @@
         appShell.hidden = false;
         if (!reduceMotion.matches) {
           appShell.classList.add('is-entering');
-          setTimeout(() => appShell.classList.remove('is-entering'), 220);
+          setTimeout(() => appShell.classList.remove('is-entering'), 580);
         }
         transitioning = false;
         checkCurrentTermPrompt(280);
@@ -1190,6 +1509,17 @@
       const u = userInput.value.trim();
 
       if (mode === 'login') {
+        /* If user clicked "登录" or pressed Enter right after typing username (before entering password),
+           smoothly jump to password step instead of prematurely crying "password wrong"! */
+        if (!passStepOpen) {
+          openPasswordStep();
+          return;
+        }
+        if (Date.now() - lastStepOpenAt < 300) {
+          showError('');
+          passInput.focus();
+          return;
+        }
         const p = passInput.value;
         if (!u) {
           showError('请先输入用户名。');
@@ -1209,6 +1539,7 @@
         const verified = verifyCredentials(u, p);
         if (!verified) {
           showError('用户名或密码不正确，请重新输入。');
+          triggerShake();
           passInput.select();
           return;
         }
@@ -1230,17 +1561,20 @@
       if (!c) { showError('请再次确认密码。'); window.__gpawaySafeFocus?.(confirmInput); return; }
       if (p !== c) {
         showError('两次输入的密码不一致，请重新确认。');
+        triggerShake();
         confirmInput.select();
         return;
       }
       if (!agreementReadDone || !agreeCheck?.checked) {
         showError('请先点击阅读并勾选同意《用户协议与免责声明》。');
+        triggerShake();
         return;
       }
       const accounts = readAccounts();
       const existing = Object.hasOwn(accounts, u) ? accounts[u] : null;
       if (existing && !existing.deleted) {
         showError('该用户名已存在，请直接登录或更换用户名。');
+        triggerShake();
         userInput.select();
         return;
       }
@@ -1250,6 +1584,7 @@
       accounts[u] = { username: u, salt, hash, keyId, createdAt: Date.now() };
       try { saveAccounts(accounts); } catch {
         showError('本地存储不可用，无法保存账号信息。');
+        triggerShake();
         return;
       }
       enterAppRoute({ username: u, keyId }, true);
@@ -1375,6 +1710,636 @@
     } else {
       requestAnimationFrame(() => window.__gpawaySafeFocus?.(userInput));
     }
+
+    /* ========================================================================
+       Unhurried Multi-Stroke Living Rough-Ink Claude-Orange Sketch Engine
+       - Graceful multi-stroke editorial illustration (NOT rushed, NOT tangled):
+         1) Arching botanical branch & unfurling leaves with delicate veins
+         2) Soft flowing breeze ribbon
+         3) Clean, unmistakably graceful soaring swallow in flight
+         4) Hand-sketched Claude warm terracotta sun-starburst & floating petals
+       - Calm unhurried drawing cadence (~4.4s) + serene living rhythm (~3.4s)
+       - Tactile rough dry-brush paper grain + continuous thick-to-thin width
+         pulsation & gentle 6fps hand-drawn boil even after drawing finishes
+       ======================================================================== */
+    const sceneSketch = document.getElementById('auth-scene-sketch');
+    const scenePreview = document.getElementById('auth-scene-preview');
+    const sketchCanvas = document.getElementById('auth-sketch-canvas');
+    let sceneTimer = 0;
+    let sketchRaf = 0;
+
+    function prng(n) {
+      const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return s - Math.floor(s);
+    }
+
+    function sampleStroke(segs, startMs, durMs, widthScale, seedBase) {
+      const raw = [];
+      for (let s = 0; s < segs.length; s++) {
+        const [x0, y0, x1, y1, x2, y2, x3, y3] = segs[s];
+        const approxLen = Math.hypot(x1-x0, y1-y0) + Math.hypot(x2-x1, y2-y1) + Math.hypot(x3-x2, y3-y2);
+        const steps = Math.max(12, Math.ceil(approxLen * 0.9));
+        for (let i = (s === 0 ? 0 : 1); i <= steps; i++) {
+          const t = i / steps, mt = 1 - t;
+          raw.push({
+            x: mt*mt*mt*x0 + 3*mt*mt*t*x1 + 3*mt*t*t*x2 + t*t*t*x3,
+            y: mt*mt*mt*y0 + 3*mt*mt*t*y1 + 3*mt*t*t*y2 + t*t*t*y3
+          });
+        }
+      }
+      const cum = [0];
+      for (let i = 1; i < raw.length; i++) {
+        cum.push(cum[i - 1] + Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y));
+      }
+      const totalLen = Math.max(1, cum[cum.length - 1]);
+      const count = 72;
+      const pts = [];
+      let j = 0;
+      for (let k = 0; k <= count; k++) {
+        const d = (k / count) * totalLen;
+        while (j < cum.length - 2 && cum[j + 1] < d) j++;
+        const span = Math.max(1e-5, cum[j + 1] - cum[j]);
+        const frac = (d - cum[j]) / span;
+        pts.push({
+          x: raw[j].x + (raw[j + 1].x - raw[j].x) * frac,
+          y: raw[j].y + (raw[j + 1].y - raw[j].y) * frac,
+          u: k / count,
+          r1: prng(seedBase + k * 1.7 + 3) - 0.5,
+          r2: prng(seedBase + k * 2.9 + 11) - 0.5,
+          grain: prng(seedBase + k * 5.3 + 19)
+        });
+      }
+
+      const nibX = Math.cos(-0.62), nibY = Math.sin(-0.62);
+      for (let i = 0; i < pts.length; i++) {
+        const prev = pts[Math.max(0, i - 2)];
+        const next = pts[Math.min(pts.length - 1, i + 2)];
+        const dx = next.x - prev.x, dy = next.y - prev.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const tx = dx / len, ty = dy / len;
+        pts[i].nx = -ty;
+        pts[i].ny = tx;
+
+        const nibCross = Math.abs(tx * nibY - ty * nibX);
+        const organic = 0.5 + 0.5 * Math.sin(pts[i].u * Math.PI * 5.5 + seedBase);
+        let w = (0.95 + nibCross * 2.75 + organic * 0.45 + pts[i].r1 * 0.4) * widthScale;
+
+        if (pts[i].u < 0.08) w *= (0.18 + 0.82 * (pts[i].u / 0.08));
+        if (pts[i].u > 0.90) w *= (0.16 + 0.84 * ((1 - pts[i].u) / 0.10));
+        pts[i].w = Math.max(0.42, w);
+      }
+
+      for (let pass = 0; pass < 2; pass++) {
+        const copy = pts.map(p => p.w);
+        for (let i = 2; i < pts.length - 2; i++) {
+          pts[i].w = (copy[i-2] + copy[i-1]*2 + copy[i]*3 + copy[i+1]*2 + copy[i+2]) / 9;
+        }
+      }
+      return { pts, startMs, durMs, seedBase };
+    }
+
+    /* ========================================================================
+       Act 1 -> True Geometric Swirl Morph -> Act 2 (GPAway Logo)
+       - 10 paired strokes (73 uniform points each) for 1-to-1 point morphing
+       - Multi-nib orchestral drawing: 3-4 glowing nibs paint flower, leaves,
+         branch, wind ribbon & soaring swallow simultaneously!
+       - Seamless curved vortex morph + sparkling terracotta ink-dust trail
+         sculpts the exact botanical strokes directly into "GPAway" + arc!
+       ======================================================================== */
+    const sketchStrokes = [
+      /* 0 (Nib A, 0.00s): Sweeping botanical branch -> morphs into GPAway underline arc */
+      sampleStroke([
+        [ 32, 164,  88, 152, 154, 134, 212, 114],
+        [212, 114, 238, 105, 256,  98, 270,  94]
+      ], 0, 1250, 1.16, 11),
+
+      /* 1 (Nib B, 0.25s, parallel!): Blooming Flower — Left & Upper Petals -> morphs into 'G' */
+      sampleStroke([
+        [134, 106, 112,  98,  96,  76, 106,  58],
+        [106,  58, 118,  42, 136,  54, 138,  84],
+        [138,  84, 138,  52, 156,  38, 170,  54],
+        [170,  54, 180,  68, 166,  92, 146, 104]
+      ], 250, 1200, 1.04, 73),
+
+      /* 2 (Nib C, 0.38s, parallel!): Blooming Flower — Outer Side & Lower Petals -> morphs into 'P' stem */
+      sampleStroke([
+        [132, 106, 104, 114,  82, 104,  82,  86],
+        [ 82,  86,  84,  70, 104,  76, 130,  96]
+      ], 380, 980, 0.96, 141),
+
+      /* 3 (Nib D, 0.52s, parallel!): Blooming Flower — Right Petal & Inner Crown -> morphs into 'P' bowl */
+      sampleStroke([
+        [146, 102, 174, 104, 194,  90, 190,  72],
+        [190,  72, 184,  58, 164,  68, 146,  92],
+        [146,  92, 138,  82, 130,  86, 126,  96]
+      ], 520, 1050, 0.96, 209),
+
+      /* 4 (Nib B, 0.85s, parallel!): Sprouting Lower-Left Leaf -> morphs into 'A' legs */
+      sampleStroke([
+        [ 84, 150,  68, 130,  70, 106,  86,  98],
+        [ 86,  98, 102, 112, 100, 134,  88, 148]
+      ], 850, 880, 0.94, 277),
+
+      /* 5 (Nib C, 1.05s, parallel!): Sprouting Lower-Right Leaf -> morphs into 'A' crossbar */
+      sampleStroke([
+        [168, 128, 186, 136, 204, 148, 212, 164],
+        [212, 164, 190, 166, 170, 152, 164, 132]
+      ], 1050, 820, 0.92, 349),
+
+      /* 6 (Nib A, 1.25s, parallel!): Flowing Wind Ribbon curling upward -> morphs into 'w' */
+      sampleStroke([
+        [218, 118, 254, 128, 286, 114, 314,  96],
+        [314,  96, 336,  82, 358,  80, 382,  86]
+      ], 1250, 960, 0.78, 419),
+
+      /* 7 (Nib D, 1.55s, parallel!): Soaring Swallow — sweeping front wing & back -> morphs into 'a' */
+      sampleStroke([
+        [284,  84, 300,  48, 322,  22, 348,  16],
+        [348,  16, 350,  40, 340,  58, 328,  68],
+        [328,  68, 350,  56, 372,  52, 398,  58]
+      ], 1550, 1020, 1.06, 503),
+
+      /* 8 (Nib B, 1.85s, parallel!): Soaring Swallow — far lifted wing -> morphs into 'y' cup */
+      sampleStroke([
+        [332,  58, 348,  36, 364,  22, 380,  20],
+        [380,  20, 376,  38, 366,  50, 354,  58]
+      ], 1850, 760, 0.88, 593),
+
+      /* 9 (Nib C, 1.95s, parallel!): Soaring Swallow — chest & forked tail -> morphs into 'y' descender */
+      sampleStroke([
+        [396,  58, 378,  66, 360,  76, 338,  84],
+        [338,  84, 310,  94, 282,  98, 258, 104],
+        [258, 104, 286,  92, 304,  86, 318,  84]
+      ], 1950, 880, 0.96, 683)
+    ];
+
+    /* 10 paired target strokes forming italic "GPAway" + signature sweeping crescent arc */
+    const logoStrokes = [
+      /* 0 <- Branch: Signature GPAway upward-sweeping crescent underline */
+      sampleStroke([
+        [ 86, 158, 162, 143, 258, 141, 354, 152],
+        [354, 152, 372, 154, 388, 157, 402, 161]
+      ], 0, 1, 1.18, 11),
+
+      /* 1 <- Flower main petals: 'G' */
+      sampleStroke([
+        [133,  74, 126,  60, 106,  58,  92,  70],
+        [ 92,  70,  76,  84,  72, 114,  84, 129],
+        [ 84, 129,  96, 141, 118, 138, 127, 124],
+        [127, 124, 130, 114, 131, 105, 132,  99],
+        [132,  99, 123,  99, 115,  99, 107,  99]
+      ], 0, 1, 1.32, 73),
+
+      /* 2 <- Flower side petal: 'P' stem */
+      sampleStroke([
+        [144, 136, 149, 112, 155,  86, 161,  62]
+      ], 0, 1, 1.34, 141),
+
+      /* 3 <- Flower right petal: 'P' bowl */
+      sampleStroke([
+        [161,  62, 184,  60, 196,  70, 192,  84],
+        [192,  84, 188,  98, 171, 102, 152, 102]
+      ], 0, 1, 1.24, 209),
+
+      /* 4 <- Leaf 1: 'A' legs */
+      sampleStroke([
+        [191, 136, 203, 108, 215,  82, 227,  62],
+        [227,  62, 232,  86, 237, 112, 242, 136]
+      ], 0, 1, 1.30, 277),
+
+      /* 5 <- Leaf 2: 'A' crossbar */
+      sampleStroke([
+        [203, 112, 215, 111, 227, 111, 237, 111]
+      ], 0, 1, 1.12, 349),
+
+      /* 6 <- Wind ribbon: 'w' */
+      sampleStroke([
+        [255,  88, 258, 106, 261, 124, 265, 135],
+        [265, 135, 272, 118, 279, 101, 286,  90],
+        [286,  90, 289, 108, 292, 124, 296, 135],
+        [296, 135, 304, 118, 312, 101, 320,  88]
+      ], 0, 1, 1.22, 419),
+
+      /* 7 <- Swallow wing: 'a' */
+      sampleStroke([
+        [356,  96, 349,  85, 332,  86, 324,  98],
+        [324,  98, 316, 112, 319, 131, 332, 136],
+        [332, 136, 344, 139, 353, 126, 356, 112],
+        [356, 112, 358, 100, 359,  92, 360,  88],
+        [360,  88, 356, 106, 353, 124, 354, 136]
+      ], 0, 1, 1.20, 503),
+
+      /* 8 <- Swallow back wing: 'y' upper cup */
+      sampleStroke([
+        [371,  88, 374, 105, 377, 121, 381, 132],
+        [381, 132, 389, 118, 397, 102, 405,  88]
+      ], 0, 1, 1.18, 593),
+
+      /* 9 <- Swallow tail: 'y' sweeping descender */
+      sampleStroke([
+        [405,  88, 394, 114, 382, 140, 370, 155],
+        [370, 155, 363, 163, 356, 165, 350, 162]
+      ], 0, 1, 1.18, 683)
+    ];
+
+    const MORPH_START_MS = 4350;
+    const MORPH_DUR_MS   = 1850;
+
+    function drawHandSketchedSun(ctx, cx, cy, r, alpha, boilFrame, elapsedMs) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(elapsedMs * 0.00024);
+      ctx.globalAlpha = alpha;
+      const rays = 9;
+      for (let i = 0; i < rays; i++) {
+        const baseAngle = (i / rays) * Math.PI * 2;
+        const jA = (prng(i * 13 + boilFrame * 7) - 0.5) * 0.07;
+        const jL = 0.88 + prng(i * 17 + boilFrame * 5) * 0.24;
+        const len = (i % 2 === 0 ? r : r * 0.65) * jL;
+        const baseW = (i % 2 === 0 ? 2.15 : 1.35) * (0.9 + 0.20 * Math.sin(elapsedMs * 0.0032 + i));
+        ctx.save();
+        ctx.rotate(baseAngle + jA);
+        ctx.beginPath();
+        ctx.moveTo(2.8, -baseW * 0.55);
+        ctx.quadraticCurveTo(len * 0.48, -baseW * 0.36, len, (prng(i + boilFrame) - 0.5) * 0.75);
+        ctx.quadraticCurveTo(len * 0.52,  baseW * 0.36, 2.8,  baseW * 0.55);
+        ctx.closePath();
+        ctx.fillStyle = '#D97757';
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawFourPointSpark(ctx, x, y, r, alpha) {
+      if (alpha <= 0.02 || r <= 0.4) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#E68A62';
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.quadraticCurveTo(r * 0.22, -r * 0.22, r, 0);
+      ctx.quadraticCurveTo(r * 0.22,  r * 0.22, 0, r);
+      ctx.quadraticCurveTo(-r * 0.22, r * 0.22, -r, 0);
+      ctx.quadraticCurveTo(-r * 0.22,-r * 0.22, 0, -r);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function easeInOutQuart(t) {
+      return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+    }
+
+    function renderCalligraphicFrame(elapsedMs) {
+      if (!sketchCanvas) return;
+      const ctx = sketchCanvas.getContext('2d');
+      if (!ctx) return;
+      const W = 468, H = 210;
+      const isNarrow = window.innerWidth <= 760;
+      const dpr = Math.min(isNarrow ? 1.75 : 2.5, window.devicePixelRatio || 2);
+      if (sketchCanvas.width !== Math.round(W * dpr) || sketchCanvas.height !== Math.round(H * dpr)) {
+        sketchCanvas.width = Math.round(W * dpr);
+        sketchCanvas.height = Math.round(H * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      /* Graceful fade-out over the final 850ms before looping back to the flower */
+      const loopFadeOut = reduceMotion.matches ? 0 : Math.max(0, Math.min(1, (elapsedMs - 8900) / 850));
+      const loopAlpha = 1 - (loopFadeOut < 0.5 ? 2 * loopFadeOut * loopFadeOut : 1 - Math.pow(-2 * loopFadeOut + 2, 2) / 2);
+      if (loopAlpha <= 0.005) return;
+      ctx.save();
+      ctx.globalAlpha = loopAlpha;
+
+      const boilFrame = reduceMotion.matches ? 0 : Math.floor(elapsedMs / 150);
+      const tSec = reduceMotion.matches ? 0 : elapsedMs * 0.001;
+      const wavePhase = tSec * 3.1;
+
+      /* Global morph progress: 0 = Flower+Swallow, 0..1 = Curved Vortex Morph, 1 = GPAway Logo */
+      const morphGlobal = reduceMotion.matches
+        ? 1
+        : Math.max(0, Math.min(1, (elapsedMs - MORPH_START_MS) / MORPH_DUR_MS));
+
+      /* Subtle warm light-sweep shimmer across GPAway right as morph finishes */
+      const glintT = Math.max(0, Math.min(1, (elapsedMs - (MORPH_START_MS + MORPH_DUR_MS - 180)) / 920));
+      const glintX = 50 + glintT * 380;
+
+      const grad = ctx.createLinearGradient(20, 172, 445, 18);
+      grad.addColorStop(0,    '#C25A38');
+      grad.addColorStop(0.45, '#D97757');
+      grad.addColorStop(0.78, '#E48964');
+      grad.addColorStop(1,    '#CB623F');
+
+      const activeTips = [];
+
+      function liveBotanicalOffset(sIdx, p, life) {
+        if (reduceMotion.matches || life <= 0) return { dx: 0, dy: 0 };
+        if (sIdx >= 7) {
+          const glideX = Math.sin(tSec * 1.45) * 5.8;
+          const glideY = Math.sin(tSec * 2.25) * 6.8;
+          const wingArea = Math.max(0, (78 - p.y) / 60);
+          const wingFlap = -Math.sin(tSec * 3.8) * 6.4 * wingArea * wingArea;
+          return {
+            dx: (glideX + Math.cos(tSec * 2.1 + p.u * 3) * 1.6) * life,
+            dy: (glideY + wingFlap) * life
+          };
+        }
+        if (sIdx === 6) {
+          return {
+            dx: Math.sin(tSec * 1.9 + p.u * 2.5) * 4.0 * life,
+            dy: Math.sin(p.u * 6.2 - tSec * 3.4) * 5.2 * life
+          };
+        }
+        if (sIdx >= 1 && sIdx <= 3) {
+          /* Flower petals bloom gently outward and breathe */
+          const bloom = Math.sin(tSec * 2.1 + sIdx * 0.9) * 3.4;
+          const ang = Math.atan2(p.y - 84, p.x - 138);
+          return {
+            dx: Math.cos(ang) * bloom * life,
+            dy: (Math.sin(ang) * bloom + Math.cos(tSec * 1.7 + p.u * 2) * 2.0) * life
+          };
+        }
+        if (sIdx === 4 || sIdx === 5) {
+          const ph = sIdx * 1.3;
+          return {
+            dx: Math.sin(tSec * 1.8 + ph) * 3.4 * life,
+            dy: Math.cos(tSec * 2.2 + ph + p.u * 2.2) * 4.2 * life
+          };
+        }
+        const reach = 0.22 + 0.78 * p.u;
+        return {
+          dx: Math.sin(tSec * 1.35 + p.u * 2.4) * 2.6 * reach * life,
+          dy: Math.cos(tSec * 1.65 + p.u * 3.0) * 3.6 * reach * life
+        };
+      }
+
+      function liveLogoOffset(sIdx, p, life) {
+        if (reduceMotion.matches || life <= 0) return { dx: 0, dy: 0 };
+        if (sIdx === 0) {
+          return {
+            dx: Math.sin(tSec * 1.85 + p.u * 2.4) * 3.0 * life,
+            dy: Math.sin(p.u * 5.6 - tSec * 3.1) * 4.2 * life
+          };
+        }
+        const ph = sIdx * 0.68;
+        return {
+          dx: Math.sin(tSec * 1.55 + ph + p.u * 1.8) * 2.2 * life,
+          dy: Math.cos(tSec * 2.15 + ph + p.u * 2.4) * 3.6 * life
+        };
+      }
+
+      for (let sIdx = 0; sIdx < sketchStrokes.length; sIdx++) {
+        const stA = sketchStrokes[sIdx];
+        const stB = logoStrokes[sIdx];
+        if (!reduceMotion.matches && elapsedMs < stA.startMs) continue;
+
+        const rawT = reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - stA.startMs) / stA.durMs);
+        const prog = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+        const settleMs = Math.max(0, elapsedMs - (stA.startMs + stA.durMs * 0.68));
+        const life = reduceMotion.matches ? 0 : Math.min(1, settleMs / 620);
+
+        const ptsA = stA.pts;
+        const ptsB = stB.pts;
+        const endIdx = Math.max(2, Math.min(ptsA.length - 1, Math.floor(prog * (ptsA.length - 1))));
+
+        /* Build morphed centerline points for this frame */
+        const morphed = new Array(endIdx + 1);
+        const swirlDir = (sIdx % 2 === 0 ? 1 : -1);
+        for (let i = 0; i <= endIdx; i++) {
+          const pA = ptsA[i];
+          const pB = ptsB[i];
+
+          /* Staggered wave morph per stroke & point */
+          const stagger = sIdx * 0.036 + pA.u * 0.14;
+          const localRaw = Math.max(0, Math.min(1, (morphGlobal - stagger) / Math.max(0.25, 1 - 0.46)));
+          const m = easeInOutQuart(localRaw);
+
+          const oA = liveBotanicalOffset(sIdx, pA, life);
+          const oB = liveLogoOffset(sIdx, pB, life);
+          const ax = pA.x + oA.dx, ay = pA.y + oA.dy;
+          const bx = pB.x + oB.dx, by = pB.y + oB.dy;
+
+          /* Curved swirling ribbon lift during mid-morph */
+          const ddx = bx - ax, ddy = by - ay;
+          const dist = Math.hypot(ddx, ddy) || 1;
+          const perpX = -ddy / dist, perpY = ddx / dist;
+          const arcEnv = Math.sin(Math.PI * m);
+          const swirlAmp = Math.min(54, dist * 0.34 + 14) * swirlDir * Math.sin(pA.u * Math.PI * 0.85 + 0.15);
+
+          const x = ax + ddx * m + perpX * arcEnv * swirlAmp;
+          const y = ay + ddy * m + perpY * arcEnv * swirlAmp;
+          const baseW = pA.w * (1 - m) + pB.w * m;
+          const morphRibbonBoost = 1 + arcEnv * 0.24;
+
+          morphed[i] = {
+            x, y,
+            w: baseW * morphRibbonBoost,
+            u: pA.u,
+            r1: pA.r1,
+            r2: pA.r2,
+            grain: pA.grain,
+            m,
+            arcEnv
+          };
+        }
+
+        /* Recompute smooth normals along the morphed centerline */
+        for (let i = 0; i <= endIdx; i++) {
+          const prev = morphed[Math.max(0, i - 2)];
+          const next = morphed[Math.min(endIdx, i + 2)];
+          const tx = next.x - prev.x, ty = next.y - prev.y;
+          const len = Math.hypot(tx, ty) || 1;
+          morphed[i].nx = -ty / len;
+          morphed[i].ny = tx / len;
+        }
+
+        /* 1) Primary rough-edged calligraphic stroke with living thick-thin pulsation */
+        ctx.save();
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        for (let i = 0; i <= endIdx; i++) {
+          const p = morphed[i];
+          const dHead = endIdx - i;
+          const headTaper = (prog < 0.992 && dHead < 9) ? (dHead === 0 ? 0.85 : 1 + 0.34 * Math.sin(((9 - dHead) / 9) * Math.PI)) : 1;
+          const wave = 0.5 + 0.5 * Math.sin(p.u * 7.2 + sIdx * 0.95 - wavePhase);
+          const pulse = (1 - life) * 1.0 + life * (0.50 + wave * 1.08);
+          const boilShift = (prng(stA.seedBase + i * 3.1 + boilFrame * 17.3) - 0.5) * (0.72 + life * 0.55);
+          const hw = Math.max(0.24, p.w * 0.5 * pulse * headTaper) + (p.r1 * 0.78 + boilShift * 0.62) * 0.62;
+          const lx = p.x + p.nx * hw, ly = p.y + p.ny * hw;
+          if (i === 0) ctx.moveTo(lx, ly);
+          else ctx.lineTo(lx, ly);
+        }
+        for (let i = endIdx; i >= 0; i--) {
+          const p = morphed[i];
+          const dHead = endIdx - i;
+          const headTaper = (prog < 0.992 && dHead < 9) ? (dHead === 0 ? 0.85 : 1 + 0.34 * Math.sin(((9 - dHead) / 9) * Math.PI)) : 1;
+          const wave = 0.5 + 0.5 * Math.sin(p.u * 7.2 + sIdx * 0.95 - wavePhase);
+          const pulse = (1 - life) * 1.0 + life * (0.50 + wave * 1.08);
+          const boilShift = (prng(stA.seedBase + i * 4.7 + boilFrame * 23.1) - 0.5) * (0.72 + life * 0.55);
+          const hw = Math.max(0.24, p.w * 0.5 * pulse * headTaper) + (p.r2 * 0.78 + boilShift * 0.62) * 0.62;
+          ctx.lineTo(p.x - p.nx * hw, p.y - p.ny * hw);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        /* 2) Dry-brush fibrous secondary scratch & rough paper grain */
+        ctx.strokeStyle = 'rgba(196, 90, 54, 0.36)';
+        ctx.lineWidth = 0.9;
+        ctx.lineCap = 'round';
+        for (let i = 3; i < endIdx - 2; i += 4) {
+          const p = morphed[i];
+          if (p.grain < 0.34) continue;
+          const p2 = morphed[Math.min(endIdx, i + 2)];
+          const wave = 0.5 + 0.5 * Math.sin(p.u * 7.2 + sIdx * 0.95 - wavePhase);
+          const pulse = (1 - life) * 1.0 + life * (0.50 + wave * 1.08);
+          const scratchOff = (p.r2 > 0 ? 1 : -1) * (p.w * 0.46 * pulse + 0.65);
+          ctx.beginPath();
+          ctx.moveTo(p.x + p.nx * scratchOff, p.y + p.ny * scratchOff);
+          ctx.lineTo(p2.x + p2.nx * scratchOff, p2.y + p2.ny * scratchOff);
+          ctx.stroke();
+        }
+
+        /* 3) Paper-tooth flecks + mid-morph stardust particles shedding off flying curves */
+        for (let i = 4; i < endIdx; i += 5) {
+          const p = morphed[i];
+          if (p.arcEnv > 0.18 && p.grain > 0.56) {
+            const drift = (prng(stA.seedBase + i * 11 + boilFrame * 2) - 0.5) * 18 * p.arcEnv;
+            const driftY = -10 * p.arcEnv + (prng(stA.seedBase + i * 13 + boilFrame * 3) - 0.5) * 14 * p.arcEnv;
+            drawFourPointSpark(ctx, p.x + drift, p.y + driftY, (2.2 + p.grain * 2.4) * p.arcEnv, 0.78 * p.arcEnv);
+          } else if (p.w >= 1.65 && p.grain >= 0.44) {
+            ctx.fillStyle = 'rgba(217, 119, 87, 0.32)';
+            const jx = (prng(stA.seedBase + i * 7 + boilFrame * 3) - 0.5) * 4.4;
+            const jy = (prng(stA.seedBase + i * 9 + boilFrame * 5) - 0.5) * 4.4;
+            ctx.fillRect(p.x + jx, p.y + jy, 1.25, 1.25);
+          }
+        }
+
+        /* 4) Subtle warm light-glint ripple across GPAway as it settles */
+        if (glintT > 0.01 && glintT < 0.99 && !reduceMotion.matches) {
+          for (let i = 2; i < endIdx; i += 3) {
+            const p = morphed[i];
+            const gd = Math.abs(p.x - glintX);
+            if (gd < 30) {
+              const ga = (1 - gd / 30) * 0.42 * Math.sin(Math.PI * glintT);
+              ctx.fillStyle = 'rgba(255, 244, 232, ' + ga.toFixed(3) + ')';
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.w * 0.55 + 1.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+
+        /* Collect ALL active simultaneous nib tips (multi-nib orchestra!) */
+        if (prog > 0.02 && prog < 0.985) {
+          activeTips.push({ x: morphed[endIdx].x, y: morphed[endIdx].y, sIdx });
+        }
+      }
+
+      /* Flower stamen golden-terracotta dots (fade out gracefully as morph begins) */
+      const botAlpha = Math.max(0, 1 - morphGlobal * 2.4);
+      if (botAlpha > 0.01 && (elapsedMs > 900 || reduceMotion.matches)) {
+        const sa = (reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 900) / 360)) * botAlpha;
+        const stamens = [[133, 84], [140, 80], [146, 85], [139, 90]];
+        ctx.save();
+        ctx.fillStyle = 'rgba(194, 88, 52, ' + (sa * 0.85).toFixed(3) + ')';
+        for (let k = 0; k < stamens.length; k++) {
+          const sx = stamens[k][0] + Math.sin(tSec * 2.2 + k) * 1.4;
+          const sy = stamens[k][1] + Math.cos(tSec * 2.5 + k) * 1.4;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      /* Expressive bird eye dot (fades cleanly as swallow morphs into 'a' & 'y') */
+      if (botAlpha > 0.01 && (elapsedMs > 2350 || reduceMotion.matches)) {
+        const ea = (reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 2350) / 260)) * botAlpha;
+        const bLife = reduceMotion.matches ? 0 : Math.min(1, Math.max(0, elapsedMs - 2400) / 620);
+        const eyeOff = liveBotanicalOffset(7, { x: 374, y: 58, u: 0.85 }, bLife);
+        ctx.save();
+        ctx.fillStyle = 'rgba(194, 88, 52, ' + ea.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(374 + eyeOff.dx, 58 + eyeOff.dy, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /* No artificial halo dots — active ink head naturally swells slightly bolder along the stroke */
+
+      /* Living Claude sun-starbursts orbiting softly through both acts (fade cleanly with loopAlpha!) */
+      if (elapsedMs > 2100 || reduceMotion.matches) {
+        const p1 = reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 2100) / 620);
+        const breathe = 0.82 + 0.28 * Math.sin(tSec * 2.8);
+        const sx1 = 424 * (1 - morphGlobal) + 418 * morphGlobal + Math.cos(tSec * 1.2) * 2.4;
+        const sy1 =  38 * (1 - morphGlobal) +  54 * morphGlobal + Math.sin(tSec * 1.7) * 3.5;
+        drawHandSketchedSun(ctx, sx1, sy1, (15.5 - morphGlobal * 2.0) * p1 * breathe, 0.92 * p1 * loopAlpha, boilFrame, elapsedMs);
+      }
+      if (elapsedMs > 1250 || reduceMotion.matches) {
+        const p2 = reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 1250) / 580);
+        const breathe2 = 0.78 + 0.30 * Math.sin(tSec * 3.1 + 1.5);
+        const sx2 = 248 * (1 - morphGlobal) +  64 * morphGlobal + Math.sin(tSec * 1.4) * 2.8;
+        const sy2 =  44 * (1 - morphGlobal) +  52 * morphGlobal + Math.cos(tSec * 2.0) * 3.8;
+        drawHandSketchedSun(ctx, sx2, sy2, 8.2 * p2 * breathe2, 0.68 * p2 * loopAlpha, boilFrame + 3, -elapsedMs * 0.7);
+      }
+      ctx.restore();
+    }
+    function startCalligraphicDraw() {
+      cancelAnimationFrame(sketchRaf);
+      if (reduceMotion.matches) {
+        renderCalligraphicFrame(5000);
+        return;
+      }
+      const start = performance.now();
+      function tick(now) {
+        if (authPage.hidden || !sceneSketch.classList.contains('is-active')) return;
+        const mobileAuthCard = document.getElementById('auth-form');
+        if (!document.hidden && !(mobileAuthCard && mobileAuthCard.classList.contains('is-mobile-open'))) {
+          renderCalligraphicFrame(now - start);
+        }
+        sketchRaf = requestAnimationFrame(tick);
+      }
+      sketchRaf = requestAnimationFrame(tick);
+    }
+
+    function playAuthScene(name) {
+      if (!sceneSketch || !scenePreview) return;
+      clearTimeout(sceneTimer);
+      cancelAnimationFrame(sketchRaf);
+      const isMobileLanding = window.matchMedia('(max-width: 760px)').matches;
+      const showSketch = isMobileLanding ? true : (name === 'sketch');
+      const editorialEl = document.querySelector('.auth-editorial');
+      if (editorialEl) editorialEl.classList.toggle('is-preview-mode', !showSketch);
+      sceneSketch.classList.remove('is-active');
+      scenePreview.classList.remove('is-active');
+      if (authPage.hidden) return;
+      const target = showSketch ? sceneSketch : scenePreview;
+      void target.offsetWidth;
+      target.classList.add('is-active');
+      if (showSketch) startCalligraphicDraw();
+      if (reduceMotion.matches) return;
+      const holdMs = showSketch ? 9800 : 4400;
+      sceneTimer = setTimeout(() => {
+        if (!authPage.hidden) {
+          playAuthScene(isMobileLanding ? 'sketch' : (showSketch ? 'preview' : 'sketch'));
+        }
+      }, holdMs);
+    }
+
+    const authObserver = new MutationObserver(() => {
+      if (authPage.hidden) {
+        clearTimeout(sceneTimer);
+        cancelAnimationFrame(sketchRaf);
+      } else {
+        playAuthScene('sketch');
+      }
+    });
+    authObserver.observe(authPage, { attributes: true, attributeFilter: ['hidden'] });
+    if (!authPage.hidden) playAuthScene('sketch');
 
     /* ========================================================================
        Course Sync Receiver (Shared Plugin: US KeanWISE & China WKU Campus)
@@ -1706,7 +2671,7 @@
         } else if (tab === 'courses') {
           clickDesktopCourseTarget(lastMobileCourseSys, lastMobileUsView);
         }
-        window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'instant' : 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         setTimeout(syncMobileNavState, 20);
       });
     });
@@ -1739,7 +2704,7 @@
     syncMobileNavState();
 
     /* Centered Liquid Glass Modal: tap backdrop outside modal to dismiss cleanly on mobile */
-    const mobileMQ = window.matchMedia('(max-width: 760px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse)');
+    const mobileMQ = window.matchMedia('(max-width: 760px)');
     document.querySelectorAll('dialog').forEach(dlg => {
       if (dlg.id === 'onboarding-dialog') return;
       dlg.addEventListener('click', (e) => {
@@ -1751,6 +2716,322 @@
         }
       });
     });
+
+    /* Liquid-glass-react style subtle elastic press feedback on 3-tab mobile Dock */
+    if (mobileDock) {
+      mobileDock.addEventListener('pointerdown', () => {
+        if (!reduceMotion.matches) mobileDock.classList.add('is-pressed');
+      });
+      const clearDockPress = () => mobileDock.classList.remove('is-pressed');
+      mobileDock.addEventListener('pointerup', clearDockPress);
+      mobileDock.addEventListener('pointercancel', clearDockPress);
+      mobileDock.addEventListener('pointerleave', clearDockPress);
+    }
+
+    /* Mobile Content Protection: Lock text selection, copy/paste, and long-press callout outside inputs */
+    const isEditableTarget = (el) => {
+      if (!el || el.nodeType !== 1) return false;
+      return Boolean(el.closest('input, textarea, select, [contenteditable="true"]'));
+    };
+    ['copy', 'cut', 'selectstart', 'contextmenu'].forEach((evtName) => {
+      document.addEventListener(evtName, (e) => {
+        if (!mobileMQ.matches) return;
+        if (isEditableTarget(e.target)) return;
+        e.preventDefault();
+      }, { passive: false });
+    });
+
+    /* ========================================================================
+       Single-Element Morphing Mobile Search Bar (40x40 pill <-> Full-width)
+       - Expanding focuses input (brings up keyboard) & hides list below
+       - Shows ONLY search results while active; collapsing restores courses
+       ======================================================================== */
+    const coursesHeadRow = document.querySelector('.courses-head-row');
+    const coursesPageNode = document.getElementById('courses-page');
+    document.querySelectorAll('.courses-head-row .course-search').forEach((wrap) => {
+      const inp = wrap.querySelector('input[type="search"]');
+      const closeBtn = wrap.querySelector('.m-search-close');
+      const expand = () => {
+        if (!mobileMQ.matches) return;
+        wrap.classList.add('is-expanded');
+        coursesHeadRow?.classList.add('is-search-open');
+        coursesPageNode?.classList.add('is-mobile-searching');
+        if (inp) {
+          try { inp.focus(); } catch {}
+        }
+      };
+      const collapse = () => {
+        wrap.classList.remove('is-expanded');
+        coursesHeadRow?.classList.remove('is-search-open');
+        coursesPageNode?.classList.remove('is-mobile-searching');
+        if (inp) {
+          if (inp.value) {
+            inp.value = '';
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+          try { inp.blur(); } catch {}
+        }
+      };
+      wrap.addEventListener('click', (e) => {
+        if (!mobileMQ.matches) return;
+        if (e.target === closeBtn || closeBtn?.contains(e.target)) {
+          e.preventDefault();
+          e.stopPropagation();
+          collapse();
+          return;
+        }
+        if (!wrap.classList.contains('is-expanded')) {
+          e.preventDefault();
+          expand();
+        }
+      });
+      closeBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        collapse();
+      });
+    });
+
+    /* ========================================================================
+       WebGL Real-Time Liquid Glass Refraction + Draggable Finger-Glow Dock
+       Paired with rdev/liquid-glass-react dual specular rims + frosted fallback
+       ======================================================================== */
+    (function initWebGLMobileDock() {
+      const dock = document.getElementById('mobile-dock');
+      const canvas = document.getElementById('mobile-dock-gl');
+      const indicator = dock?.querySelector('.mobile-dock-indicator');
+      if (!dock || !canvas) return;
+
+      const tabOrder = ['home', 'courses', 'settings'];
+      let targetLens = 0, currentLens = 0;
+      let pressTarget = 0, pressCurrent = 0;
+      let touchNormX = 0.167, touchNormY = 0.5;
+      let dragging = false, dragMoved = false, startX = 0;
+
+      function syncLensFromAttr() {
+        const idx = parseInt(dock.dataset.activeIdx || '0', 10) || 0;
+        targetLens = (idx + 0.5) / 3;
+      }
+      syncLensFromAttr();
+      new MutationObserver(() => { if (!dragging) syncLensFromAttr(); })
+        .observe(dock, { attributes: true, attributeFilter: ['data-active-idx'] });
+
+      /* Drag OR Click to switch tabs + finger-hold luminous glow + LGR specular rim shift */
+      dock.addEventListener('contextmenu', (e) => e.preventDefault());
+      dock.addEventListener('pointerdown', (e) => {
+        if (!mobileMQ.matches) return;
+        const r = dock.getBoundingClientRect();
+        dragging = true;
+        dragMoved = false;
+        startX = e.clientX;
+        touchNormX = Math.max(0.06, Math.min(0.94, (e.clientX - r.left) / r.width));
+        touchNormY = Math.max(0.1, Math.min(0.9, (e.clientY - r.top) / r.height));
+        pressTarget = 1;
+        dock.classList.add('is-pressed');
+        LGR.applySpecularOffset(dock, (touchNormX - 0.5) * 75, (touchNormY - 0.5) * 50, null, null, null);
+      });
+      dock.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const r = dock.getBoundingClientRect();
+        const nx = Math.max(0.08, Math.min(0.92, (e.clientX - r.left) / r.width));
+        touchNormX = nx;
+        touchNormY = Math.max(0.1, Math.min(0.9, (e.clientY - r.top) / r.height));
+        LGR.applySpecularOffset(dock, (nx - 0.5) * 75, (touchNormY - 0.5) * 50, null, null, null);
+        if (Math.abs(e.clientX - startX) > 6) {
+          if (!dragMoved) {
+            try { dock.setPointerCapture(e.pointerId); } catch {}
+          }
+          dragMoved = true;
+          targetLens = nx;
+          if (indicator) {
+            const pct = Math.max(0, Math.min(200, (nx * 3 - 0.5) * 100));
+            indicator.style.transition = 'none';
+            indicator.style.transform = `translateX(${pct.toFixed(1)}%) scaleX(1.10) scaleY(0.92)`;
+          }
+        }
+      });
+      const finishDockGesture = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        pressTarget = 0;
+        dock.classList.remove('is-pressed');
+        if (indicator) {
+          indicator.style.transition = '';
+          indicator.style.transform = '';
+        }
+        if (dragMoved && e) {
+          const idx = Math.max(0, Math.min(2, Math.floor(touchNormX * 3)));
+          const tab = tabOrder[idx];
+          if (tab === 'home') window.__gpawayNavigatePage?.('home');
+          else if (tab === 'settings') window.__gpawayNavigatePage?.('settings');
+          else clickDesktopCourseTarget(lastMobileCourseSys, lastMobileUsView);
+          dock.dataset.activeIdx = String(idx);
+          targetLens = (idx + 0.5) / 3;
+          setTimeout(syncMobileNavState, 20);
+        } else {
+          syncLensFromAttr();
+        }
+      };
+      dock.addEventListener('pointerup', finishDockGesture);
+      dock.addEventListener('pointercancel', finishDockGesture);
+
+      /* Apple Safari 26 Official Guideline: Use native CSS Liquid Glass on iOS/mobile touch (no WebGL compositor collision) */
+      if (window.matchMedia('(max-width: 760px), (pointer: coarse)').matches) {
+        dock.classList.add('no-webgl');
+        return;
+      }
+      /* Real-Time WebGL Shader (Desktop narrow preview fallback) */
+      let gl = null;
+      try {
+        gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+      } catch {}
+      if (!gl) {
+        dock.classList.add('no-webgl');
+        return;
+      }
+
+      const vsSrc = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = aPos * 0.5 + 0.5;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+      const fsSrc = `
+        precision mediump float;
+        varying vec2 vUv;
+        uniform vec2 uRes;
+        uniform float uTime;
+        uniform float uLensX;
+        uniform vec2 uTouch;
+        uniform float uPress;
+
+        float sdRoundedBox(vec2 p, vec2 b, float r) {
+          vec2 q = abs(p) - b + vec2(r);
+          return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+        }
+
+        vec3 sampleAmbient(vec2 uv, float t) {
+          vec3 base = vec3(0.945, 0.960, 0.992);
+          vec2 b1 = vec2(0.18 + 0.10 * sin(t * 0.52), 0.46 + 0.16 * cos(t * 0.38));
+          vec2 b2 = vec2(0.80 + 0.10 * cos(t * 0.44), 0.54 + 0.14 * sin(t * 0.46));
+          vec2 b3 = vec2(0.50 + 0.12 * sin(t * 0.32 + 1.4), 0.40 + 0.16 * cos(t * 0.35));
+          float w1 = exp(-dot(uv - b1, uv - b1) * 7.2);
+          float w2 = exp(-dot(uv - b2, uv - b2) * 6.8);
+          float w3 = exp(-dot(uv - b3, uv - b3) * 8.0);
+          return base + w1 * vec3(-0.16, 0.03, 0.18) + w2 * vec3(0.16, -0.03, -0.10) + w3 * vec3(0.02, -0.02, 0.16);
+        }
+
+        void main() {
+          vec2 aspect = vec2(uRes.x / max(uRes.y, 1.0), 1.0);
+          vec2 p = (vUv - 0.5) * aspect;
+          vec2 halfBox = vec2(0.5 * aspect.x, 0.5);
+          float d = sdRoundedBox(p, halfBox - 0.01, 0.48);
+          if (d > 0.0) discard;
+
+          /* Edge refraction width & Fresnel rim normal */
+          float edgeWidth = 0.20;
+          float edgeFactor = smoothstep(-edgeWidth, 0.0, d);
+          vec2 grad = normalize(p + vec2(1e-4));
+          vec2 refrUv = vUv - grad * (edgeFactor * edgeFactor * 0.068);
+
+          /* Active button lens refraction & FOV */
+          vec2 lensDelta = (vUv - vec2(uLensX, 0.5)) * vec2(aspect.x * 1.12, 1.32);
+          float lensDist = length(lensDelta);
+          float lensFov = exp(-lensDist * lensDist * 4.4);
+          refrUv -= lensDelta * (lensFov * (0.048 + 0.042 * uPress));
+
+          /* 5-tap Gaussian blur with visible RGB chromatic dispersion at glass rim */
+          float disp = edgeFactor * 0.015 + lensFov * 0.007;
+          vec3 col;
+          col.r = (sampleAmbient(refrUv + vec2(disp, 0.0), uTime).r + sampleAmbient(refrUv + vec2(0.016, 0.009), uTime).r) * 0.5;
+          col.g = (sampleAmbient(refrUv, uTime).g + sampleAmbient(refrUv - vec2(0.014, 0.009), uTime).g) * 0.5;
+          col.b = (sampleAmbient(refrUv - vec2(disp, 0.0), uTime).b + sampleAmbient(refrUv + vec2(-0.014, 0.011), uTime).b) * 0.5;
+
+          /* Edge specular intensity & size (top-left bright rim + bottom luminous ambient bounce) */
+          float rimMask = smoothstep(-0.095, -0.006, d);
+          float topLeftSpec = rimMask * smoothstep(-0.25, 0.9, -grad.y * 0.85 - grad.x * 0.45) * 0.85;
+          float bottomBounce = rimMask * smoothstep(0.05, 0.9, grad.y) * 0.36;
+
+          /* Finger-press luminous glow */
+          vec2 td = (vUv - uTouch) * aspect;
+          float fingerGlow = exp(-dot(td, td) * 5.8) * uPress * 0.68;
+
+          float mixAmt = clamp(0.28 + topLeftSpec + lensFov * 0.20 + fingerGlow, 0.0, 1.0);
+          vec3 finalCol = mix(col, vec3(1.0), mixAmt);
+          finalCol = clamp(finalCol + vec3(0.66, 0.82, 1.0) * bottomBounce * 0.48, 0.0, 1.0);
+          float alpha = clamp(0.56 + rimMask * 0.28 + fingerGlow * 0.20, 0.0, 1.0);
+          gl_FragColor = vec4(finalCol * alpha, alpha);
+        }
+      `;
+
+      function compile(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
+        return sh;
+      }
+      const vs = compile(gl.VERTEX_SHADER, vsSrc);
+      const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+      if (!vs || !fs) { dock.classList.add('no-webgl'); return; }
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { dock.classList.add('no-webgl'); return; }
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+      const aPos = gl.getAttribLocation(prog, 'aPos');
+      const uRes = gl.getUniformLocation(prog, 'uRes');
+      const uTime = gl.getUniformLocation(prog, 'uTime');
+      const uLensX = gl.getUniformLocation(prog, 'uLensX');
+      const uTouch = gl.getUniformLocation(prog, 'uTouch');
+      const uPress = gl.getUniformLocation(prog, 'uPress');
+
+      let dockGlRaf = 0;
+      function kickDockGL() {
+        if (dockGlRaf) return;
+        dockGlRaf = requestAnimationFrame(renderDockGL);
+      }
+      function renderDockGL(now) {
+        dockGlRaf = 0;
+        if (mobileMQ.matches && !document.getElementById('app-shell')?.hidden) {
+          const w = Math.max(1, Math.round(dock.clientWidth * Math.min(2, window.devicePixelRatio || 1)));
+          const h = Math.max(1, Math.round(dock.clientHeight * Math.min(2, window.devicePixelRatio || 1)));
+          if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+          currentLens += (targetLens - currentLens) * 0.24;
+          pressCurrent += (pressTarget - pressCurrent) * 0.26;
+          gl.viewport(0, 0, w, h);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.useProgram(prog);
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.enableVertexAttribArray(aPos);
+          gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+          gl.uniform2f(uRes, w, h);
+          gl.uniform1f(uTime, now * 0.001);
+          gl.uniform1f(uLensX, currentLens);
+          gl.uniform2f(uTouch, touchNormX, 1.0 - touchNormY);
+          gl.uniform1f(uPress, pressCurrent);
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+        }
+        const settled = !dragging && Math.abs(targetLens - currentLens) < 0.0015 && Math.abs(pressTarget - pressCurrent) < 0.002;
+        if (!settled) dockGlRaf = requestAnimationFrame(renderDockGL);
+      }
+      dock.addEventListener('pointerdown', kickDockGL, { passive: true });
+      dock.addEventListener('pointermove', () => { if (dragging) kickDockGL(); }, { passive: true });
+      dock.addEventListener('pointerup', kickDockGL, { passive: true });
+      dock.addEventListener('pointercancel', kickDockGL, { passive: true });
+      new MutationObserver(kickDockGL).observe(dock, { attributes: true, attributeFilter: ['data-active-idx'] });
+      const shellEl = document.getElementById('app-shell');
+      if (shellEl) new MutationObserver(() => setTimeout(kickDockGL, 40)).observe(shellEl, { attributes: true, attributeFilter: ['hidden'] });
+      window.addEventListener('resize', kickDockGL, { passive: true });
+      setTimeout(kickDockGL, 80);
+    })();
 
     LGR.init();
   })();

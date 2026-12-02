@@ -1,11 +1,45 @@
+/* ============================================================================
+   GPAway — Crystal-Clear Apple Liquid Glass & Classical Typography
+   - Pure bright porcelain-silver studio backdrop (zero muddy/dirty grey smears)
+   - True transparent Liquid Glass: high-clarity Gaussian blur + saturation +
+     crisp pure-white specular rims + SDF optical edge refraction
+   - Balanced soft charcoal/slate contrast (no harsh jet-black shock)
+   - Strict font rule: English & numerals = Times New Roman; Chinese = 宋体
+   ============================================================================ */
+
+@font-face {
+  font-family: "GPAway Times New Roman";
+  src: local("Times New Roman"), local("TimesNewRomanPSMT");
+  font-style: normal;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "GPAway Times New Roman";
+  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT");
+  font-style: normal;
+  font-weight: 700;
+}
+@font-face {
+  font-family: "GPAway Times New Roman";
+  src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT");
+  font-style: italic;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "GPAway Times New Roman";
+  src: local("Times New Roman Bold Italic"), local("TimesNewRomanPS-BoldItalicMT");
+  font-style: italic;
+  font-weight: 700;
+}
+
 :root {
-  --font-editorial: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-editorial: "GPAway Times New Roman", Tinos, SimSun, "宋体", "Songti SC", STSong, "Noto Serif SC", serif;
 
   /* ---- Balanced Soft Charcoal / Slate Ink Tokens ---- */
   --ink:              #2E3036;
   --ink-strong:       #22242A;
   --ink-secondary:    rgba(46, 48, 54, 0.66);
-  --ink-tertiary:     #586575;
+  --ink-tertiary:     #566163;
   --muted:            var(--ink-secondary);
   --navy:             var(--ink);
   --green:            var(--ink);
@@ -13,10 +47,10 @@
   /* ---- Crystal-Clear Translucent Liquid Glass Materials (leonardseo/liquid-glass-react + apple-design) ---- */
   --glass-chrome:     rgba(255, 255, 255, 0.32);
   --glass-card:       rgba(255, 255, 255, 0.38);
-  --glass-sheet:      rgba(255, 255, 255, 0.62);
+  --glass-sheet:      rgb(255 255 255 / 30%);
   --glass-popover:    rgba(255, 255, 255, 0.78);
   --glass-control:    rgba(255, 255, 255, 0.48);
-  --glass-pill:       rgba(255, 255, 255, 0.86);
+  --glass-pill:       rgb(255 255 255 / 49%);
   --glass-primary:    linear-gradient(160deg, rgba(72, 78, 90, 0.88) 0%, rgba(48, 53, 64, 0.94) 100%);
   --glass-primary-h:  linear-gradient(160deg, rgba(84, 90, 104, 0.92) 0%, rgba(58, 64, 76, 0.96) 100%);
 
@@ -88,7 +122,7 @@
 
   color: var(--ink);
   color-scheme: light;
-  background: #EDF2F8;
+  background: #E9EEED;
   font-family: var(--font-editorial);
   font-size: 16px;
   line-height: 1.52;
@@ -136,10 +170,10 @@ summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 select { appearance: none; cursor: pointer; }
 
-
+/* Root Canvas (#E9EEED on html ONLY; body MUST stay transparent so .lg-ambient-blobs at z-index:-1 shines directly behind all glass!) */
 html {
   color-scheme: light;
-  background: linear-gradient(135deg, #e4edf7, #eef3f8 55%, #f5f7fa) fixed;
+  background-color: #E9EEED;
 }
 body {
   display: flow-root;
@@ -882,18 +916,19 @@ button:disabled { opacity: 0.50; cursor: not-allowed; }
 /* Clean Frosted Inner Lists (Zero Muddy Grey Fill) */
 .registration-list,
 .group-body {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgb(255 255 255 / 9%);
   padding: clamp(12px, 1.6vw, 18px);
   border-top: 1px solid var(--separator);
 }
 .registration-list { display: grid; gap: 0; }
 .registration-list .course-button {
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.86);
-  border-bottom: 1px solid var(--separator);
+  background: rgb(255 255 255 / 18%);
+  border: 1px solid rgb(255 255 255 / 58%);
+  border-bottom-color: var(--separator);
   padding: 15px 18px;
 }
-.registration-list .course-button:nth-of-type(even) { background: rgba(255, 255, 255, 0.54); }
+.registration-list .course-button + .course-button { border-top-color: transparent; }
+.registration-list .course-button:hover { background: rgb(255 255 255 / 31%); }
 .registration-list .course-button:first-child { border-radius: var(--radius-md) var(--radius-md) 0 0; }
 .registration-list .course-button:last-child {
   border-radius: 0 0 var(--radius-md) var(--radius-md);
@@ -1343,11 +1378,11 @@ button.profile-avatar-circle:active {
 
 /* Native Settings Subpages (iOS Push / Pop Transitions) */
 @keyframes subpage-push-in {
-  from { opacity: 0; transform: translate3d(8px, 0, 0); }
+  from { opacity: 0; transform: translate3d(20px, 0, 0); }
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes subpage-pop-in {
-  from { opacity: 0; transform: translate3d(-8px, 0, 0); }
+  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .settings-subpage {
@@ -1355,10 +1390,10 @@ button.profile-avatar-circle:active {
   max-width: 960px;
 }
 .settings-subpage.is-push-in {
-  animation: subpage-push-in 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: subpage-push-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .settings-sections.is-pop-in {
-  animation: subpage-pop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: subpage-pop-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .settings-sub-bar {
   display: flex;
@@ -2173,7 +2208,9 @@ dialog {
 #logout-dialog { width: min(calc(100% - 32px), 420px); }
 
 dialog::backdrop {
-  background: rgba(20, 24, 32, 0.18);
+  background: rgb(207 219 216 / 17%);
+  -webkit-backdrop-filter: blur(7px);
+          backdrop-filter: blur(7px);
   opacity: 1;
   transition: opacity 180ms var(--ease-out);
 }
@@ -2282,9 +2319,9 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 }
 
 .form-section {
-  background: rgba(255, 255, 255, 0.66);
+  background: rgb(255 255 255 / 22%);
   padding: 16px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.90);
+  border: 1px solid rgb(255 255 255 / 58%);
   border-radius: var(--radius-lg);
 }
 .form-section + .form-section { margin-top: 14px; }
@@ -2341,12 +2378,12 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .error { color: #7C3A3A; margin-top: 10px; font-size: 14px; font-weight: 700; }
 
 @keyframes toast-spring-in {
-  from { opacity: 0; transform: translate3d(-50%, 6px, 0); }
+  from { opacity: 0; transform: translate3d(-50%, 16px, 0) scale(0.92); }
   to   { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
 }
 @keyframes toast-fade-out {
   from { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
-  to   { opacity: 0; transform: translate3d(-50%, 4px, 0); }
+  to   { opacity: 0; transform: translate3d(-50%, 10px, 0) scale(0.95); }
 }
 #toast:not(:empty) {
   position: fixed;
@@ -2371,10 +2408,10 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 14px 36px rgba(15, 23, 42, 0.24);
 }
 #toast.is-entering:not(:empty) {
-  animation: toast-spring-in 160ms var(--ease-out);
+  animation: toast-spring-in 320ms cubic-bezier(0.22, 1.08, 0.36, 1);
 }
 #toast.is-leaving:not(:empty) {
-  animation: toast-fade-out 140ms ease-in forwards;
+  animation: toast-fade-out 220ms ease-in forwards;
 }
 .toast-undo {
   flex-shrink: 0;
@@ -2393,6 +2430,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 }
 .toast-undo:hover { background: rgba(255, 255, 255, 0.26); }
 .toast-undo:active { transform: scale(0.94); }
+.course-confetti { position: fixed; z-index: 50; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 :is(.group, .term, .minor-group, .disclosure) > summary > :first-child,
 .term-picker-trigger > :first-child { min-inline-size: 0; overflow-wrap: anywhere; }
@@ -2454,12 +2492,22 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   }
 }
 
-#app-shell.is-entering :is(.masthead, main.wrap) {
-  animation: route-enter 200ms var(--ease-out) both;
+/* ============================================================================
+   STANDALONE FRONTEND AUTHENTICATION PAGE (#auth-page) & APP ROUTE (#app-shell)
+   - Dedicated full-screen frontend auth view (NOT a modal overlay on top of app)
+   - Zero-overlap route switching between #auth-page and #app-shell
+   - Apple-ID 2-step progressive username -> password reveal
+   ============================================================================ */
+#app-shell.is-entering header.masthead {
+  animation: route-enter 480ms var(--settle-spring) both;
+}
+#app-shell.is-entering main.wrap {
+  animation: route-enter 520ms 55ms var(--settle-spring) both;
 }
 #app-shell.is-exiting {
   opacity: 0;
-  transition: opacity 150ms var(--ease-out);
+  transform: scale(0.988);
+  transition: opacity 210ms var(--ease-out), transform 210ms var(--ease-out);
   pointer-events: none;
 }
 @keyframes route-enter {
@@ -2473,8 +2521,8 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   flex-direction: column;
   justify-content: space-between;
   padding: clamp(20px, 2.8vw, 34px) clamp(24px, 4.5vw, 60px) clamp(18px, 2.2vw, 26px);
-  animation: auth-page-in 200ms var(--ease-out);
-  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+  animation: auth-page-in 420ms var(--settle-spring) both;
+  transition: opacity 230ms var(--ease-out), transform 250ms var(--ease-out);
 }
 .auth-page.is-exiting {
   opacity: 0;
@@ -2504,28 +2552,312 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   object-fit: cover;
 }
 
+/* 2-Column Stage: Left Editorial + Line-Art Sketch Animation | Right Login Card */
 .auth-stage {
-  width: min(100%, 900px);
+  width: min(100%, 1080px);
   margin: auto;
-  padding-block: clamp(24px, 5vh, 56px);
+  padding-block: clamp(18px, 3vh, 40px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  grid-template-columns: minmax(0, 1.15fr) minmax(350px, 424px);
   align-items: center;
-  gap: clamp(28px, 6vw, 72px);
+  gap: clamp(36px, 5.5vw, 80px);
 }
-.auth-intro h1 { font-size: clamp(30px, 4.1vw, 49px); }
-.auth-subheadline { color: var(--ink-secondary); margin-top: 10px; }
-.auth-terms {
+
+.auth-editorial {
+  max-width: 520px;
+}
+
+.auth-intro {
+  text-align: left;
+  margin-bottom: 18px;
+}
+.auth-intro h1 {
+  font-size: clamp(40px, 4.4vw, 52px);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: 0.04em;
+  color: var(--ink-strong);
+}
+.auth-subheadline {
+  margin-top: 10px;
+  font-size: clamp(18px, 1.8vw, 21px);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  color: rgba(46, 48, 54, 0.72);
+}
+
+/* ============================================================================
+   ALTERNATING 2-SCENE SHOWCASE STAGE
+   Scene 1 (Hero, 6.2s): Minimalist Hand-Drawn Line-Art Animation (简笔画动效)
+   Scene 2 (Brisk, 4.6s): Compact Liquid Glass UI Progress Preview
+   ============================================================================ */
+@property --pv-cr {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 77;
+}
+@property --pv-pct {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 64;
+}
+
+.auth-scenes {
+  position: relative;
+  margin-top: 16px;
+  min-height: 298px;
+  width: min(100%, 476px);
+}
+
+.auth-scene {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(10px) scale(0.985);
+  pointer-events: none;
+  transition:
+    opacity 460ms var(--ease-out),
+    transform 520ms var(--settle-spring);
+}
+.auth-scene.is-active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* ---- Scene 1: Claude-Orange Calligraphic One-Line Canvas ---- */
+.sketch-canvas-wrap {
+  width: min(100%, 468px);
+}
+.sketch-canvas {
   display: block;
-  min-height: 44px;
-  margin-inline: auto;
-  padding: 8px;
-  border: 0;
-  background: transparent;
-  color: var(--ink-tertiary);
-  font-size: 13px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 468 / 210;
+}
+
+.sk-mini-strip {
+  margin-top: 12px;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--radius-capsule);
+  background: rgba(255, 255, 255, 0.58);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+          backdrop-filter: blur(18px) saturate(175%);
+  box-shadow: var(--rim-control);
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+.sk-mini-label { color: var(--ink-secondary); }
+.sk-mini-sep { opacity: 0.45; }
+.sk-mini-meta { color: rgba(46, 48, 54, 0.58); }
+
+.sk-mini-cycle {
+  position: relative;
+  display: inline-block;
+  width: 58px;
+  height: 22px;
+}
+.sk-mini-cycle i {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-style: normal;
+  font-size: 11.5px;
+  border-radius: 6px;
+  opacity: 0;
+}
+.sk-mini-cycle i::before { content: ""; width: 4px; height: 4px; border-radius: 50%; }
+.sk-m1 { opacity: 1; background: rgba(182, 134, 60, 0.11); color: #8B652E; }
+.sk-m1::before { background: transparent; border: 1.1px solid #B6863C; }
+.sk-m2 { background: rgba(58, 126, 202, 0.11); color: #36699F; }
+.sk-m2::before { background: #4B89CC; }
+.sk-m3 { background: rgba(54, 146, 98, 0.11); color: #2F7552; }
+.sk-m3::before { background: #429A6D; }
+
+.auth-scene-sketch.is-active .sk-m1 { animation: sk-m-1 5.6s ease-in-out forwards; }
+.auth-scene-sketch.is-active .sk-m2 { animation: sk-m-2 5.6s ease-in-out forwards; }
+.auth-scene-sketch.is-active .sk-m3 { animation: sk-m-3 5.6s ease-in-out forwards; }
+
+@keyframes sk-m-1 { 0%, 28% { opacity: 1; } 36%, 100% { opacity: 0; } }
+@keyframes sk-m-2 { 0%, 30% { opacity: 0; } 38%, 62% { opacity: 1; } 70%, 100% { opacity: 0; } }
+@keyframes sk-m-3 { 0%, 64% { opacity: 0; } 72%, 100% { opacity: 1; } }
+
+/* ---- Scene 2: Brisk Compact Liquid Glass UI Preview (4.6s) ---- */
+.auth-scene-preview {
+  gap: 10px;
+}
+
+.pv-card {
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.66);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+          backdrop-filter: blur(24px) saturate(185%);
+  box-shadow: var(--rim-card);
+}
+
+.pv-main { padding: 14px 18px 13px; }
+.pv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.pv-title { font-size: 15px; font-weight: 700; color: var(--ink-strong); }
+.pv-chip {
+  padding: 2px 10px;
+  border-radius: var(--radius-capsule);
+  background: rgba(255, 255, 255, 0.80);
+  border: 1px solid rgba(46, 48, 54, 0.08);
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.pv-stats {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.pv-stat small { display: block; font-size: 11.5px; color: var(--ink-secondary); margin-bottom: 1px; }
+.pv-stat b { font-size: 22px; font-weight: 700; line-height: 1.1; color: var(--ink-strong); font-variant-numeric: tabular-nums; }
+.pv-credit-val { display: inline-flex; align-items: baseline; gap: 3px; }
+.pv-stat em { font-style: normal; font-size: 12.5px; color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+
+.pv-credits { counter-reset: pvcr var(--pv-cr); }
+.pv-credits::after { content: counter(pvcr); }
+.auth-scene-preview.is-active .pv-credits { animation: pv-cr-go 3.4s 0.35s ease-out forwards; }
+@keyframes pv-cr-go {
+  0%   { --pv-cr: 77; }
+  36%  { --pv-cr: 80; }
+  68%  { --pv-cr: 83; }
+  100% { --pv-cr: 86; }
+}
+
+.pv-ring-wrap { position: relative; width: 48px; height: 48px; display: grid; place-items: center; }
+.pv-ring { width: 48px; height: 48px; transform: rotate(-90deg); }
+.pv-ring-track { fill: none; stroke: rgba(46, 48, 54, 0.08); stroke-width: 4; }
+.pv-ring-fill {
+  fill: none;
+  stroke: #4B89CC;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 138.23;
+  stroke-dashoffset: 49.8;
+}
+.auth-scene-preview.is-active .pv-ring-fill { animation: pv-ring-go 3.4s 0.35s var(--ease-out) forwards; }
+@keyframes pv-ring-go {
+  0%   { stroke-dashoffset: 49.8; stroke: #4B89CC; }
+  60%  { stroke-dashoffset: 42.8; stroke: #4690A2; }
+  100% { stroke-dashoffset: 38.7; stroke: #429A6D; }
+}
+
+.pv-ring-label {
+  position: absolute;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-strong);
+  font-variant-numeric: tabular-nums;
+  counter-reset: pvpct var(--pv-pct);
+}
+.pv-ring-label::after { content: counter(pvpct) "%"; }
+.auth-scene-preview.is-active .pv-ring-label { animation: pv-pct-go 3.4s 0.35s ease-out forwards; }
+@keyframes pv-pct-go {
+  0%   { --pv-pct: 64; }
+  36%  { --pv-pct: 67; }
+  68%  { --pv-pct: 69; }
+  100% { --pv-pct: 72; }
+}
+
+.pv-list { padding: 4px 16px; }
+.pv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 2px;
+}
+.pv-row + .pv-row { border-top: 1px solid var(--separator); }
+.pv-row b { display: block; font-size: 13.5px; font-weight: 700; color: var(--ink-strong); line-height: 1.3; }
+.pv-row small { display: block; font-size: 11.5px; color: var(--ink-secondary); }
+
+.pv-badges { position: relative; width: 64px; height: 24px; flex: none; }
+.pv-badges i {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-style: normal;
+  font-size: 11.5px;
+  border-radius: 6px;
+  opacity: 0;
+  transform: scale(0.92);
+}
+.pv-badges i::before { content: ""; width: 4px; height: 4px; border-radius: 50%; }
+
+.pv-b1 { opacity: 1; transform: scale(1); background: rgba(182, 134, 60, 0.10); border: 1px solid rgba(182, 134, 60, 0.20); color: #8B652E; }
+.pv-b1::before { background: transparent; border: 1.1px solid #B6863C; }
+.pv-b2 { background: rgba(58, 126, 202, 0.10); border: 1px solid rgba(58, 126, 202, 0.20); color: #36699F; }
+.pv-b2::before { background: #4B89CC; }
+.pv-b3 { background: rgba(54, 146, 98, 0.10); border: 1px solid rgba(54, 146, 98, 0.20); color: #2F7552; }
+.pv-b3::before { background: #429A6D; }
+
+.auth-scene-preview.is-active .pv-b1 { animation: pv-st1 2.2s calc(0.25s + var(--r) * 0.45s) ease-out forwards; }
+.auth-scene-preview.is-active .pv-b2 { animation: pv-st2 2.2s calc(0.25s + var(--r) * 0.45s) ease-out forwards; }
+.auth-scene-preview.is-active .pv-b3 { animation: pv-st3 2.2s calc(0.25s + var(--r) * 0.45s) ease-out forwards; }
+
+@keyframes pv-st1 { 0%, 18% { opacity: 1; transform: scale(1); } 30%, 100% { opacity: 0; transform: scale(0.92); } }
+@keyframes pv-st2 { 0%, 20% { opacity: 0; transform: scale(0.92); } 32%, 62% { opacity: 1; transform: scale(1); } 74%, 100% { opacity: 0; transform: scale(0.92); } }
+@keyframes pv-st3 { 0%, 64% { opacity: 0; transform: scale(0.92); } 76%, 100% { opacity: 1; transform: scale(1); } }
+
+.pv-toast {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: var(--radius-capsule);
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: var(--rim-control);
+  font-size: 12px;
+  color: var(--ink-strong);
+  opacity: 0;
+  transform: translateY(6px);
+}
+.auth-scene-preview.is-active .pv-toast { animation: pv-toast-in 0.45s 2.95s var(--settle-spring) forwards; }
+@keyframes pv-toast-in { to { opacity: 1; transform: translateY(0); } }
+
+.pv-check {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: rgba(54, 146, 98, 0.16);
+  border: 1px solid rgba(54, 146, 98, 0.30);
+  position: relative;
+}
+.pv-check::after {
+  content: "";
+  position: absolute;
+  left: 3.8px;
+  top: 2px;
+  width: 3.5px;
+  height: 6px;
+  border: solid #2F7552;
+  border-width: 0 1.4px 1.4px 0;
+  transform: rotate(42deg);
 }
 
 /* Sculpted Transparent Liquid Glass Auth Card */
@@ -2540,6 +2872,18 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   box-shadow: var(--rim-sheet);
   overflow: hidden;
   transition: transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
+}
+
+.auth-card.is-shaking {
+  animation: auth-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+@keyframes auth-shake {
+  0%, 100% { transform: translateX(0); }
+  16%      { transform: translateX(-9px); }
+  34%      { transform: translateX(7px); }
+  52%      { transform: translateX(-4.5px); }
+  70%      { transform: translateX(2.5px); }
+  86%      { transform: translateX(-1px); }
 }
 
 .auth-card-head {
@@ -2592,7 +2936,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   font-weight: 400;
   transition: color var(--duration-fast) var(--ease-out);
 }
-.auth-tab[aria-pressed="true"] { color: var(--ink-strong); font-weight: 700; }
+.auth-tab[aria-selected="true"] { color: var(--ink-strong); font-weight: 700; }
 
 .auth-fields { display: grid; gap: 0; }
 .auth-field { margin-top: 0; }
@@ -2633,6 +2977,31 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Inline Apple-ID Next Arrow inside Username field (Step 1 -> Step 2) */
+.auth-input-wrap { position: relative; }
+.auth-input-wrap input { padding-right: 44px; }
+.auth-step-next {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(46, 48, 54, 0.14);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+  transition: background-color 150ms var(--ease-out), opacity 180ms var(--ease-out), transform 180ms var(--settle-spring);
+}
+.auth-step-next:hover { background: #FFFFFF; }
+.auth-step-next:active { transform: translateY(-50%) scale(0.92); }
+.auth-step-next.is-done { opacity: 0; pointer-events: none; transform: translateY(-50%) scale(0.85); }
+
 /* Fluid Apple-Grade Synchronized Reveal for Auth Steps (Crisp Fade + Smooth Height, Zero Sliced Borders) */
 .auth-reveal {
   display: grid;
@@ -2642,7 +3011,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
     margin-top 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.auth-fields > .auth-reveal:first-child { margin-top: 0; }
 .auth-reveal > .auth-reveal-inner {
   min-height: 0;
   overflow: hidden;
@@ -2732,6 +3100,78 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   font-size: 15.5px;
 }
 
+.auth-footnote {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-tertiary);
+  text-wrap: balance;
+}
+
+.auth-disclaimer {
+  width: min(100%, 960px);
+  margin-inline: auto;
+  padding-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-family: var(--font-editorial);
+  font-size: 13px;
+  line-height: 1.65;
+  color: rgba(46, 48, 54, 0.42);
+}
+.auth-producer {
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-align: center;
+  line-height: 1.65;
+}
+.auth-disclaimer-sep {
+  width: 1px;
+  height: 26px;
+  background: rgba(46, 48, 54, 0.14);
+  flex-shrink: 0;
+}
+.auth-disclaimer-text {
+  display: inline-grid;
+  text-align: left;
+}
+.auth-disclaimer-line {
+  display: block;
+  text-align: justify;
+  text-align-last: justify;
+  white-space: nowrap;
+}
+@media (max-width: 780px) {
+  .auth-disclaimer { flex-direction: column; gap: 6px; }
+  .auth-disclaimer-sep { display: none; }
+  .auth-disclaimer-text { display: block; text-align: center; }
+  .auth-disclaimer-line { text-align: center; text-align-last: center; white-space: normal; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sketch-svg .sk-draw, .sk-book, .sk-curve-live, .sk-node-dot, .sk-node-ring, .sk-cap, .sk-tassel, .sk-spark path, .sk-pen, .sk-mini-cycle i {
+    animation: none !important;
+  }
+  .sketch-svg .sk-draw, .sk-curve-live { stroke-dashoffset: 0; opacity: 1; }
+  .sk-m1 { opacity: 0; }
+  .sk-m3 { opacity: 1; }
+}
+
+@media (max-width: 920px) {
+  .auth-stage {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+    gap: 28px;
+  }
+  .auth-editorial { max-width: none; text-align: center; }
+  .auth-intro { text-align: center; }
+  .sketch-svg { margin-inline: auto; }
+  .sk-mini-strip { justify-content: center; }
+}
+
 /* ============================================================================
    RESPONSIVE BREAKPOINTS
    ============================================================================ */
@@ -2764,6 +3204,41 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   .remove-rule { grid-column: 2; justify-self: end; }
 }
 
+/* ============================================================================
+   TRUE rdev/liquid-glass-react (v1.1.1) ENGINE + 60FPS DUAL DESKTOP & MOBILE
+   - Pre-feathered zero-blur-cost ambient pastel light field (0ms GPU blur cost!)
+   - Chromium desktop: full SVG GlassFilter chromatic edge refraction + dual rims
+   - Safari / Mobile: zero square-box mask bleed, native anti-aliased rounded glass
+   ============================================================================ */
+/* ============================================================================
+   AUTHENTIC LIQUID-GLASS-REACT + APPLE-DESIGN + DESIGN-TASTE SYSTEM
+   - Static %-mapped luminous pastel light field + architectural micro-grid
+     (100% identical color proportions on Desktop, iPad & Mobile; 0ms idle GPU!)
+   - Snell's-law squircle bezel refraction (Blink) + -135deg DPR specular rim +
+     clear-rim interior mask across ALL devices (Desktop, iPadOS & iOS Safari)
+   - Strictly ONE layer of backdrop-filter per stack (inner controls stay crisp)
+   ============================================================================ */
+.lg-ambient-blobs {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  background-color: #E9EEED;
+  background-image: linear-gradient(108deg, #e4eae9, #f3f0eb 52%, #dce7e5);
+}
+.lg-blob {
+  display: none !important;
+}
+
+/* Seamless dark-ink logo Knock-Out over translucent glass & pastel light field */
+.auth-topbar-logo,
+.mobile-auth-logo,
+.wordmark img {
+  mix-blend-mode: multiply;
+}
+
 .lg__defs {
   position: fixed;
   width: 0;
@@ -2772,31 +3247,103 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   pointer-events: none;
 }
 
+/* Base glass surfaces before & after LGR mounts */
+.card,
+.overview-card,
+.start-card,
+.auth-card {
+  position: relative;
+}
+.card,
+.overview-card,
+.start-card,
+.auth-card,
+.masthead {
+  background: rgba(255, 255, 255, 0.36);
+  -webkit-backdrop-filter: blur(18px) saturate(1.9) brightness(1.04);
+          backdrop-filter: blur(18px) saturate(1.9) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 2px rgba(108, 148, 220, 0.14),
+    0 0 0 0.5px rgba(15, 23, 42, 0.055),
+    0 16px 42px -12px rgba(15, 23, 42, 0.10),
+    0 2px 8px rgba(15, 23, 42, 0.035);
+}
+
+/* Mounted leonardseo/liquid-glass-react surface (preserve position:fixed on .masthead, dialog, #mobile-dock!) */
+:where(.lg-surface) {
+  position: relative;
+}
 .lg-surface {
   --lg-preset-blur: 16px;
-  --lg-preset-saturation: 1.22;
-  --lg-preset-brightness: 1.02;
+  --lg-preset-saturation: 1.16;
+  --lg-preset-brightness: 1.04;
+  --lg-tint: rgb(255 255 255 / 14%);
+  --lg-px: 50%;
+  --lg-py: 24%;
+
   isolation: isolate;
-  background: rgb(255 255 255 / 52%);
-  border: 1px solid rgb(255 255 255 / 88%);
-  box-shadow: 0 0 0 1px rgb(35 55 80 / 8%), 0 10px 30px rgb(35 55 80 / 9%);
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.58) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.90),
+    inset 0 -1.5px 3px rgb(70 105 99 / 9%),
+    0 0 0 0.5px rgba(15, 23, 42, 0.055),
+    0 12px 36px -14px rgb(35 51 48 / 10%),
+    0 2px 8px rgba(15, 23, 42, 0.035);
 }
+.lg-surface.lg--clear {
+  --lg-preset-blur: 18px;
+  --lg-preset-saturation: 1.18;
+  --lg-tint: rgb(255 255 255 / 12%);
+}
+.lg-surface.lg--fallback {
+  --lg-tint: rgb(255 255 255 / 17%);
+}
+.lg-surface.lg--clear.lg--fallback {
+  --lg-tint: rgb(255 255 255 / 15%);
+}
+/* HTML5 <details class="card"> keeps specular rim & clear-rim tint right on root whether open or closed */
+.lg-surface.lg--details {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  background-image:
+    var(--lg-spec-url, none),
+    radial-gradient(115% 115% at 50% 50%, rgba(255, 255, 255, 0.34) 52%, rgba(255, 255, 255, 0.08) 100%) !important;
+  background-size: 100% 100%, 100% 100% !important;
+  background-repeat: no-repeat !important;
+}
+
 .lg__tint,
-.lg__specular {
+.lg__specular,
+.lg__glow {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
 }
 .lg__tint {
-  z-index: -2;
-  background: rgb(255 255 255 / 24%);
-  mask-size: 100% 100%;
+  z-index: -3;
+  background: var(--lg-tint);
+  -webkit-mask-size: 100% 100%;
+          mask-size: 100% 100%;
 }
 .lg__specular {
-  z-index: -1;
+  z-index: -2;
   background-size: 100% 100%;
-  opacity: .48;
+  background-repeat: no-repeat;
+  opacity: 0.82;
+  mix-blend-mode: plus-lighter;
+}
+.lg__glow {
+  z-index: -1;
+  opacity: var(--lg-glow-op, 0);
+  background: radial-gradient(240px circle at var(--lg-px) var(--lg-py), rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0) 64%);
+  mix-blend-mode: plus-lighter;
+  transition: opacity 240ms ease;
+}
+.lg--pressed .lg__glow {
+  opacity: 1 !important;
 }
 
 /* ONE LAYER OF GLASS PER STACK (liquid-glass-react non-negotiable rule):
@@ -2831,6 +3378,8 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .metric-value,
 .overview-progress,
 .registration-stats,
+.pv-stat b,
+.pv-credits,
 .badge {
   font-variant-numeric: tabular-nums;
 }
@@ -2851,6 +3400,11 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     background: rgba(255, 255, 255, 0.68);
     transform: translate3d(0, -1.5px, 0);
   }
+}
+
+/* Desktop interactive elastic Liquid Glass pills */
+.lgr-elastic-pill {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, box-shadow 180ms ease;
 }
 
 /* Non-orphan credit parentheses like （3 学分） */
@@ -2884,7 +3438,28 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   flex-direction: column;
   gap: 14px;
 }
-.mobile-dock, .mobile-courses-nav { display: none; }
+.m-search-close,
+.mobile-auth-topbar,
+.mobile-auth-logo {
+  display: none;
+}
+.mobile-dock-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+.mobile-dock.no-webgl .mobile-dock-gl { display: none; }
+
+/* Desktop hides dedicated mobile iOS 26 Liquid Glass dock, courses bar & mobile auth CTA */
+.mobile-dock,
+.mobile-courses-nav,
+.mobile-auth-cta {
+  display: none;
+}
 
 /* Registration source buttons side-by-side on a single row */
 .registration-source {
@@ -2975,12 +3550,32 @@ label.course-search input[type="search"]:focus-visible,
     box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (max-width: 760px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
+@media (max-width: 760px) {
   html {
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    background-color: #eef3f8;
+    background-color: #E9EEED !important;
+  }
+  /* Authentic Translucent Liquid Glass on Mobile (liquid-glass-react + apple-design):
+     - Keep static %-mapped luminous pastel light field visible behind all glass!
+     - Top-level cards, dock, courses nav, auth card & dialogs get REAL translucent Liquid Glass
+       (root blur(14px) saturate(1.9) + clear-rim .lg__tint + -135deg .lg__specular).
+     - Strictly ONE layer of glass per stack: inner controls (.course-button, .setting-link, etc.)
+       use translucent crystal inner-plates with backdrop-filter: none for 60-120fps scrolling! */
+  .lg-blob,
+  .mobile-dock-gl {
+    display: none !important;
+  }
+  .lg-surface {
+    --lg-preset-blur: 14px;
+    --lg-preset-saturation: 1.16;
+    --lg-tint: rgb(255 255 255 / 14%);
+  }
+  .lg-surface.lg--clear {
+    --lg-preset-blur: 16px;
+    --lg-preset-saturation: 1.18;
+    --lg-tint: rgb(255 255 255 / 12%);
   }
   .course-button,
   .setting-link {
@@ -2988,6 +3583,17 @@ label.course-search input[type="search"]:focus-visible,
   }
   button, a, summary, [role="tab"] {
     touch-action: manipulation;
+  }
+  /* Mobile Content Protection: Lock text selection & iOS long-press callout outside inputs */
+  html, body, #app-shell, #auth-page, main, section, div, p, span, h1, h2, h3, label, button, a, li, summary, small, strong {
+    -webkit-user-select: none !important;
+            user-select: none !important;
+    -webkit-touch-callout: none !important;
+  }
+  input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text !important;
+            user-select: text !important;
+    -webkit-touch-callout: default !important;
   }
   input, select, textarea {
     font-size: 16px !important;
@@ -3001,7 +3607,7 @@ label.course-search input[type="search"]:focus-visible,
   html {
     overflow-x: clip;
     overscroll-behavior-y: auto;
-    background-color: #eef3f8;
+    background-color: #E9EEED !important;
     min-height: 100svh;
     min-height: 100dvh;
   }
@@ -3012,19 +3618,243 @@ label.course-search input[type="search"]:focus-visible,
     min-height: 100svh;
     min-height: 100dvh;
   }
-  .masthead { display: none; }
+  body:has(dialog[open]),
+  body:has(.auth-card.is-mobile-open),
+  body:has(#auth-page:not([hidden])) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body:has(.auth-card.is-mobile-open) :is(.auth-topbar, .auth-editorial, .mobile-auth-cta) {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+  /* Hide desktop sidebar completely on mobile; use dedicated iOS 26 3-tab Liquid Glass Dock */
+  .masthead { display: none !important; }
+
+  /* Full-Screen Mobile Landing Page over Luminous Translucent Light Field */
   .auth-page {
-    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-      max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    padding: max(18px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    gap: 0;
+    height: 100svh;
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 100svh;
+    background: transparent !important;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
   }
-  .auth-topbar { max-width: 420px; }
+  .auth-topbar { justify-content: center; padding: 6px 0 0; width: 100%; flex-shrink: 0; }
+  .auth-topbar-logo { width: 102px; }
   .auth-stage {
-    max-width: 420px;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    max-width: 400px;
+    padding-block: 0;
+    gap: 0;
+    min-height: 0;
   }
-  .auth-card { padding: 22px 18px; }
-  .auth-intro h1 { font-size: 28px; }
+  .auth-editorial {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    text-align: center;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+  .auth-intro {
+    text-align: center;
+    margin: 0;
+    position: relative;
+    z-index: 2;
+  }
+  .auth-intro h1 { font-size: 27px; line-height: 1.24; letter-spacing: 0.01em; }
+  .auth-subheadline { font-size: 14px; margin-top: 6px; color: var(--ink-secondary); }
+  .auth-scenes {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    height: 184px;
+    min-height: 184px;
+    margin: 0;
+    overflow: visible;
+  }
+  .auth-scene {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .auth-scene-preview { display: none !important; }
+  .sketch-canvas-wrap { width: 100%; max-width: 326px; margin-inline: auto; }
+
+  /* Bottom Claude-style Dual CTA Buttons + Terms Caption */
+  .mobile-auth-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 11px;
+    width: 100%;
+    flex-shrink: 0;
+    padding-top: 8px;
+  }
+  .m-cta-btn {
+    width: 100%;
+    height: 50px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 140ms ease, background 180ms ease, box-shadow 180ms ease;
+  }
+  .m-cta-btn:active { transform: scale(0.975); }
+  .m-cta-primary {
+    border: 0;
+    background: var(--glass-primary) !important;
+    color: #F9FAFB !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 6px 18px rgba(15, 23, 42, 0.14);
+  }
+  .m-cta-secondary {
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.44);
+    -webkit-backdrop-filter: blur(16px) saturate(1.9);
+            backdrop-filter: blur(16px) saturate(1.9);
+    color: var(--ink-strong);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.94),
+      0 0 0 0.5px rgba(15, 23, 42, 0.06),
+      0 6px 18px rgba(15, 23, 42, 0.06);
+  }
+  .m-cta-terms {
+    margin: 6px 0 0;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ink-tertiary);
+  }
+  .m-cta-terms-link {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-secondary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  /* Dedicated Mobile Translucent Liquid Glass Auth Subpage (Floats over luminous light field!) */
+  .auth-card {
+    position: fixed;
+    inset: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    margin: auto;
+    z-index: 80;
+    width: auto;
+    max-width: 420px;
+    height: fit-content;
+    max-height: calc(100dvh - max(14px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 20px 20px 24px;
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.62) !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(1.95) brightness(1.04) !important;
+            backdrop-filter: blur(20px) saturate(1.95) brightness(1.04) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      inset 0 -1.5px 3px rgb(70 105 99 / 9%),
+      0 0 0 0.5px rgba(15, 23, 42, 0.06),
+      0 22px 52px -12px rgba(15, 23, 42, 0.16) !important;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(24px, 0, 0) scale(0.985);
+    pointer-events: none;
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, visibility 0s linear 300ms;
+  }
+  .auth-card.is-mobile-open {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0) scale(1);
+    pointer-events: auto;
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, visibility 0s linear 0s;
+  }
+  .mobile-auth-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin-bottom: 22px;
+    flex-shrink: 0;
+  }
+  .mobile-auth-back {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  /* Google-style Logo positioned directly above the Auth Title */
+  .auth-card-head {
+    margin-bottom: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .auth-card-head .mobile-auth-logo {
+    display: block;
+    width: 96px;
+    height: auto;
+    margin: 0 0 14px;
+  }
+  .auth-card-head h2 {
+    font-size: 28px;
+    line-height: 1.22;
+  }
+  .auth-card-head p {
+    font-size: 14.5px;
+    margin-top: 6px;
+  }
+  .auth-card .auth-tabs {
+    display: none !important;
+  }
+  /* Standalone mobile Login & Register forms: zero fold/unfold animation glitching */
+  .auth-card .auth-reveal,
+  .auth-card .auth-reveal > .auth-reveal-inner {
+    transition: none !important;
+  }
+  .auth-card .auth-step-next {
+    display: none !important;
+  }
+  .auth-submit {
+    margin-top: 20px;
+    min-height: 50px;
+    border-radius: 999px;
+    font-size: 16px;
+  }
+  .auth-disclaimer { flex-direction: column; gap: 4px; font-size: 11.5px; padding-top: 6px; }
+  .auth-disclaimer-sep { display: none; }
+  .auth-disclaimer-text { display: block; text-align: center; }
+  .auth-disclaimer-line { text-align: center; text-align-last: center; white-space: normal; }
 
   /* ==========================================================================
      iOS 26 FLOATING 3-TAB LIQUID GLASS BOTTOM DOCK (首页 · 课程 · 设置)
@@ -3042,7 +3872,7 @@ label.course-search input[type="search"]:focus-visible,
     padding: 6px;
     border-radius: 999px;
     overflow: hidden;
-    touch-action: manipulation;
+    touch-action: none;
     user-select: none;
     z-index: 50;
     background: rgba(255, 255, 255, 0.16);
@@ -3050,10 +3880,16 @@ label.course-search input[type="search"]:focus-visible,
             backdrop-filter: blur(18px) saturate(2.0) brightness(1.04);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.92),
-      inset 0 -1.5px 3px rgba(104, 146, 220, 0.16),
+      inset 0 -1.5px 3px rgb(70 105 99 / 9%),
       0 0 0 0.5px rgba(15, 23, 42, 0.07),
       0 14px 34px rgba(15, 23, 42, 0.13);
     transition: transform 220ms cubic-bezier(0.22, 1.15, 0.36, 1), box-shadow 220ms ease;
+  }
+  .mobile-dock.is-pressed {
+    transform: translate3d(-50%, 0, 0) scale(0.982, 0.968);
+  }
+  .mobile-dock.no-webgl {
+    background: rgba(255, 255, 255, 0.16);
   }
   .mobile-dock-indicator {
     position: absolute;
@@ -3068,7 +3904,7 @@ label.course-search input[type="search"]:focus-visible,
       inset 0 1px 0 #FFFFFF,
       0 0 0 0.5px rgba(34, 36, 42, 0.06),
       0 3px 10px rgba(15, 23, 42, 0.08);
-    transition: transform 200ms var(--ease-out);
+    transition: transform 340ms cubic-bezier(0.22, 1.15, 0.36, 1);
     pointer-events: none;
   }
   .mobile-dock[data-active-idx="1"] .mobile-dock-indicator { transform: translateX(100%); }
@@ -3244,8 +4080,135 @@ label.course-search input[type="search"]:focus-visible,
   .overview-progress { width: 78px; height: 78px; }
   .metric-value { font-size: 25px; }
   .overview-content .metric-value small { display: inline; font-size: 13px; }
-  .courses-head-row { gap: 10px; }
-  .courses-head-row .course-search input { min-height: 44px; }
+  /* Single-Element Morphing Search Bar aligned top-right with #courses-title */
+  .courses-head-row {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    gap: 10px;
+  }
+  .courses-head-row #courses-title {
+    margin: 0;
+    transition: opacity 220ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .courses-head-row.is-search-open #courses-title {
+    opacity: 0;
+    transform: translate3d(-10px, 0, 0);
+    pointer-events: none;
+  }
+  .courses-head-row .course-search {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.42);
+    -webkit-backdrop-filter: blur(16px) saturate(1.95);
+            backdrop-filter: blur(16px) saturate(1.95);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 4px 14px rgba(15, 23, 42, 0.07);
+    transition:
+      width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      background 220ms ease,
+      box-shadow 260ms ease;
+    cursor: pointer;
+    z-index: 6;
+  }
+  .courses-head-row .course-search::before {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 17px;
+    height: 17px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23363A42' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") center/contain no-repeat;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .courses-head-row .course-search::after {
+    display: none !important;
+  }
+  .courses-head-row .course-search input[type="search"],
+  .courses-head-row .course-search input[type="search"]:hover,
+  .courses-head-row .course-search input[type="search"]:focus,
+  .courses-head-row .course-search input[type="search"]:focus-visible {
+    width: 100%;
+    height: 40px !important;
+    line-height: 40px !important;
+    margin: 0 !important;
+    padding: 0 36px 0 38px !important;
+    -webkit-appearance: none !important;
+            appearance: none !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+    outline: none !important;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+  }
+  .courses-head-row .course-search.is-expanded {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: inset 0 1.5px 0 #FFFFFF, 0 0 16px 1px rgba(96, 110, 134, 0.14), 0 8px 24px rgba(15, 23, 42, 0.10);
+    cursor: text;
+  }
+  .courses-head-row .course-search.is-expanded input[type="search"],
+  .courses-head-row .course-search.is-expanded input[type="search"]:focus {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .m-search-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%) scale(0.8);
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(46, 48, 54, 0.08);
+    color: var(--ink-secondary);
+    font-size: 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease, transform 220ms ease;
+    cursor: pointer;
+    z-index: 3;
+  }
+  .courses-head-row .course-search.is-expanded .m-search-close {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(-50%) scale(1);
+  }
+
+  /* While mobile search is expanded, hide nav/major/course list -> show ONLY search results! */
+  #courses-page.is-mobile-searching #mobile-courses-nav,
+  #courses-page.is-mobile-searching #plan-major,
+  #courses-page.is-mobile-searching #course-list {
+    display: none !important;
+  }
+  #courses-page.is-mobile-searching #course-search-results:not([hidden]) {
+    animation: m-course-switch-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
   /* Registration Toolbar: Term Picker + Add Course side-by-side on ONE row! */
   .registration-toolbar {
@@ -3402,6 +4365,73 @@ label.course-search input[type="search"]:focus-visible,
   }
   .browser-grid { grid-template-columns: 1fr; }
 
+  /* Dedicated Mobile iOS 26 Spring Animations (Fluid, Tactile, Zero Blank-Opacity Flash!) */
+  @keyframes ios-page-enter {
+    0%   { transform: translate3d(0, 10px, 0) scale(0.99); }
+    100% { transform: translate3d(0, 0, 0) scale(1); }
+  }
+  @keyframes m-card-spring {
+    0%   { transform: translate3d(0, 12px, 0) scale(0.985); }
+    72%  { transform: translate3d(0, -1px, 0) scale(1.003); }
+    100% { transform: translate3d(0, 0, 0) scale(1); }
+  }
+  @keyframes m-course-switch-in {
+    0%   { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.982); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+  @keyframes m-course-title-in {
+    0%   { opacity: 0; transform: translate3d(0, 8px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes m-ios-push-in {
+    0%   { transform: translate3d(100%, 0, 0); }
+    100% { transform: translate3d(0, 0, 0); }
+  }
+  @keyframes m-ios-pop-in {
+    0%   { transform: translate3d(-18%, 0, 0) scale(0.98); opacity: 0.72; }
+    100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+  }
+  @keyframes ios-modal-pop {
+    0%   { opacity: 0; transform: scale(0.90) translate3d(0, 10px, 0); }
+    70%  { opacity: 1; transform: scale(1.012) translate3d(0, -1px, 0); }
+    100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+  }
+  @keyframes ios-backdrop-enter {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  #home-page:not([hidden]),
+  #courses-page:not([hidden]),
+  #settings-page:not([hidden]) {
+    animation: ios-page-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  #home-page:not([hidden]) .overview-card:nth-child(1) {
+    animation: m-card-spring 380ms cubic-bezier(0.22, 1, 0.36, 1) 20ms both;
+  }
+  #home-page:not([hidden]) .overview-card:nth-child(2) {
+    animation: m-card-spring 380ms cubic-bezier(0.22, 1, 0.36, 1) 85ms both;
+  }
+  #settings-page:not([hidden]) .settings-sections > .card:nth-child(1) {
+    animation: m-card-spring 360ms cubic-bezier(0.22, 1, 0.36, 1) 15ms both;
+  }
+  #settings-page:not([hidden]) .settings-sections > .card:nth-child(2) {
+    animation: m-card-spring 360ms cubic-bezier(0.22, 1, 0.36, 1) 65ms both;
+  }
+  #settings-page:not([hidden]) .settings-sections > .card:nth-child(3) {
+    animation: m-card-spring 360ms cubic-bezier(0.22, 1, 0.36, 1) 115ms both;
+  }
+  .m-course-switch-in {
+    animation: m-course-switch-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .m-course-title-in {
+    animation: m-course-title-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .settings-subpage.is-push-in {
+    animation: m-ios-push-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .settings-sections.is-pop-in {
+    animation: m-ios-pop-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
   .settings-logout-row {
     color: #B42318 !important;
     font-weight: 700;
@@ -3478,6 +4508,7 @@ label.course-search input[type="search"]:focus-visible,
       inset 0 1px 0 rgba(255, 255, 255, 0.92),
       0 0 0 0.5px rgba(15, 23, 42, 0.08),
       0 20px 52px rgba(15, 23, 42, 0.22);
+    animation: ios-modal-pop 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* Centered Apple Liquid Glass Modals on Mobile (Single-layer blur; never double-blur ::backdrop!) */
@@ -3519,11 +4550,10 @@ label.course-search input[type="search"]:focus-visible,
   dialog[open] {
     display: flex;
     flex-direction: column;
+    animation: ios-modal-pop 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   dialog[open]::backdrop {
-    background: rgba(15, 23, 42, 0.28);
-    -webkit-backdrop-filter: none;
-            backdrop-filter: none;
+    animation: ios-backdrop-enter 200ms ease-out;
   }
   dialog::before {
     display: none;
@@ -3626,7 +4656,7 @@ label.course-search input[type="search"]:focus-visible,
     min-height: 44px;
   }
 
-  /* iPad portrait */
+  /* iPad Portrait (761px – 960px): graceful single-column stacking with zero cramping */
   @media (max-width: 960px) {
     .auth-page {
       padding: 24px 28px 36px;
@@ -3661,7 +4691,7 @@ label.course-search input[type="search"]:focus-visible,
     }
   }
 
-  /* iPad landscape */
+  /* iPad Landscape (961px – 1180px): balanced 2-column split */
   @media (min-width: 961px) {
     .auth-stage {
       grid-template-columns: minmax(0, 1fr) 392px;
@@ -3690,65 +4720,66 @@ label.course-search input[type="search"]:focus-visible,
   }
 }
 
-/* Reading surfaces and input targets */
-:is(.card, .overview-card, .start-card) {
-  background: rgb(255 255 255 / 88%);
-  border: 1px solid rgb(35 55 80 / 10%);
-  box-shadow: 0 2px 6px rgb(35 55 80 / 5%);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+/* Touch iPadOS Safari (pointer: coarse on tablet width): 60fps + real Liquid Glass + copy lock */
+@media (min-width: 761px) and (pointer: coarse) {
+  html, body, #app-shell, #auth-page, main, section, div, p, span, h1, h2, h3, label, button, a, li, summary, small, strong {
+    -webkit-user-select: none !important;
+            user-select: none !important;
+    -webkit-touch-callout: none !important;
+  }
+  input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text !important;
+            user-select: text !important;
+    -webkit-touch-callout: default !important;
+  }
+  button, a, summary, [role="tab"] {
+    touch-action: manipulation;
+  }
 }
-.mobile-dock.lg-surface { background: rgb(255 255 255 / 62%); }
-.masthead .masthead-inner { overflow-y: auto; }
-:where(body) :is(button, a, summary, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #23589b;
-  outline-offset: 2px;
-}
-.auth-forgot-link, .auth-tab { min-height: 44px; }
 
-@media (pointer: coarse) {
-  button, a, summary { touch-action: manipulation; }
-  .course-actions :is(button, .edit-label, .remove-label), .doc-download-pill { min-height: 44px; }
-  .auth-pass-wrap .auth-eye { min-width: 44px; min-height: 44px; }
+/* Let the page soften behind the dialog while keeping its controls sharp. */
+dialog.lg-surface {
+  --lg-tint: transparent;
+  --lg-backdrop-override: none;
+  background: var(--glass-sheet) !important;
+  border-color: rgb(255 255 255 / 88%) !important;
+  box-shadow: 0 14px 38px rgb(35 51 48 / 13%);
 }
-@media (max-width: 760px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
-  #app-shell main.wrap {
-    width: auto;
-    margin-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
-    padding-bottom: calc(90px + env(safe-area-inset-bottom));
-  }
-  #auth-page .auth-stage { grid-template-columns: minmax(0, 1fr); }
-  #auth-page .auth-editorial { text-align: start; }
-  #agreement-register-actions:not([hidden]), #agreement-review-actions:not([hidden]) {
-    grid-template-columns: minmax(0, 1fr);
-  }
+dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 11%); }
+
+@media (max-width: 360px) {
   #agreement-register-actions > .button, #agreement-review-actions > .button { white-space: normal; }
+}
+@media (max-width: 760px) and (max-height: 600px) {
+  .auth-scenes { min-height: 115px; height: 115px; }
+  .sketch-canvas-wrap { max-width: 260px; }
 }
 
 /* ============================================================================
    ACCESSIBILITY FALLBACKS
    ============================================================================ */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
   html { background: #F5F6F8 !important; }
+  .lg-ambient-blobs { display: none !important; }
   :is(.masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, .lg-surface) {
     --lg-backdrop-override: none;
     background: #FFFFFF !important;
     -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
   }
-  .lg__tint, .lg__specular { display: none !important; }
+  .lg__tint, .lg__specular, .lg__glow { display: none !important; }
   dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
   :root { --separator: rgba(46, 48, 54, 0.30); --separator-strong: rgba(46, 48, 54, 0.52); --ink-secondary: rgba(46, 48, 54, 0.85); }
-  .masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, .mobile-dock { box-shadow: 0 0 0 1.5px var(--ink-strong); }
+  .masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu { box-shadow: 0 0 0 1.5px var(--ink-strong); }
 }
 @media (forced-colors: active) {
   :root { --ink: CanvasText; --ink-strong: CanvasText; --ink-secondary: CanvasText; --separator: CanvasText; }
-  body, :is(.masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, .mobile-dock, #toast:not(:empty)) {
+  body, :is(.masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, #toast:not(:empty)) {
     background: Canvas; color: CanvasText; border: 1px solid CanvasText; backdrop-filter: none !important; box-shadow: none;
   }
   .overview-progress::before { mask-image: none; border: 1px solid CanvasText; }
