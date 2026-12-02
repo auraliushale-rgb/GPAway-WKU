@@ -56,8 +56,9 @@ void main() {
   vec2 td = (vUv - uTouch) * aspect;
   float fingerGlow = exp(-dot(td, td) * 5.6) * uPress * 0.65;
 
-  vec3 finalCol = mix(col, vec3(1.0), 0.32 + topLeftSpec + lensFov * 0.18 + fingerGlow);
-  finalCol += vec3(0.66, 0.82, 1.0) * bottomBounce * 0.42;
-  float alpha = 0.58 + rimMask * 0.26 + fingerGlow * 0.20;
+  float mixAmt = clamp(0.32 + topLeftSpec + lensFov * 0.18 + fingerGlow, 0.0, 1.0);
+  vec3 finalCol = mix(col, vec3(1.0), mixAmt);
+  finalCol = clamp(finalCol + vec3(0.66, 0.82, 1.0) * bottomBounce * 0.42, 0.0, 1.0);
+  float alpha = clamp(0.58 + rimMask * 0.26 + fingerGlow * 0.20, 0.0, 1.0);
   gl_FragColor = vec4(finalCol * alpha, alpha);
 }
