@@ -2844,10 +2844,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   overflow: hidden;
   transition: transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
 }
-.lg-refract-ready .auth-card {
-  -webkit-backdrop-filter: blur(28px) saturate(195%) brightness(1.03);
-          backdrop-filter: blur(28px) saturate(195%) brightness(1.03) url(#lg-chrome-filter);
-}
 
 .auth-card.is-shaking {
   animation: auth-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
@@ -2977,56 +2973,42 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .auth-step-next:active { transform: translateY(-50%) scale(0.92); }
 .auth-step-next.is-done { opacity: 0; pointer-events: none; transform: translateY(-50%) scale(0.85); }
 
-/* Fluid Apple-Grade Spring Progressive Reveal for Auth Input Steps (Crisp & Snappy) */
+/* Fluid Apple-Grade Synchronized Reveal for Auth Steps (Crisp Fade + Smooth Height, Zero Sliced Borders) */
 .auth-reveal {
   display: grid;
   grid-template-rows: 1fr;
   margin-top: 14px;
   transition:
-    grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
     margin-top 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .auth-reveal > .auth-reveal-inner {
+  min-height: 0;
   overflow: hidden;
-  padding: 18px;
-  margin: -18px;
+  padding: 2px;
+  margin: -2px;
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-  filter: blur(0px);
-  transform-origin: top center;
+  transform: translate3d(0, 0, 0);
   transition:
-    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) 15ms,
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
-    filter 200ms ease-out 10ms;
-}
-#auth-confirm-reveal:not(.is-collapsed) {
-  transition-delay: 35ms;
-}
-#auth-confirm-reveal:not(.is-collapsed) > .auth-reveal-inner {
-  transition-delay: 50ms, 35ms, 45ms;
-}
-#auth-agree-reveal:not(.is-collapsed) {
-  transition-delay: 70ms;
-}
-#auth-agree-reveal:not(.is-collapsed) > .auth-reveal-inner {
-  transition-delay: 85ms, 70ms, 80ms;
+    opacity 180ms ease-out 70ms,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1) 40ms;
 }
 .auth-reveal.is-collapsed {
   grid-template-rows: 0fr;
   margin-top: 0;
   pointer-events: none;
   transition:
-    grid-template-rows 180ms cubic-bezier(0.4, 0, 0.2, 1),
-    margin-top 170ms cubic-bezier(0.4, 0, 0.2, 1);
+    grid-template-rows 200ms cubic-bezier(0.22, 1, 0.36, 1) 40ms,
+    margin-top 200ms cubic-bezier(0.22, 1, 0.36, 1) 40ms;
 }
 .auth-reveal.is-collapsed > .auth-reveal-inner {
+  padding: 0;
+  margin: 0;
   opacity: 0;
-  transform: translate3d(0, -8px, 0) scale(0.98);
-  filter: blur(4px);
+  transform: translate3d(0, -4px, 0);
   transition:
-    opacity 120ms ease-in,
-    transform 160ms cubic-bezier(0.4, 0, 0.2, 1),
-    filter 120ms ease-in;
+    opacity 90ms ease-in 0ms,
+    transform 120ms ease-in 0ms;
 }
 
 .field-subhint {
@@ -3438,11 +3420,8 @@ html:not(.lgr-svg-warp) .lgr-hover-glow {
 
 /* Desktop hides dedicated mobile iOS 26 Liquid Glass dock, courses bar & mobile auth CTA */
 .mobile-dock,
-.mobile-dock-scrim,
 .mobile-courses-nav,
-.mobile-auth-cta,
-.auth-modal-backdrop,
-.mobile-auth-close {
+.mobile-auth-cta {
   display: none;
 }
 
@@ -3719,9 +3698,6 @@ label.course-search input[type="search"]:focus-visible,
   }
 
   /* Dedicated Full-Screen Mobile Auth Subpage (Slides in cleanly from right, NOT a popup!) */
-  .auth-modal-backdrop {
-    display: none !important;
-  }
   .auth-card {
     position: fixed;
     inset: 0;
@@ -3816,9 +3792,6 @@ label.course-search input[type="search"]:focus-visible,
   /* ==========================================================================
      iOS 26 FLOATING 3-TAB LIQUID GLASS BOTTOM DOCK (首页 · 课程 · 设置)
      ========================================================================== */
-  .mobile-dock-scrim {
-    display: none !important;
-  }
   .mobile-dock {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -3941,14 +3914,6 @@ label.course-search input[type="search"]:focus-visible,
       inset 0 0 0 0.75px rgba(255, 255, 255, 0.72),
       0 0 0 0.5px rgba(34, 36, 42, 0.065),
       0 10px 26px rgba(15, 23, 42, 0.08);
-    transition: padding 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
-  }
-  .mobile-courses-nav.is-condensed {
-    padding: 6px;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.98),
-      0 0 0 0.5px rgba(34, 36, 42, 0.08),
-      0 14px 32px rgba(15, 23, 42, 0.12);
   }
 
   .m-seg {
