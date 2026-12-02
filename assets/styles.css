@@ -47,7 +47,7 @@
   /* ---- Crystal-Clear Translucent Liquid Glass Materials (leonardseo/liquid-glass-react + apple-design) ---- */
   --glass-chrome:     rgba(255, 255, 255, 0.32);
   --glass-card:       rgba(255, 255, 255, 0.38);
-  --glass-sheet:      rgb(255 255 255 / 30%);
+  --glass-sheet:      rgb(255 255 255 / 22%);
   --glass-popover:    rgba(255, 255, 255, 0.78);
   --glass-control:    rgba(255, 255, 255, 0.48);
   --glass-pill:       rgb(255 255 255 / 49%);
@@ -113,7 +113,12 @@
 
   /* ---- Apple Critically Damped Spring & Motion ---- */
   --ease-in: cubic-bezier(.32, 0, .65, .75);
-  --dialog-exit-duration: 180ms;
+  --dialog-exit-duration: 155ms;
+  --dialog-exit-offset: 6px;
+  --dialog-enter-duration: 185ms;
+  --dialog-enter-offset: 7px;
+  --page-enter-duration: 160ms;
+  --page-enter-offset: 6px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --settle-spring: linear(0, .1443, .3849, .594, .7452, .8454, .9084, .9467, .9694, .9826, .9902, .9946, 1);
   --duration-instant: 95ms;
@@ -2111,9 +2116,9 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   padding: 8px;
   border: 0;
   border-radius: var(--radius-lg);
-  background: var(--glass-popover);
-  -webkit-backdrop-filter: blur(36px) saturate(185%);
-          backdrop-filter: blur(36px) saturate(185%);
+  background: var(--glass-sheet);
+  -webkit-backdrop-filter: blur(16px) saturate(1.12);
+          backdrop-filter: blur(16px) saturate(1.12);
   color: var(--ink);
   box-shadow: var(--rim-sheet);
   scrollbar-width: none;
@@ -2122,12 +2127,16 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   .term-picker-menu {
     transform-origin: center top;
     opacity: 0;
-    transform: translateY(-6px) scale(0.97);
-    transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out),
-      display var(--duration-fast) allow-discrete, overlay var(--duration-fast) allow-discrete;
+    transform: translateY(6px);
+    transition: opacity var(--dialog-exit-duration) var(--ease-in), transform var(--dialog-exit-duration) var(--ease-in),
+      display var(--dialog-exit-duration) allow-discrete, overlay var(--dialog-exit-duration) allow-discrete;
   }
-  .term-picker-menu:popover-open { opacity: 1; transform: none; }
-  @starting-style { .term-picker-menu:popover-open { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+  .term-picker-menu:popover-open {
+    opacity: 1;
+    transform: none;
+    transition-timing-function: var(--ease-out);
+  }
+  @starting-style { .term-picker-menu:popover-open { opacity: 0; transform: translateY(6px); } }
 }
 
 .registration-year { border-radius: var(--radius-sm); overflow: clip; }
@@ -2196,13 +2205,11 @@ dialog {
   width: min(calc(100% - 32px), 560px);
   max-height: var(--dialog-height);
   padding: 0;
-  border: 0;
+  border: 1px solid rgb(255 255 255 / 88%);
   border-radius: var(--radius-2xl);
   color: var(--ink);
   background: var(--glass-sheet);
-  -webkit-backdrop-filter: blur(36px) saturate(190%) brightness(1.03);
-          backdrop-filter: blur(36px) saturate(190%) brightness(1.03);
-  box-shadow: var(--rim-sheet);
+  box-shadow: inset 0 1px rgb(255 255 255 / 70%), 0 14px 38px rgb(30 35 46 / 13%);
   overflow: hidden;
 }
 #course-dialog { width: min(calc(100% - 40px), 740px); }
@@ -2210,7 +2217,7 @@ dialog {
 #logout-dialog { width: min(calc(100% - 32px), 420px); }
 
 dialog::backdrop {
-  background: rgb(225 228 234 / 17%);
+  background: rgb(225 228 234 / 10%);
   -webkit-backdrop-filter: blur(7px);
           backdrop-filter: blur(7px);
   opacity: 1;
@@ -2491,11 +2498,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   :is(.button, .tabbar button, .term-picker-trigger, .setting-link, .edit-label, .remove-label, .sidebar-lock, .close, .remove-rule):not(:disabled):active {
     scale: 0.955;
     transition-duration: 110ms;
-  }
-  .term-picker-menu { transform-origin: center top; }
-  .term-picker-menu:not(:popover-open) { transform: translateY(-8px) scale(0.97); }
-  @starting-style {
-    .term-picker-menu:popover-open { opacity: 0; transform: translateY(-8px) scale(0.97); }
   }
 }
 
@@ -3259,8 +3261,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   --lg-preset-saturation: 1.16;
   --lg-preset-brightness: 1.04;
   --lg-tint: rgb(255 255 255 / 14%);
-  --lg-px: 50%;
-  --lg-py: 24%;
 
   isolation: isolate;
   background: rgba(255, 255, 255, 0.12) !important;
@@ -3294,8 +3294,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 }
 
 .lg__tint,
-.lg__specular,
-.lg__glow {
+.lg__specular {
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -3314,15 +3313,28 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   opacity: 0.82;
   mix-blend-mode: plus-lighter;
 }
-.lg__glow {
-  z-index: -1;
-  opacity: var(--lg-glow-op, 0);
-  background: radial-gradient(240px circle at var(--lg-px) var(--lg-py), rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0) 64%);
-  mix-blend-mode: plus-lighter;
-  transition: opacity 240ms ease;
+:where(.masthead, .auth-card, .card, .overview-card, .start-card, dialog, .mobile-dock, .mobile-courses-nav, .term-picker-menu, .card > summary) {
+  isolation: isolate;
 }
-.lg--pressed .lg__glow {
-  opacity: 1 !important;
+.glass-pointer-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: clip;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out);
+}
+.glass-pointer-light.is-visible { opacity: 1; }
+.glass-pointer-light::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 212px;
+  aspect-ratio: 1;
+  transform: translate3d(calc(var(--glass-light-x) - 50%), calc(var(--glass-light-y) - 50%), 0);
+  background: radial-gradient(circle, rgb(255 255 255 / 74%), rgb(211 225 247 / 32%) 42%, transparent 71%);
 }
 
 /* ONE LAYER OF GLASS PER STACK (liquid-glass-react non-negotiable rule):
@@ -4418,9 +4430,6 @@ label.course-search input[type="search"]:focus-visible,
     max-block-size: 66dvh;
     padding: 12px;
     border-radius: 24px;
-    background: rgba(255, 255, 255, 0.84);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-            backdrop-filter: blur(20px) saturate(180%);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.92),
       0 0 0 0.5px rgba(15, 23, 42, 0.08),
@@ -4454,14 +4463,6 @@ label.course-search input[type="search"]:focus-visible,
     border-radius: 26px;
     padding: 0;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.72);
-    background: rgba(255, 255, 255, 0.86);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-            backdrop-filter: blur(20px) saturate(180%);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.94),
-      0 0 0 0.5px rgba(15, 23, 42, 0.08),
-      0 24px 64px rgba(15, 23, 42, 0.22);
   }
   dialog[open] {
     display: flex;
@@ -4674,17 +4675,19 @@ label.course-search input[type="search"]:focus-visible,
   border-color: #65738a;
   box-shadow: inset 0 0 0 1px rgb(69 84 108 / 24%), inset 0 0 8px rgb(96 110 134 / 10%);
 }
-dialog {
-  background: var(--glass-sheet);
-  border: 1px solid rgb(255 255 255 / 88%);
-  -webkit-backdrop-filter: none;
-          backdrop-filter: none;
-  box-shadow: 0 14px 38px rgb(30 35 46 / 13%);
-}
-dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 11%); }
-#password-reset-success { width: min(380px, calc(100% - 32px)); background: rgb(255 255 255 / 78%); }
+dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
+#password-reset-success { width: min(380px, calc(100% - 32px)); }
 
 @media (max-width: 760px) {
+  :root {
+    --ease-out: cubic-bezier(.18, .79, .23, 1);
+    --dialog-exit-duration: 185ms;
+    --dialog-exit-offset: 22px;
+    --dialog-enter-duration: 230ms;
+    --dialog-enter-offset: 25px;
+    --page-enter-duration: 185ms;
+    --page-enter-offset: 9px;
+  }
   .auth-card {
     inset: auto max(12px, env(safe-area-inset-right))
       calc(max(8px, env(safe-area-inset-bottom)) + var(--auth-keyboard-inset, 0px))
@@ -4721,13 +4724,19 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 11%); 
     margin: 0 auto;
     max-height: 88dvh;
     --dialog-height: 88dvh;
-    background: rgb(255 255 255 / 70%);
-    -webkit-backdrop-filter: none;
-            backdrop-filter: none;
   }
 }
 @media (min-width: 761px) and (max-width: 1180px),
        (min-width: 1181px) and (max-width: 1400px) and (any-pointer: coarse) {
+  :root {
+    --ease-out: cubic-bezier(.21, .78, .28, 1);
+    --dialog-exit-duration: 170ms;
+    --dialog-exit-offset: 11px;
+    --dialog-enter-duration: 205ms;
+    --dialog-enter-offset: 12px;
+    --page-enter-duration: 175ms;
+    --page-enter-offset: 8px;
+  }
   .auth-reveal { transition-duration: 195ms; }
   .auth-card { max-width: 420px; }
   .auth-stage { gap: 26px; }
@@ -4765,7 +4774,7 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 11%); 
     -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
   }
-  .lg__tint, .lg__specular, .lg__glow { display: none !important; }
+  .lg__tint, .lg__specular, .glass-pointer-light { display: none !important; }
   dialog::backdrop { background: rgb(28 32 41 / 23%); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
@@ -4773,6 +4782,7 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 11%); 
   .masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu { box-shadow: 0 0 0 1.5px var(--ink-strong); }
 }
 @media (forced-colors: active) {
+  .glass-pointer-light { display: none; }
   :root { --ink: CanvasText; --ink-strong: CanvasText; --ink-secondary: CanvasText; --separator: CanvasText; }
   body, :is(.masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, #toast:not(:empty)) {
     background: Canvas; color: CanvasText; border: 1px solid CanvasText; backdrop-filter: none !important; box-shadow: none;

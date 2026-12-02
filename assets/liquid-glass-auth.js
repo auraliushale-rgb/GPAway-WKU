@@ -374,14 +374,13 @@
         }
       }
 
-      function mountSurface(el, variant = 'regular', interactive = false) {
+      function mountSurface(el, variant = 'regular') {
         if (!el || el.dataset.lgMounted === '1') return;
         el.dataset.lgMounted = '1';
         el.dataset.lgVariant = variant;
         el.dataset.lgFilterId = 'lg-f-' + (++filterSeq);
         el.classList.add('lg-surface', 'lg--' + variant);
         if (!supportsSvg) el.classList.add('lg--fallback');
-        if (interactive) el.classList.add('lg--interactive');
 
         if (el.tagName !== 'DETAILS' && el.tagName !== 'INPUT') {
           const tint = document.createElement('span');
@@ -390,12 +389,8 @@
           const spec = document.createElement('span');
           spec.className = 'lg__specular';
           spec.setAttribute('aria-hidden', 'true');
-          const glow = document.createElement('span');
-          glow.className = 'lg__glow';
-          glow.setAttribute('aria-hidden', 'true');
           el.appendChild(tint);
           el.appendChild(spec);
-          el.appendChild(glow);
         } else if (el.tagName === 'DETAILS') {
           el.classList.add('lg--details');
           el.addEventListener('toggle', () => scheduleSync(el));
@@ -405,73 +400,52 @@
         scheduleSync(el);
       }
 
-      function applySpecularOffset(el, _ox, _oy, mxPct, myPct, activeGlow) {
-        if (!el) return;
-        if (mxPct != null && myPct != null) {
-          el.style.setProperty('--lg-px', mxPct.toFixed(1) + '%');
-          el.style.setProperty('--lg-py', myPct.toFixed(1) + '%');
-        }
-        if (activeGlow != null) {
-          el.style.setProperty('--lg-glow-op', String(activeGlow));
-        }
-      }
-
       function mountAll() {
         mountSurface(document.querySelector('.masthead'), 'clear');
       }
 
-      let rafId = 0;
-      let lastPtr = null;
-      const isCoarsePointer = window.matchMedia('(pointer: coarse)');
+      function bindInteractions() {
+        const targets = '.masthead, .auth-card, .card, .overview-card, .start-card, dialog[open], .mobile-dock, .mobile-courses-nav, .term-picker-menu';
+        const light = document.createElement('span');
+        light.className = 'glass-pointer-light';
+        light.setAttribute('aria-hidden', 'true');
+        let pointer = null;
+        let frame = 0;
 
-      function tickPointer() {
-        rafId = 0;
-        if (!lastPtr || reduceMotion.matches || isCoarsePointer.matches) return;
-        const gx = lastPtr.clientX;
-        const gy = lastPtr.clientY;
-
-        const surface = lastPtr.target?.closest?.('.lg-surface');
-        if (surface) {
-          const r = surface.getBoundingClientRect();
-          if (r.width && r.height) {
-            const px = ((gx - r.left) / r.width) * 100;
-            const py = ((gy - r.top) / r.height) * 100;
-            applySpecularOffset(surface, 0, 0, px, py, 0.85);
-          }
+        function hideLight() {
+          pointer = null;
+          light.classList.remove('is-visible');
         }
 
-      }
-
-      function bindInteractions() {
-        window.addEventListener('pointermove', (e) => {
-          if (e.pointerType !== 'mouse' || reduceMotion.matches) return;
-          lastPtr = e;
-          if (!rafId) rafId = requestAnimationFrame(tickPointer);
-        }, { passive: true });
-
-        document.addEventListener('pointerout', (e) => {
-          const surface = e.target?.closest?.('.lg-surface');
-          if (!surface || surface.contains(e.relatedTarget)) return;
-          surface.style.setProperty('--lg-glow-op', '0');
-        }, { passive: true });
-
-        document.addEventListener('pointerdown', (e) => {
-          const surface = e.target?.closest?.('.lg--interactive');
-          if (!surface) return;
-          const r = surface.getBoundingClientRect();
-          if (r.width && r.height) {
-            surface.style.setProperty('--lg-px', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
-            surface.style.setProperty('--lg-py', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+        function drawLight() {
+          frame = 0;
+          const glass = pointer?.target?.closest?.(targets);
+          const surface = glass?.matches('details:not([open])') ? glass.querySelector(':scope > summary') : glass;
+          if (!surface?.isConnected || surface.closest('[hidden]') || surface.dataset.closing) {
+            hideLight();
+            return;
           }
-          surface.classList.add('lg--pressed');
+          const rect = surface.getBoundingClientRect();
+          light.style.setProperty('--glass-light-x', `${pointer.clientX - rect.left}px`);
+          light.style.setProperty('--glass-light-y', `${pointer.clientY - rect.top}px`);
+          if (light.parentElement !== surface) surface.append(light);
+          light.classList.add('is-visible');
+        }
+
+        window.addEventListener('pointermove', event => {
+          if (event.pointerType !== 'mouse' || reduceMotion.matches || reduceTransp.matches) return;
+          pointer = event;
+          if (!frame) frame = requestAnimationFrame(drawLight);
         }, { passive: true });
 
-        const clearPressed = () => {
-          document.querySelectorAll('.lg--pressed').forEach(el => el.classList.remove('lg--pressed'));
-        };
-        document.addEventListener('pointerup', clearPressed, { passive: true });
-        document.addEventListener('pointercancel', clearPressed, { passive: true });
-
+        document.addEventListener('pointerout', event => {
+          if (event.pointerType !== 'mouse' || !light.parentElement) return;
+          if (!light.parentElement.contains(event.relatedTarget)) hideLight();
+        }, { passive: true });
+        window.addEventListener('blur', hideLight);
+        document.addEventListener('close', hideLight, true);
+        reduceMotion.addEventListener('change', hideLight);
+        reduceTransp.addEventListener('change', hideLight);
       }
 
       function syncAllVisible() {
@@ -488,8 +462,7 @@
           mountAll();
           syncAllVisible();
         },
-        syncSurface,
-        applySpecularOffset
+        syncSurface
       };
     })();
     window.__gpawayLGR = LGR;

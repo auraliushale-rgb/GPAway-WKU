@@ -693,20 +693,11 @@ module.exports = { courseViews, courseResult, summarize }
   const revealing = new WeakMap()
   const closing = new WeakMap()
   const motion = getComputedStyle(document.documentElement)
-  const easeOut = motion.getPropertyValue('--ease-out').trim()
-  const easeIn = motion.getPropertyValue('--ease-in').trim()
-  const dialogExitDuration = parseFloat(motion.getPropertyValue('--dialog-exit-duration'))
-  const compactLayout = window.matchMedia('(max-width: 760px)')
-  const tabletLayout = window.matchMedia('(min-width: 761px) and (max-width: 1180px), (min-width: 1181px) and (max-width: 1400px) and (any-pointer: coarse)')
+  const motionValue = name => motion.getPropertyValue('--' + name).trim()
+  const motionNumber = name => parseFloat(motionValue(name))
   const preparedPages = new Set()
   const registrationTemplates = new Map()
   let warmPending = false
-
-  function sheetRest() {
-    if (compactLayout.matches) return { opacity: .75, translate: '0 20px' }
-    if (tabletLayout.matches) return { opacity: .76, translate: '0 7px' }
-    return { opacity: .82, translate: '0 8px' }
-  }
 
   function enter(element, distance = 12) {
     const previous = revealing.get(element)
@@ -715,12 +706,12 @@ module.exports = { courseViews, courseResult, summarize }
     previous?.cancel()
     if (reducedMotion.matches) return
     const sheet = element instanceof HTMLDialogElement
-    const translation = compactLayout.matches ? Math.min(6, distance) : Math.min(9, distance)
-    const startFrame = sheet ? sheetRest() : { opacity: .9, translate: `0 ${translation}px` }
+    const translation = sheet ? motionNumber('dialog-enter-offset') : Math.min(distance, motionNumber('page-enter-offset'))
+    const startFrame = { opacity: sheet ? .76 : .9, translate: `0 ${translation}px` }
     const endFrame = { opacity: 1, translate: '0 0' }
     revealing.set(element, element.animate([
       start || startFrame, endFrame
-    ], { duration: sheet ? 210 : 170, easing: easeOut }))
+    ], { duration: motionNumber(sheet ? 'dialog-enter-duration' : 'page-enter-duration'), easing: motionValue('ease-out') }))
   }
 
   function closeDialog(dialog) {
@@ -735,9 +726,9 @@ module.exports = { courseViews, courseResult, summarize }
     const start = { opacity: visual.opacity, translate: visual.translate, scale: visual.scale }
     revealing.get(dialog)?.cancel()
     dialog.dataset.closing = 'true'
-    const distance = compactLayout.matches ? 18 : 9
+    const distance = motionNumber('dialog-exit-offset')
     const exit = dialog.animate([start, { opacity: 0, translate: `0 ${distance}px`, scale: start.scale }],
-      { duration: dialogExitDuration, easing: easeIn, fill: 'forwards' })
+      { duration: motionNumber('dialog-exit-duration'), easing: motionValue('ease-in'), fill: 'forwards' })
     const done = exit.finished.catch(() => {}).then(() => {
       if (dialog.open) dialog.close()
       exit.cancel()
