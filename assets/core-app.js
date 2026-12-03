@@ -1,165 +1,3 @@
-const minorPlans = [
-  {
-    name: '会计学', source: 'Accounting', credits: '18 学分',
-    groups: [
-      { title: '必修 · 4 门 · 12 学分', courses: [
-        ['ACCT 2200', '会计学原理 I', 3],
-        ['ACCT 2210', '会计学原理 II', 3],
-        ['ACCT 3210', '中级会计 I', 3],
-        ['ACCT 3220', '中级会计 II', 3]
-      ] },
-      { title: '选修 · 2 门 · 6 学分', slots: 2, slotCredits: 3, note: 'ACCT 3000 或 4000 级 · 每门 3 学分' }
-    ],
-    minimum: 'C'
-  },
-  {
-    name: '计算机科学', source: 'Computer Science', credits: '24 学分',
-    groups: [
-      { title: '必修 · 4 门 · 15 学分', courses: [['CPS 1231', '计算机科学基础', 4], ['CPS 2231', '计算机编程', 4], ['CPS 2232', '数据结构', 4], ['MATH 2110', '离散结构', 3]] },
-      { title: '选修 · 3 门 · 9 学分', slots: 3, slotCredits: 3, note: 'CPS 3000 级及以上' }
-    ],
-    minimum: 'C'
-  },
-  {
-    name: '经济学', source: 'Economics', credits: '18 学分',
-    groups: [
-      { title: '必修 · 5 门 · 15 学分', courses: [
-        ['ECON 1021', '经济学原理 II', 3],
-        ['ECON 1020', '经济学原理 I', 3],
-        ['ECON 3020', '中级宏观经济学', 3],
-        ['ECON 3021', '中级微观经济学', 3],
-        ['ECON 3300', '货币与银行学', 3]
-      ] },
-      { title: '选修 · 1 门 · 3 学分', slots: 1, slotCredits: 3, note: 'ECON 3000 或 4000 级 · 3 学分' }
-    ]
-  },
-  {
-    name: '金融科技', source: 'Fintech', credits: '15 学分',
-    groups: [
-      { title: '必修 · 4 门 · 12 学分', courses: [
-        ['FIN 3310', '基础金融', 3, '先修 ECON 1020、ECON 1021、ACCT 2200，以及 MATH 1044 或 MATH 1054'],
-        ['FIN 3370', '金融科技导论', 3],
-        ['FIN 3390', '金融数据分析', 3],
-        ['FIN 4400', '金融机器学习', 3]
-      ] },
-      { title: '必修二选一 · 1 门 · 3 学分', choice: true, courses: [
-        ['FIN 4300', '投资与投资组合管理', 3],
-        ['FIN 4310', '金融机构与市场', 3]
-      ] }
-    ],
-    minimum: 'C'
-  },
-  {
-    name: '管理学', source: 'Management', credits: '18 学分',
-    creditNote: '辅修绩点 ≥ 2.5 · MGS 4801–4806 不计入',
-    groups: [
-      { title: '必修 · 3 门 · 9 学分', courses: [
-        ['MGS 2030', '管理学原理', 3],
-        ['MKT 2500', '营销学原理', 3],
-        ['MGS 3032', '组织行为学', 3]
-      ] },
-      { title: '选修 · 3 门 · 9 学分', slots: 3, slotCredits: 3, note: '管理学 3000 或 4000 级 · 每门 3 学分' }
-    ],
-    minimum: 'C'
-  },
-  {
-    name: '数学', source: 'Mathematics', credits: '20 学分',
-    groups: [
-      { title: '必修 · 2 门 · 8 学分', courses: [['MATH 2415', '微积分 I', 4], ['MATH 2416', '微积分 II', 4]] },
-      { title: '选修 · 4 门 · 12 学分', slots: 4, legacySlots: 12, slotCredits: 3, fixedSlotCredits: true, note: 'MATH 2000 级及以上，其中至少 6 学分为 3000 级及以上' }
-    ]
-  },
-  {
-    name: '哲学与宗教', source: 'Philosophy and Religion', credits: '18 学分',
-    groups: [
-      { title: '必修 · 3 门 · 9 学分', courses: [
-        ['PHIL 1100', '哲学导论', 3],
-        ['REL 1700', '世界宗教导论', 3],
-        ['PHIL 4600', '高年级研讨课', 3]
-      ] },
-      { title: '选修 · 3 门 · 9 学分', choice: true, note: '至少 1 门为 3000 级', courses: [
-        ['PHIL 2300', '伦理学导论', 3],
-        ['PHIL 2502', '形式逻辑', 3],
-        ['PHIL 2505', '批判性思维', 3],
-        ['PHIL 3307', '法律哲学', 3],
-        ['PHIL 3309', '惩罚理论', 3],
-        ['PHIL 3314', '医学与医疗伦理', 3],
-        ['REL 2700', '东方宗教', 3],
-        ['REL 2702', '西方宗教', 3],
-        ['ID 1350', '环境伦理学导论', 3],
-        ['ID 3313', '正义与人权', 3],
-        ['PHIL 4610', '哲学独立研究', 3]
-      ] }
-    ]
-  },
-  {
-    name: '心理学', source: 'Psychology', credits: '21 学分',
-    creditNote: '至少半数课程须在 Kean University 修读。',
-    groups: [
-      { title: '必修先修课 · 1 门 · 3 学分', courses: [['PSY 1000', '心理学通识', 3]] },
-      { title: '选修 · 6 门 · 18–19 学分', note: '至少覆盖下列 5 类中的 3 类' },
-      { title: '发展心理学', choice: true, courses: [
-        ['PSY 2100', '儿童心理学', 3],
-        ['PSY 2110', '青少年心理学', 3],
-        ['PSY 3110', '毕生发展心理学', 3],
-        ['PSY 3120', '成人心理学', 3, '先修 PSY 2100 或 PSY 2110'],
-        ['PSY 3130', '老年心理学', 3, '先修 PSY 2100 或 PSY 2110']
-      ] },
-      { title: '理论基础', choice: true, courses: [
-        ['PSY 3310', '学习心理学', 3],
-        ['PSY 3320', '人格理论', 3],
-        ['PSY 3360', '动机理论', 3],
-        ['PSY 3540', '异常心理学', 3],
-        ['PSY 4350', '进化心理学', 3]
-      ] },
-      { title: '应用领域', choice: true, courses: [
-        ['PSY 2000', '专业心理学', 3],
-        ['PSY 3200', '心理统计学', 3],
-        ['PSY 3300', '研究设计与分析', 3],
-        ['PSY 3410', '教育心理学', 3],
-        ['PSY 3420', '环境心理学', 3],
-        ['PSY 3660', '社区心理学', 3],
-        ['PSY 4200', '测试与评估', 3, '先修 PSY 3200'],
-        ['PSY 4230', '实验心理学', 4, '先修 PSY 3200，仅限心理学主修'],
-        ['PSY 4400', '行为分析原理', 3],
-        ['PSY 4420', '工业与组织心理学', 3],
-        ['PSY 4430', '司法心理学', 3],
-        ['PSY 4450', '心理治疗与咨询技术', 3, '先修 PSY 3540']
-      ] },
-      { title: '社会与人际研究', choice: true, courses: [
-        ['PSY 2630', '偏见与种族主义心理学 I', 3],
-        ['PSY 2640', '婚姻与家庭导论', 3],
-        ['PSY 3000', '跨文化心理学', 3],
-        ['PSY 3340', '女性心理学', 3],
-        ['PSY 3630', '社会心理学', 3],
-        ['PSY 3650', '理解自己与他人', 3],
-        ['PSY 3680', '积极心理学', 3],
-        ['PSY 4500', '嘻哈文化心理学', 3],
-        ['PSY 4630', '偏见与种族主义心理学 II', 3],
-        ['PSY 4640', '婚姻与家庭治疗', 3],
-        ['PSRT 1101', '精神康复', 3]
-      ] },
-      { title: '心智与大脑', choice: true, courses: [
-        ['PSY 3330', '意识心理学', 3],
-        ['PSY 3370', '注意心理学', 3],
-        ['PSY 3380', '艺术心理学', 3],
-        ['PSY 4360', '生理心理学', 3],
-        ['PSY 4380', '知觉心理学', 3],
-        ['PSY 4390', '认知过程', 3],
-        ['PSY 4440', '功能神经心理学', 3]
-      ] },
-      { title: '按主题归类的课程', choice: true, note: '按授课主题确定类别', courses: [
-        ['PSY 4313', '游学', 3, '须获教师许可'],
-        ['PSY 4960', '专题研究', 3, '须获教师许可'],
-        ['PSY 4970', '独立研究', 3, '须获教师许可'],
-        ['PSY 3291', '心理学实习', 1],
-        ['PSY 3292', '心理学实习', 2],
-        ['PSY 3293', '心理学实习', 3]
-      ] }
-    ],
-    minimum: 'C'
-  }
-];
 const courseCatalog = {"ACCT 2200":["会计学原理",3,"Principles of Accounting I"],"ACCT 2210":["会计学原理",3,"Principles of Accounting II"],"ACCT 3210":["中级会计",3,"Intermediate Accounting I"],"ACCT 3220":["中级会计",3,"Intermediate Accounting II"],"ACCT 3230":["联邦所得税",3,"Federal Income Tax I"],"ACCT 3231":["联邦所得税",3,"Federal Income Tax II"],"ACCT 3240":["成本会计",3,"Cost Accounting"],"ACCT 4210":["高级会计",3,"Advanced Accounting"],"ACCT 4245":["会计信息系统",3,"Accounting Information System （blan ket waiver of ACCT2232"],"ACCT 4990":["审计学",3,"Auditing"],"ACCT 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"AD 4121":["",3,"Promotional Design"],"AH 1700":["",3,"Art History: Middle Ages Humanities"],"AH 1701":["",3,"Art History: Renaissance to Modern or"],"AH 3740":["",3,"Art History - Modern Art"],"ARCH 1000":["建筑简介",3,"Intro to Architecture"],"ARCH 1101":["城市规划与建筑",4,"Studio 1:Urbanism and Architecture"],"ARCH 1102":["建设与建筑",4,"Studio 2:Construction and Architecture"],"ARCH 1201":["建筑史",3,"Architectural History"],"ARCH 1301":["手绘技能",3,"Representation 1:Hand Skills"],"ARCH 1302":["手绘技能",3,"Representation 2:Hand Skills"],"ARCH 1601":["城市设计",3,"Elements and Principles 1:Urban Design"],"ARCH 1602":["Theory 形式理论",3,"Elements and Principles 2: Formal"],"ARCH 2103":["景观",4,"Studio 3:Landscape"],"ARCH 2104":["城市建筑",6,"Studio 4:Urban Building"],"ARCH 2203":["20世纪及21世纪建筑史",3,"History 3: 20 and 21 c. Architecture"],"ARCH 2204":["Architecture 古典及理性建筑史",3,"History 4:Classical and Rational"],"ARCH 2303":["Skills 手绘技能及数字技术",3,"Representation 3:Hand and Digital"],"ARCH 2304":["Digital Skills 手绘技能及数字技术",3,"Representation 4:Hand and"],"ARCH 2603":["Ethics of Architecture 生态、环境与建筑伦理",3,"Ecology, the Environment, and the"],"ARCH 3105":["综合项目 I",6,"Studio 5:Complex Program I"],"ARCH 3106":["游学",6,"Studio 6:Travel: Rome and Union"],"ARCH 3205":["古典与理性",3,"History 5: Classical and Rational"],"ARCH 3206":["Architecture 文艺复兴及巴洛克建筑史",3,"History 6: Renaissance and Baroque"],"ARCH 3401":["结构 1",3,"Structures 1"],"ARCH 4107":["Housing 设计、规划与住房",6,"Studio 7:Urban Design, Planning,"],"ARCH 4108":["Topics 个人自选主题工作室课程",6,"Studio 8:Optional Studio: Individual"],"ARCH 4207":["城市及景观形态史",3,"History 7: Urban and Landscape Forms"],"ARCH 4208":["建筑史及理论研讨",3,"History 8: History/Theory Seminar"],"ARCH 4402":["结构 2",3,"Structures 2"],"ARCH 4403":["建筑系统",3,"Building Systems 1"],"BCHM 4115L":["",1,"Biochemistry Lab"],"BCHM 4115":["",3,"Biochemistry Lecture"],"BIO 4316L":["",1,"Immunology Lab"],"BIO 3315L":["",1,"Microbiology Lab"],"BIO 1000":["",4,""],"BIO 1300":["",4,"General Biology I"],"BIO 1400":["",4,"General Biology II"],"BIO 2910":["",3,"Essentials of Bioformatics"],"BIO 3315":["",3,"Microbiology Lecture"],"BIO 3709":["",4,"Principles of Genetics"],"BIO 4316":["",3,"Immunology Lecture"],"BIO 4970":["",3,"Seminar in Integrative Biology"],"BLAW 2051":["国际商法",3,"Business Law I"],"CHEM 2581L":["",1,"Organic Chemistry Lab"],"CHEM 2582L":["",1,"Organic Chemistry II Lab"],"CHEM 1083":["",4,"Chemistry I"],"CHEM 1084":["",4,"Chemistry II"],"CHEM 2283":["",4,"Quantitative Analysis"],"CHEM 2491":["",3,"Inorganic Chemistry"],"CHEM 2581":["",3,"Organic Chemistry I Lecture"],"CHEM 2582":["",3,"Organic Chemistry II Lecture"],"CHEM 3284":["",4,"Instrumental Method of Analysis"],"CHEM 3381":["",3,"Physical Chemistry I"],"CHEM 3382":["",3,"Physical Chemistry II"],"CHEM 3383":["",2,"Physical Chem Lab and Rec I"],"CHEM 3384":["",2,"Physical Chem Lab & Rec II"],"CHEM 4182":["",3,"Advanced Organic Preparations"],"CHEM 4481":["",3,"Advanced Inorganic Chem"],"CHEM 4483":["",3,"Inorganic Chemistry Lab (3000/4000)"],"CHEM 4908":["",3,"Seminar in Chemistry"],"COMM 1402":["口语交流",3,"Speech and Communication"],"COMM 2403":["",3,"Digital Video Production or COMM 3533 Social Media"],"COMM 2425":["",3,"Lower Free Elective*:  Interpersonal Comm"],"COMM 2503":["大众传媒",null,"Mass Media"],"COMM 2920":["",3,"Lower Free Elective*:  Intro to Journalism"],"COMM 3510":["",3,"Upper Free Elective*:  Persuasion"],"COMM 3530":["跨文化交流",null,"Communication Across Cultures"],"COMM 3590":["商业与职业沟通",3,"Bus & Professional Communication"],"COMM 3660":["公共关系",3,"Intro to Public Relations"],"COMM 3720":["传播和媒体理论",3,"Comm & Media Theory"],"COMM 3820":["",3,"News Literacy or COMM 4660 Crisis Comm"],"COMM 3960":["",3,"Issues in Communication"],"COMM 4620":["公共关系写作",3,"Public Relations Writing"],"COMM 4630":["",3,"PR Campaigns"],"COMM 4962":["",3,"Senior Research Seminar"],"CPS 1032":["计算机应用",3,"Microcomputer Applications"],"CPS 1231":["",4,"Fundamentals of Computer Science"],"CPS 2231":["",4,"Computer Programming"],"CPS 2232":["",4,"Data Structures"],"CPS 2390":["",3,"Computer Organization and Architecture"],"CPS 3250":["",3,"Computer Operating Systems"],"CPS 3440":["",3,"Analysis of Algorithms"],"CPS 3962":["",3,"Object Oriented Analysis and Design"],"CPS 4150":["",4,"Computer Architecture"],"CPS 4222":["",3,"Principles of Networking"],"CPS 4951":["",3,"Senior Capstone"],"DSN 1100":["",3,"Intro to Design & Vis Culture Design Foundation"],"DSN 1101":["",3,"Visual Form I Design Foundation"],"DSN 1102":["",3,"Visual Form II"],"DSN 1103":["",3,"Visual Techniques I Design Foundation"],"DSN 1104":["",3,"Visual Techniques II"],"DSN 1200":["",3,""],"DSN 1300":["",3,""],"DSN 2200":["",3,"Sustainable Design II Additional required"],"DSN 4000":["",3,"Critical Perspectives in Design"],"DSN 4006":["",3,"ST: Production Methods II"],"DSN 4007":["",3,"3D or Immersive or Creative Coding"],"ECON 1020":["经济学原理",3,"/ 1021 Principles of EconomicsI/II I/II"],"ECON 3000":["贫困经济学",3,"Challenges of Global Poverty （or ECON 3300 Money and Banking ）"],"ECON 3020":["中级宏观经济学",3,"Intermediate Macroeconomics"],"ECON 3021":["中级微观经济学",3,"Intermediate Microeconomics"],"ECON 3200":["经济学计量方法",3,"Quantitative Methods in Economics"],"ECON 3400":["国际经济学",3,"International Economics"],"ECON 4200":["计量经济学导论",3,"Introduction to Econometrics"],"ECON 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"ENG 1030":["",3,""],"ENG 1300":["非母语学生英语作文",6,"College Composition for Non-Native Students I (counts as 6-credit free electives) I"],"ENG 1430":["非母语学生英语作文",6,"College Composition for Non-Native Students II (counts as 1030 and a 3-credit FE) II"],"ENG 2021":["写作过程",3,"Writing Process"],"ENG 2101":["英语起源及结构",3,"Structure&Origins of English"],"ENG 2403":["世界文学",3,"World Literature"],"ENG 3021":["文化修辞",3,"Cultural Rhetoric I"],"ENG 3029":["语言及文学研究",3,"Research in Language &Literature"],"ENG 3080":["网络写作",3,"Writing for Digital Spaces"],"ENG 3090":["商务与专业写作",3,"Bus & Pro Writing"],"ENG 3091":["",3,"Technical Writing"],"ENG 3101":["语言学导论",3,"Introduction to Linguistics"],"ENG 4817":["高阶研讨会写作",3,"Senior Seminar Writing"],"ENV 1100":["",4,"Foundations of Env Sci"],"ENV 2100":["",4,"Ecosystem Sci"],"ENV 3051":["",4,"Field Biology: Terrestrial System"],"ENV 3100":["",4,"Principles of Env Soil Science"],"ES 1101":["",4,"Intro to Earth Geog. Syst."],"ES 1200":["",4,"Introduction to Geology2"],"ES 1300":["",4,"Intro to Meteorology"],"ES 2101":["",4,"GeoHydro System"],"ES 2400":["",4,"Intro to Oceanography"],"ES 3101":["",4,"Atmospheric systems2"],"ESL 0303":["学术口语演讲",3,"Academic Oral Discourse I"],"ESL 0305":["学术书面用语",3,"Academic Written Discourse I"],"ESL 0403":["学术口语演讲",3,"Academic Oral Discourse II"],"ESL 0405":["学术书面用语",3,"Academic Written Discourse II"],"FA 2277":["",3,"Sculpture, Modeling & Casting"],"FA 2288":["",3,"Furniture Making I"],"FIN 3310":["基础金融",3,"Corporate Finance I"],"FIN 3311":["基础金融",3,"Corporate Finance II II (blanket waiver of ACCT3280 Government and Fund Accounting)"],"FIN 3320":["财务报表分析",3,"Financial Statement Analysis"],"FIN 3345":["创业金融",3,"Entrepreneurial Finance"],"FIN 3350":["国际商务金融",3,"International Business Finance"],"FIN 3380":["金融衍生品",3,"Derivatives"],"FIN 4300":["投资与投资组合管理",3,"Investments & Portfolio Management"],"FIN 4310":["金融机构与市场",3,"Financial Institutions & Markets"],"FIN 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"GBUS 4320":["可持续性全球商业",3,"Sustainable Global Business & Technology"],"GBUS 4330":["商业创新",3,"Innovation & Entrepreneurship"],"GBUS 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"GD 1000":["",3,"Computers in Graphic Design"],"GD 1050":["",3,"Digital Design Foundations Major Required Course 1"],"GD 2005":["",3,"Studio Skills Major Required Course 2"],"GD 2010":["",3,"Typography I Major Required Course 5"],"GD 3010":["",3,"Typography II Major Required Course 8"],"GD 3014":["",3,"GD Design I Major Required Course 3"],"GD 3015":["",3,"GD Design II Major Required Course 6"],"GD 3030":["",3,""],"GD 3050":["",3,"Advanced Digital Design Major Required Course 10（多编号二选一）"],"GD 3100":["",3,"Branding I"],"GD 3220":["",3,"Advertising I Major Required Course 9"],"GD 3224":["",3,""],"GD 3320":["",3,"Web & Interactive Design I Major Required Course 7"],"GD 3321":["",3,"Motion I Major Required Course 4"],"GD 4007":["",3,"3D or Immersive or Creative Coding"],"GD 4099":["",3,"Graphic Portfolio I（多编号二选一）"],"GD 4101":["",3,"Advanced Digital Design Major Required Course 10（多编号二选一）"],"GD 4225":["",3,""],"GD 4300":["",3,"Graphic Portfolio I（多编号二选一）"],"GD 4310":["",3,"Graphic Portfolio II Major Required Course 12 Exhibition"],"GD 4321":["",3,""],"GE 1000":["过渡到肯恩",1,"Transition to Kean"],"GE 2021":["研究与技术",3,"Research and Technology"],"GE 2023":["研究与技术",3,"Research and Technology"],"GE 2024":["",3,"Research and Technology"],"GE 2025":["研究与技术",3,"Research & Technology"],"HIST 1062":["世界历史",3,"Worlds of History"],"ID 1350":["",3,"Intro to ENV Ethics2"],"ID 2415":["",null,"Critical & Creative Thinking Course:  Small Group Comm"],"IND 1300":["",3,"Drafting & CAD in Industrial Design"],"IND 1308":["",3,"Intro to Industrial Design"],"IND 1310":["",3,"History of Industrial Design"],"IND 2300":["",3,"Industrial Design Fundamentals"],"IND 2301":["",3,"Model Design"],"IND 2302":["",3,"Design Delineation"],"IND 2303":["",3,"Digital Visualization Techniques"],"IND 2308":["",3,"Industrial Design Studio I"],"IND 2330":["",3,"CAD & 3D Modeling"],"IND 2350":["",3,"Production Methods"],"IND 3308":["",3,"Industrial Design Studio II"],"IND 3330":["",3,"Advanced CAD Systems"],"IND 4308":["",3,"Industrial Design Studio III"],"IND 4310":["",3,"Portfolio in Industrial Design"],"INTD 1102":["",3,"INTD Introductory Studio"],"INTD 1103":["",3,"INTD Drafting Studio"],"INTD 1105":["",3,"INTD Elements & Principles Studio"],"INTD 1106":["",3,"INTD Building Fundamentals Studio"],"INTD 2101":["",3,"INTD Studio I: Residential"],"INTD 2110":["",3,"Coputer-Aied Drafting"],"INTD 2111":["",1,"Digital Representaion Registar them all (each course lasts 5 weeks"],"INTD 2131":["",3,"Architectural Lighting Design Lecture course（多编号二选一）"],"INTD 2132":["",3,"Design + Built Environment Lecture course"],"INTD 2134":["",3,"Building Const. Studio"],"INTD 2201":["",3,"Interior Design Survey I (Lecture"],"INTD 2301":["",3,"Interior Design Survey II Lecture course"],"INTD 2500":["",1,"Internship Preparation"],"INTD 3100":["",3,"INTD Studio I"],"INTD 3110":["",3,"INTD Studio II: Commercial"],"INTD 3111":["",3,"INTD Studio III: Healthcare"],"INTD 3131":["",3,"Architectural Lighting Design Lecture course（多编号二选一）"],"INTD 3134":["",3,"Materials & Finishes Lecture course"],"INTD 3136":["",3,"Life Safety Codes for Interiors Lecture course"],"INTD 3150":["",3,"INTD Research Methods Thesis"],"INTD 4110":["",3,"INTD Studio IV"],"INTD 4111":["",3,"INTD Studio III"],"INTD 4113":["",3,"INTD Studio V: Portfolio or Grad Design"],"INTD 4122":["",3,"Construction Documents"],"INTD 4140":["",3,"Business Practices"],"MATH 1016":["统计学",3,"Statistics"],"MATH 2110":["",3,"Discrete Structures"],"MATH 2400":["商业及经济学微积分",3,"Calculus for Business & Economics (or 2415 Calculus I; in place of Math 1044)"],"MATH 2415":["商业及经济学微积分",4,"Calculus I (in place of MATH 1044/1054)"],"MATH 2416":["微积分或者自由选修",4,"Calculus II (or other 3000/4000 level free electives) II ( )"],"MATH 2526":["",3,"Applied Statistics I"],"MATH 2995":["",3,"Matrix & Linear Algebra"],"MATH 3415":["",4,"Calculus III"],"MATH 3544":["",3,"Prob. and Stats"],"MATH 3700":["",3,"Big Data Computing"],"MATH 3710":["",3,"Found of Data Analytics"],"MATH 3802":["",2,"Independent Study in Math"],"MATH 4710":["",3,"Data Visualization"],"MATH 4720":["",3,"Stat Data Mining"],"MATH 4890":["",3,"Senior Seminar"],"MGS 2030":["管理学原理",3,"Principles of Management"],"MGS 2150":["商业统计及应用",4,"Business Statistics"],"MGS 3001":["商业编程或者自由选修",3,"Python Programming for Business (or other 3000/4000 free electives) Python ( )"],"MGS 3013":["创业学",3,"Entrepreneurship"],"MGS 3025":["国际经济与贸易",3,"International Business & Trade"],"MGS 3030":["人力资源管理",3,"HR Management*"],"MGS 3032":["组织行为学",3,"Organizational Behavior"],"MGS 3035":["国际管理学",3,"International Management"],"MGS 3040":["管理信息系统",3,"Management Info Systems"],"MGS 3041":["高阶管理信息系统",3,"Advanced MIS"],"MGS 3050":["谈判策略",3,"Negotiation Strategies*"],"MGS 3100":["运营管理",3,"(old MGS4010) Operations Management"],"MGS 3101":["商业分析基础或商业数据挖掘或统计数据挖掘",3,"Foundations of Business Analytics, or MGS 3701 Data Mining in Business (or MATH 4720 Statistical Data Mining) ， （ ）"],"MGS 3150":["供应链管理基础",3,"(old MGS4120) Intro to Supply Chain Management"],"MGS 3360":["社会创业",3,"Social Entrepreneurship"],"MGS 3501":["商业数据库管理或其他专业选修",3,"Database Management in Business (or other Major elective*) （ *）"],"MGS 3520":["商业道德与公司责任",3,"Bus Ethics & Corp Responsibility"],"MGS 3701":["商业数据挖掘",3,"/MKT 3950 Data Mining in Business"],"MGS 4701":["商业分析综合应用",3,"Integrative Applications of Business Analytics"],"MGS 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"MGS 4999":["综合商务战略",3,"Integrative Business Strategy"],"MKT 2500":["营销学原理",3,"Principles of Marketing"],"MKT 3490":["网络营销",3,"Internet Marketing"],"MKT 3510":["消费者行为学",3,"Consumer Behavior"],"MKT 3550":["市场研究",3,"Marketing Research"],"MKT 3650":["营销渠道",3,"Marketing Channels (blanket approved GBUS Elective)"],"MKT 3720":["物流及运输",3,"Logistics and Transportation*"],"MKT 4220":["国际市场营销",3,"International Marketing"],"MKT 4300":["新产品开发",3,"New Product Development"],"MKT 4500":["营销战略研讨",3,"Seminar in Marketing Strategy"],"MKT 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"PHY 2091":["",4,"/2095 or CHEM*1083"],"PHYS 2091":["",4,"General Physics I"],"PHYS 2092":["",4,"General Physics I"],"PHYS 2095":["",4,"Physics I"],"PHYS 2196":["",4,"Physics II"],"PHYS 2197":["",4,"Physics III"],"PSY 1000":["心理学通识",3,"General Psychology"],"PSY 2000":["专业心理学",3,"Professional Psychology"],"PSY 3200":["心理统计学",3,"Psychological Statistics"],"PSY 4200":["测试与评估",3,"Tests and Measurements"],"PSY 4230":["实验心理学",4,"Experimental Psychology"],"PSY 4940":["当代心理问题",3,"Seminar: Issues in Contemporary Psychology"],"SUST 1000":["",3,"Intro to Sust Sci"],"SUST 4300":["",3,"Independent Practicum"],"TECH 2920":["",3,"Computer Systems"]};
 
 const Core = (() => {
@@ -317,7 +155,7 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
   plan.minorCourses = new Map()
   for (const minor of minorPlans) {
     for (const [groupIndex, group] of minor.groups.entries()) {
-      group.slotIds = Array.from({ length: group.legacySlots || group.slots || 0 }, (_, index) => {
+      group.slotIds = Array.from({ length: group.maxSlots || group.slots || 0 }, (_, index) => {
         const id = 'minor-elective:' + minor.source + ':' + groupIndex + ':' + index
         plan.minorCourses.set(id, {
           id, name: '待选择', code: '', credits: group.slotCredits, system: 'US',
@@ -325,6 +163,7 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
         })
         return id
       })
+      if (group.reference) continue
       for (const [code, name, credits] of group.courses || []) {
         plan.minorCourses.set(code, { id: code, code, name: name || code, credits, system: 'US', category: '' })
       }
@@ -1444,17 +1283,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return [...selectedElectives].filter(([id]) => id === slotId || electiveComponent(id)?.slotId === slotId)
   }
 
-  const minorDocMap = {
-    'Accounting': { file: './docs/Minor-Accounting.pdf', label: 'Accounting-Minor.pdf' },
-    'Computer Science': { file: './docs/Minor-Computer-Science.pdf', label: 'Computer-Science-Minor.pdf' },
-    'Economics': { file: './docs/Minor-Economics.pdf', label: 'Economics-Minor.pdf' },
-    'Fintech': { file: './docs/Minor-Fintech.pdf', label: 'Fintech-Minor.pdf' },
-    'Management': { file: './docs/Minor-Management.pdf', label: 'Management-Minor.pdf' },
-    'Mathematics': { file: './docs/Minor-Mathematics.pdf', label: 'Mathematical-Sciences-Minor.pdf' },
-    'Philosophy and Religion': { file: './docs/Minor-Philosophy-and-Religion.pdf', label: 'Philosophy-and-Religion-Minor.pdf' },
-    'Psychology': { file: './docs/Minor-Psychology.pdf', label: 'Psychology-Minor.pdf' }
-  }
-
   function renderMinorRequirements(animated = false) {
     const container = $('minor-requirements')
     const minor = minorPlans.find(item => item.source === selectedMinor)
@@ -1464,10 +1292,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return
     }
     const majorCourses = new Map(courseViews(data, 'US').map(course => [course.id, course]))
-    const docInfo = minorDocMap[minor.source]
     const renderMinorCourseRows = (group, rows) => rows.length ? `<div class="registration-list">${rows.map(([code, title, credits, note]) => {
       const major = majorCourses.get(code)
-      const course = major || plan.minorCourses.get(code)
+      const course = major || plan.minorCourses.get(code) || { id: code, code, system: 'US' }
       const record = getRecord(data, 'US', code)
       const displayedCredits = course.fixedCredits ? course.credits : record.courseCredits ?? credits ?? course.credits
       const badge = statusClass(record.status)
@@ -1480,15 +1307,23 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           ${note ? `<span class="course-meta">${escape(note)}</span>` : ''}
         </div>
         <div class="course-actions">
-          <button class="edit-label minor-edit" data-course="${escape(code)}" data-curriculum="US">编辑</button>
+          ${group.reference ? '' : `<button class="edit-label minor-edit" data-course="${escape(code)}" data-curriculum="US">编辑</button>`}
           <span class="badge ${badge}">${statusText}</span>
         </div>
       </div>`
     }).join('')}</div>` : ''
 
     const groupRows = g => {
-      const sIds = (g.slotIds || []).filter((id, idx) => idx < g.slots || Object.hasOwn(data.US.records, id))
-      return [...(g.courses || []), ...sIds.map(id => [id, '待选择'])]
+      let visibleSlots = g.slots || 0
+      if (g.maxSlots) {
+        const lastFilled = g.slotIds.findLastIndex(id => {
+          const record = data.US.records[id]
+          return record?.courseName || record?.courseCode || record?.grade || record?.score
+        })
+        visibleSlots = Math.max(visibleSlots, lastFilled + 2)
+      }
+      const ids = g.slotIds.filter((id, index) => index < visibleSlots || Object.hasOwn(data.US.records, id))
+      return [...(g.courses || []), ...ids.map(id => [id, '待选择'])]
     }
 
     const blocks = []
@@ -1510,7 +1345,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           <div class="minor-subgroups">${subs.join('')}</div>
         </details>`)
       } else {
-        blocks.push(`<details class="card minor-group" open>
+        blocks.push(`<details class="card minor-group"${group.reference ? '' : ' open'}>
           <summary><span>${escape(group.title)}${group.note ? `<small class="minor-note">${escape(group.note)}</small>` : ''}</span><span class="disclosure-control">${disclosureLabel}</span></summary>
           ${renderMinorCourseRows(group, rows)}
         </details>`)
@@ -1521,8 +1356,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       <section class="card registration-header minor-overview">
         <div class="minor-credit-heading">
           <div class="minor-credit-title"><h3>学分要求</h3><strong>${escape(minor.credits || '总学分未注明')}</strong></div>
-          ${docInfo ? `<a href="${docInfo.file}" download="${docInfo.label}" target="_blank" rel="noopener" class="doc-download-pill">下载官方PDF</a>` : ''}
+          <a href="./docs/${escape(minor.document)}" download="${escape(minor.document)}" target="_blank" rel="noopener" class="doc-download-pill">下载官方PDF</a>
         </div>
+        ${minor.minimum ? `<p class="course-meta minor-credit-note">最低成绩要求 ${escape(minor.minimum)}${minor.letterGrade ? '（等级制）' : ''}</p>` : ''}
         ${minor.creditNote ? `<p class="course-meta minor-credit-note">${escape(minor.creditNote)}</p>` : ''}
       </section>
       <div class="minor-groups">${blocks.join('')}</div>
@@ -1712,7 +1548,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     let groups
     if (source === 'minor') {
       groups = minorPlans.map(minor => {
-        const ids = minor.groups.flatMap(group => [...(group.courses || []).map(([id]) => id), ...group.slotIds])
+        const ids = minor.groups.filter(group => !group.reference)
+          .flatMap(group => [...(group.courses || []).map(([id]) => id), ...group.slotIds])
         const options = optionsFor(ids)
         return `<details class="registration-option-group">
           <summary><span>${escape(minor.name)}</span><span class="disclosure-control">${disclosureLabel}</span></summary>
@@ -1967,6 +1804,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     for (const minor of system === 'US' ? minorPlans : []) {
       for (const group of minor.groups) {
+        if (group.reference) continue
         const courses = (group.courses || []).map(([id, name, credits]) => ({ id, name, credits }))
         for (const id of group.slotIds) {
           const record = getRecord(data, 'US', id)
