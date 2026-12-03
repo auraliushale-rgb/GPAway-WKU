@@ -1142,18 +1142,36 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return course.countsGpa === false ? '不计入绩点' : ''
   }
 
-  function electiveGradeSummary(parts) {
-    const scores = parts.filter(part => part.score !== '').map(part => Number(part.score))
-    const letters = parts.filter(part => !part.score && part.letter)
-      .map(part => part.code + ' ' + part.letter)
-    const details = []
-    if (scores.length) {
-      const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length
-      const label = scores.length > 1 ? '均分' : '成绩'
-      details.push(label + ' ' + Number(mean.toFixed(2)))
+  function gradeSummary(scoreLabel, score, letter, point) {
+    const text = `${scoreLabel} ${score || '—'} · 等第 ${letter || '—'} · 绩点 ${point || '—'}`
+    return `<span class="course-grade-summary">${escape(text)}</span>`
+  }
+
+  function electiveGradeSummary(course) {
+    const graded = course.gradeParts.filter(part => part.score !== '' || part.letter)
+    if (!graded.length) return ''
+    const rules = parseRules(data[course.system].rules)
+    if (graded.length > 1 && graded.every(part => part.score !== '')) {
+      const mean = graded.reduce((sum, part) => sum + Number(part.score), 0) / graded.length
+      const score = String(Number(mean.toFixed(2)))
+      const { grade } = scoreConversion(score, course.system, rules)
+      const point = (Core.matchGrade(rules, score) || Core.matchGrade(rules, grade))?.point
+      return gradeSummary('均分', score, grade, point?.toFixed(2))
     }
-    if (letters.length) details.push('等第 ' + letters.join('、'))
-    return details.length ? `<span class="course-grade-summary">${escape(details.join(' · '))}</span>` : ''
+
+    const withScore = graded.find(part => part.score !== '')
+    const results = graded.map(part => {
+      const letter = part.letter && !recordedScore({ grade: part.letter })
+        ? part.letter : scoreConversion(part.score, course.system, rules).grade
+      const point = part.point ?? Core.matchGrade(rules, letter)?.point
+      const prefix = graded.length > 1 ? part.code + ' ' : ''
+      return {
+        letter: prefix + (letter || '—'),
+        point: prefix + (point?.toFixed(2) || '—')
+      }
+    })
+    return gradeSummary('成绩', withScore?.score, results.map(result => result.letter).join('、'),
+      results.map(result => result.point).join('、'))
   }
 
   function courseSummary(course, showGrade = false, showCodeBlocks = false) {
@@ -1166,7 +1184,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       ? codes.map(number => `<span class="course-code-block">${escape(number)}</span>`).join(' ') +
         (credits ? ` <span class="course-pair-credits">${escape(credits)}</span>` : '')
       : escape([codes.join(' / '), credits].filter(Boolean).join(' · '))
-    let gradeLine = showGrade && course.gradeParts ? electiveGradeSummary(course.gradeParts) : ''
+    let gradeLine = showGrade && course.gradeParts ? electiveGradeSummary(course) : ''
     if (showGrade && !course.gradeParts && (course.grade || course.score || course.letterGrade)) {
       const raw = course.grade || ''
       const legacyScore = /^\d+(?:\.\d+)?$/.test(raw)
@@ -1177,7 +1195,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const effective = legacyScore && !conversion.configured ? conversion.grade : raw
       const point = Core.matchGrade(rules, effective)?.point
       const displayedPoint = creditNote ? 'P' : point == null ? '—' : point.toFixed(2)
-      gradeLine = `<span class="course-grade-summary">成绩 ${escape(score || '—')} · 等第 ${escape(letter || '—')} · 绩点 ${displayedPoint}</span>`
+      gradeLine = gradeSummary('成绩', score, letter, displayedPoint)
     }
     return `<span><span class="course-title">${escape(name).replace(/([（(][^）)]*学分[^）)]*[）)])/g, '<span class="credit-paren">$1</span>')}</span><span class="course-meta${boxed ? ' course-meta-paired' : ''}">${meta}
       ${creditNote ? `<span class="course-credit-note">${creditNote}</span>` : ''}</span>${gradeLine}</span>`
