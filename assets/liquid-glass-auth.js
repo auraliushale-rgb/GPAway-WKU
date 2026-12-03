@@ -735,14 +735,45 @@
     });
 
     /* Native Settings Subpage Push/Pop Navigation (NOT popups!) */
-    function showSettingsRoot() {
-      settingsSubpages.forEach(p => { p.hidden = true; });
-      if (settingsRootView) {
-        settingsRootView.hidden = false;
-        settingsRootView.classList.add('is-pop-in');
+    const settingsPanels = [settingsRootView, ...settingsSubpages];
+    let activeSettingsPanel = settingsRootView;
+    let panelAnimations = [];
+    function switchSettingsPanel(next, forward) {
+      const previous = activeSettingsPanel;
+      panelAnimations.forEach(animation => animation.cancel());
+      panelAnimations = [];
+      const moving = next !== previous && !reduceMotion.matches && !settingsPageEl.hidden;
+      const previousTop = moving ? previous.offsetTop : 0;
+      activeSettingsPanel = next;
+      for (const panel of settingsPanels) {
+        panel.classList.remove('settings-departing');
+        panel.hidden = panel !== next && !(moving && panel === previous);
+        panel.inert = panel !== next;
       }
-      if (settingsPageHead) settingsPageHead.hidden = false;
+      settingsPageHead.hidden = next !== settingsRootView;
       window.scrollTo(0, 0);
+      if (!moving) return;
+      previous.style.setProperty('--outgoing-top', previousTop + 'px');
+      previous.classList.add('settings-departing');
+      const distance = window.matchMedia('(max-width:760px)').matches ? 82 : 45;
+      const dx = forward ? distance : -distance;
+      const timing = { duration: forward ? 265 : 225, easing: 'cubic-bezier(.19,.78,.24,1)' };
+      const departure = previous.animate([{transform:'translateX(0)', opacity:1},
+        {transform:`translateX(${-dx * .55}px)`, opacity:0}], {...timing, fill:'both'});
+      const arrival = next.animate([{transform:`translateX(${dx}px)`, opacity:.25},
+        {transform:'translateX(0)', opacity:1}], timing);
+      panelAnimations = [departure, arrival];
+      departure.onfinish = () => {
+        if (activeSettingsPanel === previous) return;
+        previous.hidden = true;
+        previous.classList.remove('settings-departing');
+        departure.cancel();
+      };
+    }
+    function showSettingsRoot() {
+      const returnTarget = activeSettingsPanel.id.replace('settings-sub-', '');
+      switchSettingsPanel(settingsRootView, false);
+      if (!settingsPageEl.hidden) settingsRootView.querySelector(`[data-settings-open="${returnTarget}"]`)?.focus({preventScroll:true});
     }
 
     function openSettingsSubpage(name) {
@@ -767,11 +798,8 @@
         if (profileUserLabel) profileUserLabel.textContent = acct ? '@' + acct.username : '';
         renderAvatarCircle(profileAvatarPreview, pendingAvatarDataUrl);
       }
-      if (settingsRootView) settingsRootView.hidden = true;
-      if (settingsPageHead) settingsPageHead.hidden = true;
-      settingsSubpages.forEach(p => { p.hidden = p !== target; });
-      target.classList.add('is-push-in');
-      window.scrollTo(0, 0);
+      switchSettingsPanel(target, true);
+      target.querySelector('[data-settings-back]')?.focus({preventScroll:true});
     }
 
     document.querySelectorAll('[data-settings-open]').forEach(btn => {
@@ -2442,6 +2470,7 @@
         kwPreview.appendChild(row);
       }
       kwSubmit.disabled = false;
+      GPAwayMotion.stagger(kwPreview, '.kw-preview-row');
     }
 
     function openSyncDialog(mode) {
@@ -2540,8 +2569,8 @@
       selectedBrowser = BROWSER_META[name] ? name : 'chrome';
       const meta = BROWSER_META[selectedBrowser];
       browserOptions.forEach(btn => btn.classList.toggle('is-selected', btn.dataset.browser === selectedBrowser));
-      if (browserTip) browserTip.textContent = meta.tip;
-      if (pluginDlConfirm) pluginDlConfirm.textContent = meta.btn;
+      GPAwayMotion.changeText(browserTip, meta.tip);
+      GPAwayMotion.changeText(pluginDlConfirm, meta.btn);
     }
 
     function openPluginDownloadDialog() {

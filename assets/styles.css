@@ -4717,6 +4717,99 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
   .sketch-canvas-wrap { max-width: 260px; }
 }
 
+/* Shared feedback stays on compositor transforms and bounded, clipped surfaces. */
+.ripple-anchor { position: relative; }
+button > .press-ripple, a > .press-ripple {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+}
+.press-ripple i { position: absolute; border-radius: 50%; background: currentColor; pointer-events: none; }
+.copy-stack { display: inline-grid; vertical-align: baseline; }
+.copy-stack > span { grid-area: 1 / 1; }
+.copy-stack [data-copy]::before { content: attr(data-copy); }
+.copy-stack [data-copy] { pointer-events: none; }
+#settings-page { position: relative; }
+#settings-page:has(> .settings-departing) { overflow-x: clip; }
+#settings-page > .settings-departing { position: absolute; inset-inline: 0; top: var(--outgoing-top); pointer-events: none; }
+dialog .dialog-head { touch-action: none; cursor: grab; }
+dialog .dialog-head:active { cursor: grabbing; }
+dialog .dialog-head button { cursor: pointer; }
+
+.registration-source, .m-subpills { position: relative; padding-bottom: 7px; }
+.registration-source::after, .m-subpills::after {
+  content: "";
+  position: absolute;
+  inset: auto auto 1px 0;
+  width: 50%;
+  height: 2px;
+  background: linear-gradient(currentColor,currentColor) center / 24px 2px no-repeat;
+  color: var(--ink-secondary);
+  pointer-events: none;
+  transition: transform 265ms cubic-bezier(.2,.78,.25,1);
+}
+.registration-source:has([data-registration-source="minor"][aria-pressed="true"])::after { transform: translateX(100%); }
+.m-subpills::after { width: calc((100% + 6px) / 3); left: -3px; }
+.m-subpills:has([data-m-view="planned"][aria-selected="true"])::after { transform: translateX(100%); }
+.m-subpills:has([data-m-view="minor"][aria-selected="true"])::after { transform: translateX(200%); }
+
+.doc-download-pill { position: relative; }
+.doc-download-pill[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 12px 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(100deg, #c4c8cd, #fff, #c4c8cd) 0 / 210% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .doc-download-pill[aria-busy="true"]::after { animation: download-shimmer 1050ms ease-in-out infinite; }
+}
+@keyframes download-shimmer { from { background-position: 140% 0; } to { background-position: -40% 0; } }
+.file-skeleton { display: grid; gap: 7px; margin: 10px 0; color: var(--ink-secondary); font-size: 14px; }
+.file-skeleton i {
+  position: relative;
+  overflow: hidden;
+  height: 8px;
+  border-radius: 4px;
+  width: 84%;
+  background: rgb(69 76 87 / 10%);
+}
+.file-skeleton i:nth-last-child(2) { width: 66%; }
+.file-skeleton i:last-child { width: 46%; }
+.file-skeleton i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 80%), transparent);
+}
+
+.year-chart { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.year-column { display: grid; justify-items: center; gap: 5px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.year-track {
+  display: flex;
+  align-items: flex-end;
+  width: 18px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+  background: rgb(64 71 83 / 8%);
+  border-bottom: 1px solid var(--separator-strong);
+}
+.year-track i { width: 100%; transform-origin: center bottom; background: #646e79; border-radius: 4px 4px 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  details[open] .year-track i { animation: year-bar-grow 440ms var(--ease-out) var(--bar-delay) backwards; }
+  details[open] .year-value { animation: year-value-in 350ms var(--ease-out) var(--bar-delay) backwards; }
+  .file-skeleton i::after { animation: file-highlight 1100ms ease-in-out infinite; }
+  :is(.m-pill, .m-seg-btn, .auth-tab, .mobile-auth-back):active { scale: .98; }
+}
+@keyframes year-bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes year-value-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes file-highlight { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
 /* ============================================================================
    ACCESSIBILITY FALLBACKS
    ============================================================================ */

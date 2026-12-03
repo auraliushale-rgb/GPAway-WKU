@@ -1020,11 +1020,14 @@ module.exports = { courseViews, courseResult, summarize }
       ${line('专业最低绩点', '2.30')}
       <div class="detail-block">
         <h3>各学年学分进度</h3>
-        ${plan.years.map(year => {
+        <div class="year-chart">${plan.years.map((year, index) => {
           const yearly = summarize(courses.filter(course => course.year === year))
-          return `<div class="year-line"><div class="year-label"><span>${year}</span><span>${yearly.completed} / ${yearly.total}</span></div>
-            <progress value="${yearly.completed}" max="${yearly.total}" aria-label="${year}学分进度"></progress></div>`
-        }).join('')}
+          return `<div class="year-column" style="--bar-delay:${index * 34}ms">
+            <span class="year-value">${yearly.completed} / ${yearly.total}</span>
+            <div class="year-track" role="meter" aria-label="${year}已获学分" aria-valuemin="0" aria-valuemax="${yearly.total}" aria-valuenow="${yearly.completed}">
+              <i style="height:${Math.min(100, yearly.percent)}%"></i>
+            </div><span>${year}</span></div>`
+        }).join('')}</div>
       </div>` : `
       <div class="detail-block">
         <h3>形势与政策</h3>
@@ -1206,6 +1209,7 @@ module.exports = { courseViews, courseResult, summarize }
       if (el.textContent.includes('习近平')) el.classList.add('is-allow-wrap')
     })
     filterCourses()
+    GPAwayMotion.stagger(list, '.registered-course, .planned-course, button.course-button')
     if (animated) {
       const surface = list.querySelector('.registration-list') || (phoneLayout.matches && list.firstElementChild) || list
       enter(surface, 6)
@@ -1431,6 +1435,7 @@ module.exports = { courseViews, courseResult, summarize }
       picker.toggleAttribute('data-first-screen', prioritizeVisible)
       picker.showModal()
       enter(picker)
+      GPAwayMotion.stagger($('registration-options'), '.registration-option')
       if (prioritizeVisible) {
         revealing.get(picker).finished.then(showFullPicker, showFullPicker)
       }
@@ -1492,7 +1497,7 @@ module.exports = { courseViews, courseResult, summarize }
     list.scrollTop = 0
     syncRegistrationSelection()
     message('registration-error', '')
-    if ($('registration-dialog').open) enter(list, 4)
+    if ($('registration-dialog').open) GPAwayMotion.stagger(list, source === 'plan' ? '.registration-option' : '.registration-option-group > summary')
   }
   function showFullPicker() {
     $('registration-dialog').removeAttribute('data-first-screen')
@@ -1600,7 +1605,12 @@ module.exports = { courseViews, courseResult, summarize }
       return
     }
     selectedRegistrations.clear()
+    const submit = $('registration-submit')
+    const defaultLabel = submit.textContent
+    submit.disabled = true
+    GPAwayMotion.changeText(submit, '已添加 ' + ids.length + ' 门')
     await closeDialog(dialog)
+    submit.textContent = defaultLabel
     renderCourses(true)
     window.__gpawaySafeFocus?.($('add-registration'))
     announce(`已添加 ${ids.length} 门注册课程`)
@@ -1675,7 +1685,7 @@ module.exports = { courseViews, courseResult, summarize }
     }).join('') + '</div>' : ''
     results.hidden = !matches.length
     $('course-feedback').textContent = matches.length ? '找到 ' + matches.length + ' 门课程' : '无匹配课程'
-    if (wasHidden && matches.length) enter(results, 8)
+    if (wasHidden && matches.length) GPAwayMotion.stagger(results, '.search-course')
   }
   function renderUnlinkedGrades() {
     const rows = Object.entries(data.US.records).filter(([, record]) => record.unlinkedGrade && !Core.hasCourseGrade(record))
@@ -1922,6 +1932,8 @@ module.exports = { courseViews, courseResult, summarize }
 
   function resetImport() {
     pendingImport = null
+    $('import-loading').hidden = true
+    $('import-source').removeAttribute('aria-busy')
     message('import-preview', '')
     message('import-error', '')
     $('import-submit').textContent = '检查备份'
@@ -2055,6 +2067,7 @@ module.exports = { courseViews, courseResult, summarize }
     const backup = JSON.stringify(data, null, 2) + '\n'
     $('export-source').value = backup
     $('download-backup').href = 'data:application/json;charset=utf-8,' + encodeURIComponent(backup)
+    $('copy-backup').textContent = '复制文本'
     $('export-message').textContent = '下载文件，或把完整文本保存到你选择的位置。'
     $('export-dialog').showModal()
     enter($('export-dialog'))
@@ -2063,7 +2076,8 @@ module.exports = { courseViews, courseResult, summarize }
   $('copy-backup').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText($('export-source').value)
-      $('export-message').textContent = '备份文本已复制。'
+      GPAwayMotion.changeText($('copy-backup'), '已复制 ✓')
+      GPAwayMotion.changeText($('export-message'), '备份文本已复制。')
     } catch {
       window.__gpawaySafeFocus?.($('export-source'))
       $('export-source').select()
@@ -2080,9 +2094,11 @@ module.exports = { courseViews, courseResult, summarize }
     const sequence = ++importSequence
     resetImport()
     const file = event.target.files[0]
-    if (!file) return
+    if (!file) { $('import-submit').disabled = false; return }
     $('import-source').value = ''
     $('import-submit').disabled = true
+    $('import-source').setAttribute('aria-busy', 'true')
+    const hint = setTimeout(() => { if (sequence === importSequence) $('import-loading').hidden = false }, 120)
     try {
       if (file.size > 1024 * 1024) throw new Error('备份文件超过 1 MB。')
       const source = await file.text()
@@ -2090,7 +2106,12 @@ module.exports = { courseViews, courseResult, summarize }
     } catch (error) {
       if (sequence === importSequence) message('import-error', '无法读取备份文件。' + error.message)
     } finally {
-      if (sequence === importSequence) $('import-submit').disabled = false
+      clearTimeout(hint)
+      if (sequence === importSequence) {
+        $('import-submit').disabled = false
+        $('import-loading').hidden = true
+        $('import-source').removeAttribute('aria-busy')
+      }
     }
   })
   $('import-dialog').addEventListener('close', () => { importSequence += 1 })
@@ -2114,7 +2135,7 @@ module.exports = { courseViews, courseResult, summarize }
       const count = Object.keys(pendingImport.US.records).length + Object.keys(pendingImport.China.records).length
       message('import-error', '')
       message('import-preview', `已读取 ${count} 条课程记录。确认恢复后将替换当前记录和设置。`)
-      $('import-submit').textContent = '确认恢复'
+      GPAwayMotion.changeText($('import-submit'), '确认恢复')
     } catch (error) {
       message('import-error', error instanceof SyntaxError ? '请选择或粘贴完整的备份数据。' : error.message)
     }
