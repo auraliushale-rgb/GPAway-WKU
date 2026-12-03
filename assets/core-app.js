@@ -414,14 +414,19 @@ module.exports = { referenceRules, initialState, importProgress }
 
   const storage = {
     readFailed: false,
+    repairSaveFailed: false,
     getStorageSync(key) {
       syncChinaPlanForAccount()
       const targetKey = scopedStorageKey(key)
+      this.repairSaveFailed = false
       try {
         if (!isSilasAccount()) {
           const source = localStorage.getItem(targetKey)
           if (source === null) return blankAccountState()
-          const decoded = store.decode(source)
+          const decoded = store.decode(source, repaired => {
+            try { localStorage.setItem(targetKey, JSON.stringify(repaired)) }
+            catch { this.repairSaveFailed = true }
+          })
           if (!decoded.registrations) decoded.registrations = {}
           return decoded
         }
@@ -494,7 +499,28 @@ function recordValid(record) {
     record.grade.length <= 32 && record.requirement.length <= 120 && record.notes.length <= 300
 }
 
-function decode(source) {
+function gradeFields(record) {
+  const fields = { grade: record.grade, credit: record.credit }
+  if (typeof record.score === 'string' && /^\d+(?:\.\d+)?$/.test(record.score) && Number(record.score) <= 100) {
+    fields.score = record.score
+  }
+  if (typeof record.letterGrade === 'string') fields.letterGrade = record.letterGrade.slice(0, 32)
+  if (record.gradeMode === 'score') fields.gradeMode = 'score'
+  return fields
+}
+
+function clearCourseGrade(record) {
+  record.status = 0
+  record.grade = ''
+  record.credit = 0
+  delete record.score
+  delete record.letterGrade
+  delete record.gradeMode
+  delete record.standaloneGrade
+  delete record.unlinkedGrade
+}
+
+function decode(source, persistRepair) {
   const data = JSON.parse(source)
   if (!data || data.version !== 1) throw new Error('请粘贴有效的学业数据备份')
   const validSeason = typeof data.currentTerm === 'string' && /^[0-3]-(秋季|冬季|春季|夏季)$/.test(data.currentTerm)
@@ -510,6 +536,8 @@ function decode(source) {
       restored.registrations[term] = [...new Set(ids)]
     }
   }
+  const registered = new Set(Object.values(restored.registrations || {}).flat())
+  let repaired = false
   restored.currentTerm = data.currentTerm
   for (const system of ['US', 'China']) {
     const entry = data[system]
@@ -537,18 +565,36 @@ function decode(source) {
           record.courseCredits >= 1 && record.courseCredits <= 12) {
         clean.courseCredits = record.courseCredits
       }
-      if (typeof record.score === 'string' && /^\d+(?:\.\d+)?$/.test(record.score) && Number(record.score) <= 100) {
-        clean.score = record.score
+      Object.assign(clean, gradeFields(record))
+      if (system === 'US') {
+        const saved = record.unlinkedGrade
+        if (saved && typeof saved.grade === 'string' && saved.grade.length <= 32 && [0, 1, 2].includes(saved.credit)) {
+          clean.unlinkedGrade = gradeFields(saved)
+        }
+        if (hasCourseGrade(clean) && !registered.has(id)) {
+          if (!restored.registrations || record.standaloneGrade === true) {
+            // Transcript-only backups predate registration lists.
+            clean.standaloneGrade = true
+          } else {
+            // Old removals left the grade behind. Preserve it separately because
+            // older backups also allowed a minor grade to be entered independently.
+            const archived = gradeFields(clean)
+            clearCourseGrade(clean)
+            clean.unlinkedGrade = archived
+            clearCourseGrade(record)
+            record.unlinkedGrade = archived
+            repaired = true
+          }
+        }
       }
-      if (typeof record.letterGrade === 'string') clean.letterGrade = record.letterGrade.slice(0, 32)
-      if (record.gradeMode === 'score') clean.gradeMode = 'score'
       restored[system].records[id] = clean
     }
   }
+  if (repaired) persistRepair?.(data)
   return restored
 }
 
-module.exports = { statuses, creditOptions, getRecord, load, save, decode, canEditCourseIdentity, isPlannedElective }
+module.exports = { statuses, creditOptions, getRecord, load, save, decode, clearCourseGrade, canEditCourseIdentity, isPlannedElective }
     return module.exports
   })((name => name === '../data/plan' ? plan : rules), storage)
   const readRecord = store.getRecord
@@ -1501,13 +1547,7 @@ module.exports = { courseViews, courseResult, summarize }
       updateData(next => {
         next.registrations[term] = next.registrations[term].filter(courseId => courseId !== id)
         if (recordBefore && removesLastRegistration) {
-          const record = next.US.records[id]
-          record.status = 0
-          record.grade = ''
-          record.credit = 0
-          delete record.score
-          delete record.letterGrade
-          delete record.gradeMode
+          Core.clearCourseGrade(next.US.records[id])
         }
       })
     } catch (error) {
@@ -1519,7 +1559,7 @@ module.exports = { courseViews, courseResult, summarize }
     renderCourses(true)
     window.__gpawaySafeFocus?.($('add-registration'))
     function undoRemoval() {
-      if (Object.values(registrationData()).some(ids => ids.includes(id))) {
+      if (registrationData()[term]?.includes(id) || (removesLastRegistration && Object.values(registrationData()).some(ids => ids.includes(id)))) {
         announce('课程已在注册列表中')
         return
       }
@@ -1637,10 +1677,43 @@ module.exports = { courseViews, courseResult, summarize }
     $('course-feedback').textContent = matches.length ? '找到 ' + matches.length + ' 门课程' : '无匹配课程'
     if (wasHidden && matches.length) enter(results, 8)
   }
+  function renderUnlinkedGrades() {
+    const rows = Object.entries(data.US.records).filter(([, record]) => record.unlinkedGrade && !Core.hasCourseGrade(record))
+    $('unlinked-grades').hidden = !rows.length
+    $('unlinked-grade-list').innerHTML = rows.map(([id, record]) => {
+      const course = registrationCourse(id)
+      const { name, code } = courseIdentity(course, record)
+      const saved = record.unlinkedGrade
+      const grade = [...new Set([saved.score, saved.letterGrade, saved.grade].filter(Boolean))].join(' / ')
+      return `<div class="line-item"><span>${escape(name)} · ${escape(code)} · ${escape(grade)}</span>
+        <button type="button" class="button secondary" data-restore-grade="${escape(id)}">恢复成绩</button></div>`
+    }).join('')
+  }
+  $('unlinked-grade-list').addEventListener('click', event => {
+    const button = event.target.closest('[data-restore-grade]')
+    if (!button) return
+    const id = button.dataset.restoreGrade
+    try {
+      updateData(next => {
+        const record = next.US.records[id]
+        if (!record?.unlinkedGrade || Core.hasCourseGrade(record)) return
+        Object.assign(record, record.unlinkedGrade, { status: 2 })
+        delete record.unlinkedGrade
+        if (!Object.values(next.registrations || {}).some(ids => ids.includes(id))) record.standaloneGrade = true
+      })
+    } catch (error) {
+      announce(error.message)
+      return
+    }
+    render()
+    announce('成绩已恢复')
+  })
+
   function preparePage(target) {
     if (preparedPages.has(target)) return
     if (target === 'home') renderHome()
     else {
+      renderUnlinkedGrades()
       $('current-term-picker').innerHTML = termPicker('current-term', '美方当前学期', Core.currentTermKey(data), true)
       $('rules-us-state').textContent = data.US.rules.trim() ? '已配置' : '待配置'
       $('rules-china-state').textContent = data.China.rules.trim() ? '已配置' : '待配置'
@@ -1937,6 +2010,13 @@ module.exports = { courseViews, courseResult, summarize }
     const record = courseDraft()
     if (record.status === 3) record.status = 1
     const { id, system: key } = activeCourse
+    if (key === 'US' && !identityOnly) {
+      delete record.unlinkedGrade
+      delete record.standaloneGrade
+      if (Core.hasCourseGrade(record) && !Object.values(registrationData()).some(ids => ids.includes(id))) {
+        record.standaloneGrade = true
+      }
+    }
     const wasComplete = getRecord(data, key, id).status === 2
     try {
       updateData(next => { next[key].records[id] = record })
@@ -2041,9 +2121,15 @@ module.exports = { courseViews, courseResult, summarize }
   })
 
   Core.statuses.forEach((label, index) => $('edit-china-status').add(new Option(label, String(index))))
-  if (Core.storage.readFailed) message('storage-warning', '无法读取浏览器中的学业记录。可以在设置中导入备份。')
+  function reportStorageState() {
+    if (Core.storage.repairSaveFailed) message('storage-warning', '历史成绩已在本次打开时修复，但浏览器未能保存更改。请检查存储空间。')
+    else if (Core.storage.readFailed) message('storage-warning', '无法读取浏览器中的学业记录。可以在设置中导入备份。')
+    else message('storage-warning', '')
+  }
+  reportStorageState()
   window.__gpawayReloadAccount = () => {
     data = Core.load()
+    reportStorageState()
     preparedPages.clear()
     registrationTemplates.clear()
     catalogTemplates.clear()
@@ -2245,6 +2331,8 @@ module.exports = { courseViews, courseResult, summarize }
       const cleanGrade = String(item.grade || '').trim()
       const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')
       if (hasFinal) {
+        delete rec.unlinkedGrade
+        delete rec.standaloneGrade
         rec.grade = hit.system === 'US' ? cleanGrade.toUpperCase() : cleanGrade
         rec.letterGrade = rec.grade
         rec.status = 2

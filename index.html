@@ -534,6 +534,11 @@
               <button type="button" id="import" class="button secondary">导入备份</button>
             </div>
           </section>
+          <section id="unlinked-grades" class="card settings-card" hidden>
+            <h3>未计入的历史成绩</h3>
+            <p class="muted">这些旧成绩没有对应的注册学期，已从学分和 GPA 中移出。如果某门课是单独录入的，可在这里恢复。</p>
+            <div id="unlinked-grade-list"></div>
+          </section>
         </div>
       </section>
     </section>
@@ -913,7 +918,7 @@
     document.getElementById('auth-page').hidden = false;
   }
   </script>
-  <script src="./assets/core-app.js?v=20261203-mobile10" defer></script>
+  <script src="./assets/core-app.js?v=20261203-grade11" defer></script>
   <script src="./assets/liquid-glass-auth.js?v=20261203-mobile10" defer></script>
 </body>
 </html>
