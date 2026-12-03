@@ -759,61 +759,35 @@
     }
     let activeDetail;
     let activeSettingsPanel = settingsRootView;
-    let panelAnimations = [];
-    function switchSettingsPanel(next, forward) {
-      const previous = activeSettingsPanel;
-      panelAnimations.forEach(animation => animation.cancel());
-      panelAnimations = [];
-      const moving = next !== previous && !reduceMotion.matches && !settingsPageEl.hidden;
-      const previousTop = moving ? previous.offsetTop : 0;
+    function switchSettingsPanel(next) {
       activeSettingsPanel = next;
       for (const panel of settingsPanels) {
-        panel.classList.remove('settings-departing');
-        panel.hidden = panel !== next && !(moving && panel === previous);
+        panel.hidden = panel !== next;
         panel.inert = panel !== next;
       }
       window.scrollTo(0, 0);
-      if (!moving) return Promise.resolve();
-      previous.style.setProperty('--outgoing-top', previousTop + 'px');
-      previous.classList.add('settings-departing');
-      const phone = window.matchMedia('(max-width: 760px)').matches;
-      panelAnimations = GPAwayMotion.slidePanels(previous, next, forward, phone ? 66 : 48);
-      const [departure] = panelAnimations;
-      return departure.finished.catch(() => {}).then(() => {
-        if (activeSettingsPanel === previous || !previous.classList.contains('settings-departing') ||
-            !panelAnimations.includes(departure)) return;
-        previous.hidden = true;
-        previous.classList.remove('settings-departing');
-        departure.cancel();
-      });
     }
     window.__gpawayOpenSettingsDetail = dialog => {
       const detail = settingsDetails.get(dialog);
       if (!detail || settingsPageEl.hidden || activeSettingsPanel.id !== 'settings-sub-' + detail.parent) return false;
-      if (activeDetail?.closing) activeDetail.dialog.close();
       if (dialog.open) return true;
       activeDetail = { dialog, previous: activeSettingsPanel, trigger: document.activeElement, scroll: window.scrollY };
       detail.panel.hidden = false;
       detail.panel.inert = false;
       dialog.show();
-      switchSettingsPanel(detail.panel, true);
+      switchSettingsPanel(detail.panel);
       detail.back.focus({ preventScroll: true });
       return true;
     };
     window.__gpawayCloseSettingsDetail = dialog => {
       if (activeDetail?.dialog !== dialog) return;
-      if (activeDetail.closing) return activeDetail.closing;
       const detail = activeDetail;
-      detail.closing = switchSettingsPanel(detail.previous, false).then(() => {
-        if (activeDetail !== detail) return;
-        activeDetail = undefined;
-        dialog.close();
-        if (!settingsPageEl.hidden && activeSettingsPanel === detail.previous) {
-          window.scrollTo(0, detail.scroll);
-          detail.trigger?.focus({ preventScroll: true });
-        }
-      });
-      return detail.closing;
+      activeDetail = undefined;
+      switchSettingsPanel(detail.previous);
+      dialog.close();
+      window.scrollTo(0, detail.scroll);
+      detail.trigger?.focus({ preventScroll: true });
+      return true;
     };
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || !activeDetail || document.querySelector('dialog:modal')) return;
@@ -827,7 +801,7 @@
         activeDetail = undefined;
       }
       const returnTarget = activeSettingsPanel.id.replace('settings-sub-', '');
-      switchSettingsPanel(settingsRootView, false);
+      switchSettingsPanel(settingsRootView);
       if (!settingsPageEl.hidden) settingsRootView.querySelector(`[data-settings-open="${returnTarget}"]`)?.focus({preventScroll:true});
     }
 
@@ -853,7 +827,7 @@
         if (profileUserLabel) profileUserLabel.textContent = acct ? '@' + acct.username : '';
         renderAvatarCircle(profileAvatarPreview, pendingAvatarDataUrl);
       }
-      switchSettingsPanel(target, true);
+      switchSettingsPanel(target);
       target.querySelector('[data-settings-back]')?.focus({preventScroll:true});
     }
 
@@ -2524,7 +2498,6 @@
         kwPreview.appendChild(row);
       }
       kwSubmit.disabled = false;
-      GPAwayMotion.stagger(kwPreview, '.kw-preview-row');
     }
 
     function openSyncDialog(mode) {
@@ -2623,8 +2596,8 @@
       selectedBrowser = BROWSER_META[name] ? name : 'chrome';
       const meta = BROWSER_META[selectedBrowser];
       browserOptions.forEach(btn => btn.classList.toggle('is-selected', btn.dataset.browser === selectedBrowser));
-      GPAwayMotion.changeText(browserTip, meta.tip);
-      GPAwayMotion.changeText(pluginDlConfirm, meta.btn);
+      browserTip.textContent = meta.tip;
+      pluginDlConfirm.textContent = meta.btn;
     }
 
     function openPluginDownloadDialog() {

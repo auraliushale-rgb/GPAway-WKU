@@ -163,7 +163,7 @@ SUST 1000|可持续性科学导论
       const level = choosing ? 'h3' : 'h4'
       return `<section class="ge-section" ${heading ? `aria-labelledby="${key}-${id}"` : ''}>
         ${heading ? `<${level} id="${key}-${id}">${heading}</${level}>` : ''}
-        <ul class="ge-grid" role="list">
+        <ul class="ge-grid${['series', 'language', 'lab'].includes(id) ? ' ge-pair-grid' : ''}" role="list">
           ${cards.map(card => `<li>${card.map(course => {
             if (!choosing || course.companion) return `<div class="ge-entry">${courseText(course, false)}</div>`
             return `<label class="ge-entry">
@@ -185,12 +185,6 @@ SUST 1000|可持续性科学导论
       renderSection('required', '通识必修', required)
   }
 
-  function open(dialog, list, selector) {
-    window.__gpawayOpenDialog(dialog)
-    dialog.querySelector('.dialog-body').scrollTop = 0
-    GPAwayMotion.stagger(list, selector)
-  }
-
   const reference = document.getElementById('ge-catalog-dialog')
   const list = document.getElementById('ge-catalog-groups')
   document.getElementById('ge-catalog-open').addEventListener('click', () => {
@@ -203,7 +197,8 @@ SUST 1000|可持续性科学导论
         </section>
       `).join('')
     }
-    open(reference, list, '.ge-grid > li')
+    window.__gpawayOpenDialog(reference)
+    list.scrollTop = 0
   })
 
   const picker = document.getElementById('registration-dialog')
@@ -215,30 +210,13 @@ SUST 1000|可持续性科学导论
   let eligible = []
   let saveChoice
   let returnFocus
-  let animations = []
-
-  function showPanel(next, animate = true) {
-    animations.forEach(animation => animation.cancel())
+  function showPanel(next) {
     const previous = next === form ? primary : form
-    previous.classList.remove('registration-departing')
-    next.classList.remove('registration-departing')
+    previous.hidden = true
+    previous.inert = true
     next.hidden = false
     next.inert = false
-    previous.inert = true
-    previous.classList.remove('registration-departing')
-    next.classList.remove('registration-departing')
     picker.setAttribute('aria-labelledby', next === form ? 'ge-picker-title' : 'registration-title')
-    animations = animate ? GPAwayMotion.slidePanels(previous, next, next === form, 58) : []
-    previous.hidden = !animations.length
-    if (animations.length) {
-      previous.classList.add('registration-departing')
-      const [departure] = animations
-      departure.onfinish = () => {
-        previous.hidden = true
-        previous.classList.remove('registration-departing')
-        departure.cancel()
-      }
-    }
   }
 
   function back() {
@@ -262,7 +240,6 @@ SUST 1000|可持续性科学导论
     showPanel(form)
     form.querySelector('.dialog-body').scrollTop = 0
     form.querySelector('[data-ge-back]').focus({ preventScroll: true })
-    GPAwayMotion.stagger(options, 'li')
   }
 
   form.addEventListener('change', () => {
@@ -285,7 +262,7 @@ SUST 1000|可持续性科学导论
     }
   })
   form.querySelectorAll('[data-ge-back]').forEach(button => button.addEventListener('click', back))
-  const resetPicker = () => showPanel(primary, false)
+  const resetPicker = () => showPanel(primary)
   picker.addEventListener('close', resetPicker)
   return { openPicker, back, resetPicker }
 })()

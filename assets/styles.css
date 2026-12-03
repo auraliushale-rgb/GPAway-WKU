@@ -1380,24 +1380,10 @@ button.profile-avatar-circle:active {
   font-size: 15px;
 }
 
-/* Native Settings Subpages (iOS Push / Pop Transitions) */
-@keyframes subpage-push-in {
-  from { opacity: 0; transform: translate3d(0, 14px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes subpage-pop-in {
-  from { opacity: 0; transform: translate3d(0, 10px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
-}
+/* Settings subpages. */
 .settings-subpage {
   width: 100%;
   max-width: 960px;
-}
-.settings-subpage.is-push-in {
-  animation: subpage-push-in 215ms var(--ease-out) both;
-}
-.settings-sections.is-pop-in {
-  animation: subpage-pop-in 185ms var(--ease-out) both;
 }
 .settings-sub-bar {
   display: flex;
@@ -3962,7 +3948,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     box-shadow:
       inset 0 1px 0 #FFFFFF,
       0 2px 7px rgba(15, 23, 42, 0.09);
-    transition: transform 320ms cubic-bezier(0.22, 1.15, 0.36, 1);
     pointer-events: none;
   }
   .m-seg[data-active="China"] .m-seg-indicator { transform: translateX(100%); }
@@ -3978,9 +3963,8 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     font-size: 14px;
     font-weight: 400;
     cursor: pointer;
-    transition: color 180ms var(--ease-out), transform 120ms ease;
+    transition: color 180ms var(--ease-out);
   }
-  .m-seg-btn:active { transform: scale(0.97); }
   .m-seg-btn[aria-selected="true"] {
     color: var(--ink-strong);
     font-weight: 700;
@@ -4292,8 +4276,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   }
   .browser-grid { grid-template-columns: 1fr; }
 
-  .settings-subpage.is-push-in { animation: subpage-push-in 210ms var(--ease-out); }
-  .settings-sections.is-pop-in { animation: subpage-pop-in 180ms var(--ease-out); }
   .settings-logout-row {
     color: #B42318 !important;
     font-weight: 700;
@@ -4659,12 +4641,6 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
   .auth-reveal { transition-duration: 195ms; }
   .auth-card { max-width: 420px; }
   .auth-stage { gap: 26px; }
-  .settings-subpage.is-push-in { animation: tablet-panel-in 200ms var(--ease-out); }
-  .settings-sections.is-pop-in { animation: tablet-panel-in 170ms var(--ease-out); }
-  @keyframes tablet-panel-in {
-    from { opacity: .85; transform: translateY(7px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
   #registration-dialog { --registration-inset: 18px; }
   .registration-source > .button { min-height: 44px; }
 }
@@ -4677,100 +4653,7 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
   .sketch-canvas-wrap { max-width: 260px; }
 }
 
-/* Shared feedback stays on compositor transforms and bounded, clipped surfaces. */
-.ripple-anchor { position: relative; }
-button > .press-ripple, a > .press-ripple {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 3;
-}
-.press-ripple i { position: absolute; border-radius: 50%; background: currentColor; pointer-events: none; }
-.copy-stack { display: inline-grid; vertical-align: baseline; }
-.copy-stack > span { grid-area: 1 / 1; }
-.copy-stack [data-copy]::before { content: attr(data-copy); }
-.copy-stack [data-copy] { pointer-events: none; }
-#settings-page { position: relative; }
-#settings-page:has(> .settings-departing) { overflow-x: clip; }
-#settings-page > .settings-departing { position: absolute; inset-inline: 0; top: var(--outgoing-top); pointer-events: none; }
-dialog .dialog-head { touch-action: none; cursor: grab; }
-dialog .dialog-head:active { cursor: grabbing; }
-dialog .dialog-head button { cursor: pointer; }
-
-.registration-source, .m-subpills { position: relative; padding-bottom: 7px; }
-.registration-source::after, .m-subpills::after {
-  content: "";
-  position: absolute;
-  inset: auto auto 1px 0;
-  width: 50%;
-  height: 2px;
-  background: linear-gradient(currentColor,currentColor) center / 24px 2px no-repeat;
-  color: var(--ink-secondary);
-  pointer-events: none;
-  transition: transform 265ms cubic-bezier(.2,.78,.25,1);
-}
-.registration-source:has([data-registration-source="minor"][aria-pressed="true"])::after { transform: translateX(100%); }
-.m-subpills::after { width: calc((100% + 6px) / 3); left: -3px; }
-.m-subpills:has([data-m-view="planned"][aria-selected="true"])::after { transform: translateX(100%); }
-.m-subpills:has([data-m-view="minor"][aria-selected="true"])::after { transform: translateX(200%); }
-
-.doc-download-pill { position: relative; }
-.doc-download-pill[aria-busy="true"]::after {
-  content: "";
-  position: absolute;
-  inset: auto 12px 3px;
-  height: 3px;
-  border-radius: 2px;
-  background: linear-gradient(100deg, #c4c8cd, #fff, #c4c8cd) 0 / 210% 100%;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .doc-download-pill[aria-busy="true"]::after { animation: download-shimmer 1050ms ease-in-out infinite; }
-}
-@keyframes download-shimmer { from { background-position: 140% 0; } to { background-position: -40% 0; } }
-.file-skeleton { display: grid; gap: 7px; margin: 10px 0; color: var(--ink-secondary); font-size: 14px; }
-.file-skeleton i {
-  position: relative;
-  overflow: hidden;
-  height: 8px;
-  border-radius: 4px;
-  width: 84%;
-  background: rgb(69 76 87 / 10%);
-}
-.file-skeleton i:nth-last-child(2) { width: 66%; }
-.file-skeleton i:last-child { width: 46%; }
-.file-skeleton i::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 80%), transparent);
-}
-
-.year-chart { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.year-column { display: grid; justify-items: center; gap: 5px; font-size: 13px; font-variant-numeric: tabular-nums; }
-.year-track {
-  display: flex;
-  align-items: flex-end;
-  width: 18px;
-  height: 64px;
-  overflow: hidden;
-  border-radius: 4px 4px 0 0;
-  background: rgb(64 71 83 / 8%);
-  border-bottom: 1px solid var(--separator-strong);
-}
-.year-track i { width: 100%; transform-origin: center bottom; background: #646e79; border-radius: 4px 4px 0 0; }
-@media (prefers-reduced-motion: no-preference) {
-  details[open] .year-track i { animation: year-bar-grow 440ms var(--ease-out) var(--bar-delay) backwards; }
-  details[open] .year-value { animation: year-value-in 350ms var(--ease-out) var(--bar-delay) backwards; }
-  .file-skeleton i::after { animation: file-highlight 1100ms ease-in-out infinite; }
-  :is(.m-pill, .m-seg-btn, .auth-tab, .mobile-auth-back):active { scale: .98; }
-}
-@keyframes year-bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes year-value-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-@keyframes file-highlight { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-
-/* Settings detail pages and the registration dialog use the same layered navigation. */
+/* Settings detail pages and registration panels. */
 #settings-root-view > .page-heading { margin-bottom: 0; }
 .settings-major-row {
   width: 100%;
@@ -4797,25 +4680,42 @@ dialog .dialog-head button { cursor: pointer; }
 
 .registration-layers { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .registration-layers > form { height: 100%; }
-.registration-layers > .registration-departing { position: absolute; inset: 0; pointer-events: none; }
 #ge-picker-form .dialog-head > div { display: flex; align-items: center; gap: 12px; }
 .registration-elective { gap: 0; cursor: default; }
 #registration-options .registration-elective { padding: 0 6px 0 0; }
 .registration-elective-choice {
-  display: flex;
-  flex: 1;
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
+  flex: 1;
   min-width: 0;
-  min-height: 46px;
+  min-height: 48px;
   padding: 9px 8px 9px 14px;
   text-align: start;
   border: 0;
   background: transparent;
   cursor: pointer;
 }
+.registration-elective-mark {
+  width: 17px;
+  height: 17px;
+  border-radius: 3px;
+  border: 1px solid var(--separator-strong);
+  background: rgba(255, 255, 255, .72);
+}
+.registration-elective[data-selected] .registration-elective-mark {
+  display: grid;
+  place-items: center;
+  border-color: #4a4e57;
+  background: #4a4e57;
+  color: white;
+  font-size: 13px;
+  line-height: 1;
+}
+.registration-elective[data-selected] .registration-elective-mark::after { content: "✓"; }
 .registration-elective-choice .link-meta { white-space: nowrap; }
+.registration-option .course-meta { font-weight: 600; }
 .registration-elective > .button { min-width: 0; min-height: 32px; padding: 0 8px; }
 @media (max-width: 760px) {
   .settings-major-row { padding-inline: 14px; column-gap: 8px; }
@@ -4856,6 +4756,13 @@ dialog .dialog-head button { cursor: pointer; }
   overflow: hidden;
   background: var(--glass-control);
 }
+.ge-pair-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ge-pair-grid:has(> li:only-child) { grid-template-columns: minmax(0, 1fr); }
+.ge-pair-grid li {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
 .ge-entry {
   display: flex;
   flex: 1;
@@ -4867,7 +4774,7 @@ dialog .dialog-head button { cursor: pointer; }
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.ge-entry + .ge-entry { border-top: 1px solid var(--separator); }
+.ge-entry + .ge-entry { border-inline-start: 1px solid var(--separator); }
 #ge-picker-options label {
   cursor: pointer;
   transition: background 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
@@ -4893,6 +4800,10 @@ dialog .dialog-head button { cursor: pointer; }
   .ge-catalog-body { padding-inline: 10px; }
   .ge-grid { gap: 4px; }
   .ge-entry { padding: 6px; font-size: 13px; }
+}
+
+@media (max-width: 540px) {
+  .ge-pair-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ============================================================================
