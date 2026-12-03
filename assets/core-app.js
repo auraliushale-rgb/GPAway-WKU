@@ -682,7 +682,7 @@ function courseViews(data, system) {
       const status = completed ? 2 : 1
       return {
         ...course, confirmed: true, courseName: pair.title,
-        courseCode: pair.courses.map(part => part.code).join(' / '),
+        courseCodes: pair.courses.map(part => part.code),
         credits: pair.credits, countedCredits: pair.credits, status, statusText: statuses[status],
         earnsCredit: completed, point: null, pointText: '—', gradeParts: parts
       }
@@ -1136,7 +1136,12 @@ module.exports = { courseViews, courseResult, summarize }
   function courseSummary(course, showGrade = false) {
     const { name, code } = courseIdentity(course, course)
     const creditNote = courseCreditNote(course)
-    const meta = [code !== name ? code : '', Number.isFinite(course.credits) ? course.credits + ' 学分' : '']
+    const credits = Number.isFinite(course.credits) ? course.credits + ' 学分' : ''
+    const paired = Boolean(course.courseCodes?.length)
+    const meta = paired
+      ? course.courseCodes.map(number => `<span class="course-code-block">${escape(number)}</span>`).join(' ') +
+        (credits ? ` <span class="course-pair-credits">${escape(credits)}</span>` : '')
+      : escape([code !== name ? code : '', credits].filter(Boolean).join(' · '))
     let gradeLine = ''
     if (showGrade && (course.grade || course.score || course.letterGrade)) {
       const raw = course.grade || ''
@@ -1150,7 +1155,7 @@ module.exports = { courseViews, courseResult, summarize }
       const displayedPoint = creditNote ? 'P' : point == null ? '—' : point.toFixed(2)
       gradeLine = `<span class="course-grade-summary">成绩 ${escape(score || '—')} · 等第 ${escape(letter || '—')} · 绩点 ${displayedPoint}</span>`
     }
-    return `<span><span class="course-title">${escape(name).replace(/([（(][^）)]*学分[^）)]*[）)])/g, '<span class="credit-paren">$1</span>')}</span><span class="course-meta">${escape(meta.filter(Boolean).join(' · '))}
+    return `<span><span class="course-title">${escape(name).replace(/([（(][^）)]*学分[^）)]*[）)])/g, '<span class="credit-paren">$1</span>')}</span><span class="course-meta${paired ? ' course-meta-paired' : ''}">${meta}
       ${creditNote ? `<span class="course-credit-note">${creditNote}</span>` : ''}</span>${gradeLine}</span>`
   }
 
@@ -1614,7 +1619,7 @@ module.exports = { courseViews, courseResult, summarize }
       const codes = [...members.map(({ course }) => course.code), ...pending.map(([, course]) => course.code)]
       const selectedCredits = pending.reduce((total, [, course]) => total + course.credits, 0)
       const summary = pair ? {
-        ...base, courseName: pair.title, courseCode: codes.join(' / '),
+        ...base, courseName: pair.title, courseCodes: codes,
         credits: pending.length ? selectedCredits : base.credits
       } : pending.length ? {
         ...base, courseName: pending[0][1].title, courseCode: pending[0][1].code

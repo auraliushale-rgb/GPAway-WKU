@@ -179,9 +179,10 @@ SUST 1000|可持续性科学导论
         <ul class="ge-grid${id === 'series' ? ' ge-pair-grid' : ''}" role="list">
           ${cards.map(card => `<li>${card.map(course => {
             if (!choosing) return `<div class="ge-entry">${courseText(course)}</div>`
-            return `<label class="ge-entry">
-              <input type="radio" name="ge-course" value="${course.code}" ${course.code === currentCode ? 'checked' : ''} ${selected.has(course.code) ? 'disabled' : ''}>
-              ${courseText(course)}
+            const alreadySelected = selected.has(course.code)
+            return `<label class="ge-entry ge-choice" ${alreadySelected ? 'data-picked' : ''}>
+              <input type="radio" name="ge-course" value="${course.code}" ${alreadySelected ? 'disabled aria-description="已选"' : course.code === currentCode ? 'checked' : ''}>
+              <span class="ge-choice-copy">${courseText(course)}</span>
             </label>`
           }).join('')}</li>`).join('')}
         </ul>
