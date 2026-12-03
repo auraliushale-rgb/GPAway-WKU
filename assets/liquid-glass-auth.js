@@ -1364,7 +1364,6 @@
 
     const mobileAuthLayout = window.matchMedia('(max-width: 760px)');
     const mOpenLoginBtn = document.getElementById('m-open-login');
-    const mOpenRegisterBtn = document.getElementById('m-open-register');
     const mAuthCloseBtn = document.getElementById('mobile-auth-close');
 
     function currentAuthRoute() {
@@ -1394,7 +1393,7 @@
         delete authPage.dataset.mobileRoute;
         if (form.contains(document.activeElement)) document.activeElement.blur();
         if (mobileAuthLayout.matches && !authPage.hidden) {
-          (previous === 'register' ? mOpenRegisterBtn : mOpenLoginBtn).focus({ preventScroll: true });
+          mOpenLoginBtn.focus({ preventScroll: true });
         }
       }
       window.scrollTo(0, 0);
@@ -1406,9 +1405,9 @@
       }
     }
 
-    function openMobileAuthPage(route) {
-      if (!mobileAuthLayout.matches || currentAuthRoute() === route) return;
-      history.pushState({ gpawayAuth: true }, '', '#' + route);
+    function openMobilePasswordPage() {
+      if (!mobileAuthLayout.matches || currentAuthRoute()) return;
+      history.pushState({ gpawayAuth: true }, '', '#login');
       syncMobileAuthRoute(true);
     }
 
@@ -1422,10 +1421,9 @@
 
     window.addEventListener('hashchange', () => syncMobileAuthRoute(true));
     mobileAuthLayout.addEventListener('change', () => syncMobileAuthRoute());
-    mOpenLoginBtn.addEventListener('click', () => openMobileAuthPage('login'));
-    mOpenRegisterBtn.addEventListener('click', () => openMobileAuthPage('register'));
+    mOpenLoginBtn.addEventListener('click', openMobilePasswordPage);
     const providerNotice = document.getElementById('auth-provider-unavailable');
-    form.querySelectorAll('[data-auth-provider]').forEach(button => {
+    authPage.querySelectorAll('[data-auth-provider]').forEach(button => {
       button.addEventListener('click', () => window.__gpawayOpenDialog(providerNotice));
     });
     document.querySelectorAll('[data-open-public-terms]').forEach(button => {
