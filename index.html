@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light">
   <title>GPAway · 我的学业</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261203-auth-layout">
+  <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./assets/styles.css?v=20261203-shared">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./favicon.png">
     <meta name="theme-color" content="#F5F6F8">
@@ -154,8 +156,10 @@
                   <button type="button" id="auth-toggle-pass" class="auth-eye" aria-label="显示或隐藏密码">显示</button>
                 </div>
               </label>
-              <div class="auth-forgot-row" id="auth-forgot-row">
-                <button type="button" id="auth-forgot-btn" class="auth-forgot-link">忘记密码？</button>
+              <div class="auth-forgot-row auth-reveal is-collapsed" id="auth-forgot-row" inert>
+                <div class="auth-reveal-inner">
+                  <button type="button" id="auth-forgot-btn" class="auth-forgot-link">忘记密码？</button>
+                </div>
               </div>
             </div>
           </div>
@@ -198,7 +202,9 @@
             <button class="auth-provider-button auth-provider-email" type="button" data-auth-provider aria-haspopup="dialog" aria-controls="auth-provider-unavailable">使用个人电子邮件</button>
           </div>
         </section>
-        <p class="auth-footnote">继续即表示您同意 GPAway 的<button type="button" class="auth-terms-link" data-open-public-terms aria-haspopup="dialog" aria-controls="agreement-dialog">《用户协议与免责声明》</button>。</p>
+        <div class="auth-footnote-reveal">
+          <p class="auth-footnote">继续即表示您同意 GPAway 的<button type="button" class="auth-terms-link" data-open-public-terms aria-haspopup="dialog" aria-controls="agreement-dialog">《用户协议与免责声明》</button>。</p>
+        </div>
       </form>
     </div>
   </section>
@@ -375,8 +381,11 @@
         <div class="card settings-major-row">
           <strong>专业</strong>
           <span id="settings-major-name">金融学（国际金融方向）</span>
-          <button type="button" id="open-major-switch" class="button secondary">更换专业</button>
-          <a id="plan-document" href="./docs/Finance-4Year-Plan.pdf" download="温州肯恩大学-金融学四年计划.pdf" target="_blank" rel="noopener" class="doc-download-pill">下载官方 PDF</a>
+          <button type="button" id="settings-major-options" class="button secondary" aria-expanded="false" aria-controls="settings-major-actions">选项</button>
+          <div id="settings-major-actions" class="settings-major-actions">
+            <button type="button" id="open-major-switch" class="button secondary">更换专业</button>
+            <a id="plan-document" href="./docs/Finance-4Year-Plan.pdf" download="温州肯恩大学-金融学四年计划.pdf" target="_blank" rel="noopener" class="doc-download-pill">下载官方 PDF</a>
+          </div>
         </div>
 
         <section class="card settings-group-card" aria-label="功能设置分区">
@@ -1015,6 +1024,6 @@
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/core-app.js?v=20261203-auth-providers" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261203-auth-layout" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261203-shared" defer></script>
 </body>
 </html>

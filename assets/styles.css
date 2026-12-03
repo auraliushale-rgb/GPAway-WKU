@@ -9,7 +9,7 @@
 
 @font-face {
   font-family: "GPAway Times New Roman";
-  src: local("Times New Roman"), local("TimesNewRomanPSMT"), url("./fonts/tinos-Regular.woff2") format("woff2");
+  src: url("./fonts/tinos-Regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -17,7 +17,7 @@
 }
 @font-face {
   font-family: "GPAway Times New Roman";
-  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), url("./fonts/tinos-Bold.woff2") format("woff2");
+  src: url("./fonts/tinos-Bold.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
   font-display: swap;
@@ -25,7 +25,7 @@
 }
 @font-face {
   font-family: "GPAway Times New Roman";
-  src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), url("./fonts/tinos-Italic.woff2") format("woff2");
+  src: url("./fonts/tinos-Italic.woff2") format("woff2");
   font-style: italic;
   font-weight: 400;
   font-display: swap;
@@ -33,7 +33,7 @@
 }
 @font-face {
   font-family: "GPAway Times New Roman";
-  src: local("Times New Roman Bold Italic"), local("TimesNewRomanPS-BoldItalicMT"), url("./fonts/tinos-BoldItalic.woff2") format("woff2");
+  src: url("./fonts/tinos-BoldItalic.woff2") format("woff2");
   font-style: italic;
   font-weight: 700;
   font-display: swap;
@@ -41,19 +41,19 @@
 }
 @font-face {
   font-family: "GPAway Song";
-  src: local("Noto Serif CJK SC"), url("./fonts/noto-serif-sc-Regular.woff2") format("woff2");
+  src: url("./fonts/noto-serif-sc-Regular.woff2?v=20261203-shared") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "GPAway Song";
-  src: local("Noto Serif CJK SC Bold"), url("./fonts/noto-serif-sc-Bold.woff2") format("woff2");
+  src: url("./fonts/noto-serif-sc-Bold.woff2?v=20261203-shared") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
 
 :root {
-  --font-editorial: "GPAway Times New Roman", SimSun, "宋体", "Songti SC", STSong, "GPAway Song", serif;
+  --font-editorial: "GPAway Times New Roman", "GPAway Song", SimSun, "宋体", "Songti SC", STSong, serif;
 
   /* ---- Balanced Soft Charcoal / Slate Ink Tokens ---- */
   --ink:              #2E3036;
@@ -168,6 +168,7 @@
 [hidden] { display: none !important; }
 html {
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   scrollbar-width: thin;
   scrollbar-color: rgba(46, 48, 54, 0.18) transparent;
 }
@@ -2566,12 +2567,18 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 /* 2-Column Stage: Left Editorial + Line-Art Sketch Animation | Right Login Card */
 .auth-stage {
   width: min(100%, 1080px);
-  margin: auto;
-  padding-block: clamp(18px, 3vh, 40px);
+  margin: 0 auto auto;
+  padding-block: clamp(18px, calc((100dvh - 740px) / 2), 110px) 24px;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(350px, 424px);
-  align-items: center;
+  align-items: start;
   gap: clamp(36px, 5.5vw, 80px);
+}
+@media (min-width: 761px) {
+  html:has(#auth-page:not([hidden])) { scrollbar-gutter: stable both-edges; }
+}
+@media (min-width: 961px) and (orientation: landscape), (min-width: 1181px) {
+  .auth-stage > .auth-editorial { padding-block-start: clamp(32px, 9vh, 96px); }
 }
 
 .auth-editorial {
@@ -3041,10 +3048,10 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   color: var(--ink-tertiary);
   line-height: 1.45;
 }
-.auth-forgot-row {
+.auth-forgot-row.auth-reveal:not(.is-collapsed) { margin-top: 6px; }
+.auth-forgot-row > .auth-reveal-inner {
   display: flex;
   justify-content: flex-end;
-  margin-top: 6px;
 }
 .auth-forgot-link {
   border: 0;
@@ -3131,6 +3138,14 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   transition: background-color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out);
 }
+.auth-password-entry.auth-provider-button {
+  background: var(--glass-primary);
+  color: #F9FAFB;
+  box-shadow: var(--rim-primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .auth-password-entry.auth-provider-button:hover { background: var(--glass-primary-h); }
+}
 .auth-provider-label { display: inline-flex; align-items: baseline; gap: .33em; }
 .auth-provider-label [lang="en"] { letter-spacing: .045em; }
 .auth-provider-button img { object-fit: contain; flex-shrink: 0; }
@@ -3140,8 +3155,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   color: var(--ink);
 }
 @media (hover: hover) and (pointer: fine) {
-  .auth-provider-section .auth-provider-button,
-  .auth-password-entry.auth-provider-button { background-image: none; }
+  .auth-provider-section .auth-provider-button { background-image: none; }
   .auth-provider-button:hover { background-color: #2b2e35; }
   .auth-provider-button.auth-provider-email:hover { background-color: var(--glass-pill); }
 }
@@ -3152,15 +3166,23 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 }
 #auth-provider-unavailable { width: min(360px, calc(100% - 28px)); }
 
-.auth-footnote {
+.auth-footnote-reveal {
+  display: grid;
+  grid-template-rows: 1fr;
   margin-top: 14px;
+  opacity: 1;
+  transition: grid-template-rows 210ms var(--ease-out), margin-top 210ms var(--ease-out), opacity 170ms var(--ease-out);
+}
+.auth-footnote-reveal.is-collapsed { grid-template-rows: 0fr; margin-top: 0; opacity: 0; }
+.auth-footnote {
+  min-height: 0;
+  overflow: clip;
   text-align: center;
   font-size: 12px;
   line-height: 1.6;
   color: rgb(46 48 54 / 67%);
   text-wrap: balance;
 }
-.auth-tabs[data-mode="register"] ~ .auth-footnote { display: none; }
 .auth-terms-link {
   display: inline;
   padding: 0;
@@ -3787,7 +3809,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     line-height: 1.6;
     color: var(--ink-tertiary);
   }
-  .auth-footnote { display: none; }
+  .auth-footnote-reveal { display: none; }
 
   .auth-card { display: none; }
   .auth-page[data-mobile-route] {
@@ -4718,12 +4740,14 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .settings-major-row {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) auto auto;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) auto;
   align-items: center;
   gap: 8px 14px;
   padding: 14px 26px;
 }
 .settings-major-row > span { color: var(--ink-secondary); text-align: end; }
+#settings-major-options { display: none; }
+.settings-major-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 8px 14px; }
 .settings-detail-page > .settings-back-btn { margin: 24px 0 14px; }
 .settings-detail-page > dialog[open]:not(:modal) {
   position: static;
@@ -4785,10 +4809,16 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .registration-elective > .button { min-width: 0; min-height: 32px; padding: 0 8px; }
 @media (max-width: 760px) {
   .settings-major-row { grid-template-columns: auto minmax(0, 1fr) auto; padding-inline: 14px; column-gap: 8px; }
-  .settings-major-row > span { grid-column: 2 / -1; font-size: 13px; }
-  .settings-major-row #open-major-switch { grid-column: 2; justify-self: end; }
-  .settings-major-row #plan-document { grid-column: 3; }
-  .settings-major-row .doc-download-pill { min-height: 36px; padding-inline: 8px; }
+  .settings-major-row > span { font-size: 13px; overflow-wrap: anywhere; }
+  #settings-major-options { display: inline-flex; min-width: 48px; min-height: 44px; padding-inline: 10px; }
+  #settings-major-options[aria-expanded="false"] + .settings-major-actions { display: none; }
+  .settings-major-actions {
+    grid-column: 1 / -1;
+    padding-top: 8px;
+    border-top: 1px solid var(--separator);
+    gap: 8px;
+  }
+  .settings-major-actions :is(#open-major-switch, .doc-download-pill) { min-height: 44px; padding-inline: 10px; }
   #ge-picker-form .dialog-head > div { gap: 8px; }
 }
 
@@ -4866,6 +4896,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 #ge-picker-error { flex-basis: 100%; }
 @media (max-width: 760px) {
   .course-plan-tools { justify-content: flex-end; }
+  .courses-heading:not(:has(#us-search-wrap.is-expanded:not([hidden]))) .course-plan-tools { display: none; }
   #ge-catalog-open { min-height: 44px; backdrop-filter: none; -webkit-backdrop-filter: none; }
   #ge-catalog-dialog { width: calc(100% - 20px); }
   .ge-catalog-body { padding-inline: 10px; }

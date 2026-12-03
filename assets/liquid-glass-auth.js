@@ -674,6 +674,16 @@
     const resetSwitchMajor = bindMajorSelectors(document.getElementById('switch-college'), switchMajor,
       () => window.__gpawayGetMajor());
     const clearSwitchError = () => { switchError.hidden = true; switchError.textContent = ''; };
+    const majorOptions = document.getElementById('settings-major-options');
+    const majorActions = document.getElementById('settings-major-actions');
+    function closeMajorOptions() {
+      majorOptions.setAttribute('aria-expanded', 'false');
+    }
+    majorOptions.addEventListener('click', () => {
+      const expanded = majorOptions.getAttribute('aria-expanded') === 'true';
+      majorOptions.setAttribute('aria-expanded', String(!expanded));
+      if (!expanded) window.__gpawayRevealPanel(majorActions, 4);
+    });
     document.getElementById('open-major-switch').addEventListener('click', () => {
       majorSwitchForm.reset();
       resetSwitchMajor();
@@ -919,7 +929,10 @@
     });
     if (settingsPageEl) {
       new MutationObserver(() => {
-        if (settingsPageEl.hidden) showSettingsRoot();
+        if (settingsPageEl.hidden) {
+          closeMajorOptions();
+          showSettingsRoot();
+        }
       }).observe(settingsPageEl, { attributes: true, attributeFilter: ['hidden'] });
     }
 
@@ -1320,15 +1333,23 @@
       showError('');
       passStepOpen = true;
       lastStepOpenAt = Date.now();
-      const forgotRow = document.getElementById('auth-forgot-row');
-      if (forgotRow) forgotRow.hidden = false;
-      passReveal.inert = false;
-      passReveal.classList.remove('is-collapsed');
+      setAuthReveal(forgotRow, true);
+      setAuthReveal(passReveal, true);
       stepNextBtn.classList.add('is-done');
       stepNextBtn.tabIndex = -1;
       cardSubtitle.textContent = '请输入账号 ' + u + ' 的密码。';
-      setTimeout(() => window.__gpawaySafeFocus?.(passInput), reduceMotion.matches ? 0 : 90);
+      setTimeout(() => {
+        if (mode === 'login' && passStepOpen) window.__gpawaySafeFocus?.(passInput, { preventScroll: true });
+      }, reduceMotion.matches ? 0 : 90);
       return true;
+    }
+
+    const forgotRow = document.getElementById('auth-forgot-row');
+    const authTerms = form.querySelector('.auth-footnote-reveal');
+
+    function setAuthReveal(field, open) {
+      field.inert = !open;
+      field.classList.toggle('is-collapsed', !open);
     }
 
     function setMode(nextMode) {
@@ -1344,12 +1365,12 @@
       confirmInput.value = '';
       resetAgreementState();
       passStepOpen = registering || mobile;
-      document.getElementById('auth-forgot-row').hidden = !mobile || registering;
       userReveal.classList.remove('is-collapsed');
-      for (const [field, open] of [[passReveal, passStepOpen], [confirmReveal, registering], [agreeReveal, registering]]) {
-        field.inert = !open;
-        field.classList.toggle('is-collapsed', !open);
-      }
+      setAuthReveal(forgotRow, mobile && !registering);
+      setAuthReveal(passReveal, passStepOpen);
+      setAuthReveal(confirmReveal, registering);
+      setAuthReveal(agreeReveal, registering);
+      setAuthReveal(authTerms, !registering);
       stepNextBtn.classList.toggle('is-done', passStepOpen);
       stepNextBtn.tabIndex = passStepOpen ? -1 : 0;
       cardTitle.textContent = registering ? '创建账号' : '账号登录';
