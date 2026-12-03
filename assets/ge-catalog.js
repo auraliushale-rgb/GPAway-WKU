@@ -149,10 +149,23 @@ SUST 1000|可持续性科学导论
     }
   }
 
+  function escapeText(value) {
+    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+    return String(value).replace(/[&<>"']/g, character => entities[character])
+  }
+
   function courseText({ code, title, credits }) {
-    return `<strong>${title}</strong><span class="ge-course-meta">
-      <span class="course-code-block">${code}</span><span>${credits} 学分</span>
+    return `<strong>${escapeText(title)}</strong><span class="ge-course-meta">
+      <span class="course-code-block">${escapeText(code)}</span><span>${credits} 学分</span>
     </span>`
+  }
+
+  function courseOption(course, currentCode, selected) {
+    const alreadySelected = selected.has(course.code)
+    return `<li><label class="ge-entry ge-choice" ${alreadySelected ? 'data-picked' : ''}>
+      <input type="radio" name="ge-course" value="${escapeText(course.code)}" ${alreadySelected ? 'disabled aria-description="已选"' : course.code === currentCode ? 'checked' : ''}>
+      <span class="ge-choice-copy">${courseText(course)}</span>
+    </label></li>`
   }
 
   function renderCourses(key, courses, currentCode, choosing = false, selected = new Set()) {
@@ -180,11 +193,7 @@ SUST 1000|可持续性科学导论
         <ul class="ge-grid" role="list">
           ${items.map(course => {
             if (!choosing) return `<li><div class="ge-entry">${courseText(course)}</div></li>`
-            const alreadySelected = selected.has(course.code)
-            return `<li><label class="ge-entry ge-choice" ${alreadySelected ? 'data-picked' : ''}>
-              <input type="radio" name="ge-course" value="${course.code}" ${alreadySelected ? 'disabled aria-description="已选"' : course.code === currentCode ? 'checked' : ''}>
-              <span class="ge-choice-copy">${courseText(course)}</span>
-            </label></li>`
+            return courseOption(course, currentCode, selected)
           }).join('')}
         </ul>
       </section>`
@@ -241,15 +250,17 @@ SUST 1000|可持续性科学导论
     return true
   }
 
-  function openPicker(group, { currentCode, pair, selected }, trigger, save) {
+  function openPicker(group, { currentCode, pair, selected, alternatives, title }, trigger, save) {
     if (!picker.open || primary.inert || picker.dataset.closing) return
-    const { name, courses } = catalog.get(group)
-    const visible = courses.filter(course => !course.required && (!pair || course.pair === pair))
+    const entry = catalog.get(group)
+    const visible = alternatives || entry.courses.filter(course => !course.required && (!pair || course.pair === pair))
     eligible = visible.filter(course => !selected.has(course.code))
     saveChoice = save
     returnFocus = trigger
-    document.getElementById('ge-picker-title').textContent = '选择' + name + '选修课'
-    options.innerHTML = renderCourses('ge-picker', visible, currentCode, true, selected)
+    document.getElementById('ge-picker-title').textContent = alternatives ? title : '选择' + entry.name + '选修课'
+    options.innerHTML = alternatives ? `<ul class="ge-grid" role="list">
+      ${visible.map(course => courseOption(course, currentCode, selected)).join('')}
+    </ul>` : renderCourses('ge-picker', visible, currentCode, true, selected)
     submit.disabled = !eligible.some(course => course.code === form.elements['ge-course']?.value)
     error.hidden = true
     showPanel(form)
