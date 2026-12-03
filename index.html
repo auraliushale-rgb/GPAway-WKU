@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light">
   <title>GPAway · 我的学业</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261203-motion12">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261203-ge13">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./favicon.png">
     <meta name="theme-color" content="#F5F6F8">
@@ -296,9 +296,12 @@
             </div>
           </div>
         </div>
-        <div id="plan-major" class="lede plan-major-bar" hidden>
-          <span>金融学（国际金融方向）</span>
-          <a id="plan-document" href="./docs/Finance-4Year-Plan.pdf" download="温州肯恩大学-金融学四年计划.pdf" target="_blank" rel="noopener" class="doc-download-pill">下载官方PDF</a>
+        <div class="course-plan-tools">
+          <div id="plan-major" class="lede plan-major-bar" hidden>
+            <span>金融学（国际金融方向）</span>
+            <a id="plan-document" href="./docs/Finance-4Year-Plan.pdf" download="温州肯恩大学-金融学四年计划.pdf" target="_blank" rel="noopener" class="doc-download-pill">下载官方PDF</a>
+          </div>
+          <button type="button" id="ge-catalog-open" class="doc-download-pill" aria-haspopup="dialog" aria-controls="ge-catalog-dialog" hidden>通识教育课程清单</button>
         </div>
       </header>
       <div id="mobile-courses-nav" class="mobile-courses-nav" aria-label="课程体系与视图切换">
@@ -664,6 +667,22 @@
     </form>
   </dialog>
 
+  <dialog id="ge-catalog-dialog" aria-labelledby="ge-catalog-title">
+    <header class="dialog-head">
+      <div><h2 id="ge-catalog-title">通识教育课程清单</h2><p class="ge-source">肯恩大学 · 2019 年 9 月版</p></div>
+      <button type="button" class="close" data-close aria-label="关闭通识教育课程清单" autofocus>×</button>
+    </header>
+    <div class="dialog-body ge-catalog-body" tabindex="0" role="region" aria-label="通识教育课程及附注">
+      <p class="ge-note">自 2002 年秋季起，肯恩大学入学新生须从本清单选修各类别的通识课程。同一时期入学的转学生须从本清单选修尚未完成的通识课程。</p>
+      <div id="ge-catalog-groups"></div>
+      <div class="ge-note ge-footnotes">
+        <p><strong>* 外语学分。</strong>外语课须修完初级（基础）或中级两学期系列的第二学期，才可获得该课程的人文学科通识学分。例如，修完 SPAN 1101 和 SPAN 1102 后，第一学期的 3 学分可用于低年级选修要求，第二学期的 3 学分可用于外语类人文学科通识要求，具体取决于专业。</p>
+        <p><strong>** 通识必修课程。</strong></p>
+        <p>原表类别代码中，GEHU 指人文学科，GESS 指社会科学，GESM 指科学与数学，GEHPE 指健康与体育教育。</p>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="registration-dialog" aria-labelledby="registration-title">
     <form id="registration-form">
       <header class="dialog-head"><h2 id="registration-title">添加注册课程</h2><button type="button" class="close" data-close aria-label="关闭选课">×</button></header>
@@ -921,8 +940,9 @@
     document.getElementById('auth-page').hidden = false;
   }
   </script>
-  <script src="./assets/ui-motion.js?v=20261203-motion12" defer></script>
-  <script src="./assets/core-app.js?v=20261203-motion12" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261203-motion12" defer></script>
+  <script src="./assets/ui-motion.js?v=20261203-ge13" defer></script>
+  <script src="./assets/core-app.js?v=20261203-ge13" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261203-ge13" defer></script>
+  <script src="./assets/ge-catalog.js?v=20261203-ge13" defer></script>
 </body>
 </html>

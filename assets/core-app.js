@@ -1181,6 +1181,7 @@ module.exports = { courseViews, courseResult, summarize }
     const activeView = navigation.querySelector('[aria-current="page"]')
     $('courses-title').textContent = activeView.querySelector('.full-nav-label')?.textContent || activeView.textContent
     $('plan-major').hidden = system !== 'US'
+    $('ge-catalog-open').hidden = system !== 'US' || usView !== 'planned'
     if (showingMinor) {
       list.innerHTML = `
         <section class="card registration-header">
