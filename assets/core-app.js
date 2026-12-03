@@ -648,6 +648,12 @@ module.exports = { statuses, creditOptions, getRecord, load, save, decode, clear
 const { getRecord, statuses } = require('./store')
 const { parseRules, matchGrade } = require('./rules')
 
+function recordedScore(record) {
+  return [record.score, record.grade].find(value =>
+    /^\d+(?:\.\d+)?$/.test(value) && Number(value) <= 100
+  ) || ''
+}
+
 function courseResult(record, rules, course = {}) {
   if (course.countsCredits === false) {
     return { point: null, earnsCredit: false, unmatched: false }
@@ -674,6 +680,9 @@ function courseViews(data, system) {
         const record = member && getRecord(data, system, member.id)
         return {
           credits: part.credits,
+          code: part.code,
+          score: record?.status === 2 ? recordedScore(record) : '',
+          letter: record?.status === 2 ? (record.letterGrade || record.grade) : '',
           ...(record ? courseResult({ ...record, credit: 0 }, rules, { ...course, automaticCredit: false }) :
             { point: null, earnsCredit: false, unmatched: false })
         }
@@ -730,7 +739,7 @@ function summarize(courses) {
   }
 }
 
-module.exports = { courseViews, courseResult, summarize }
+module.exports = { courseViews, courseResult, summarize, recordedScore }
     return module.exports
   })(name => dependencies[name])
   return { plan, findCourse, electiveComponent, electiveMembers, ...rules, ...store, ...progress, storage, hasCourseGrade, courseStatus, currentTermKey, referenceRules: policy.referenceRules }
@@ -738,7 +747,7 @@ module.exports = { courseViews, courseResult, summarize }
 (() => {
   'use strict'
 
-  const { plan, findCourse, electiveComponent, electiveMembers, courseViews, summarize, getRecord, parseRules, decode, canEditCourseIdentity, isPlannedElective } = Core
+  const { plan, findCourse, electiveComponent, electiveMembers, courseViews, summarize, recordedScore, getRecord, parseRules, decode, canEditCourseIdentity, isPlannedElective } = Core
   const systems = { US: '美方', China: '中方' }
   const termCaps = { 秋季: 19, 冬季: 4, 春季: 19, 夏季: 7 }
   const registrationSeasonGroups = [
@@ -1133,6 +1142,20 @@ module.exports = { courseViews, courseResult, summarize }
     return course.countsGpa === false ? '不计入绩点' : ''
   }
 
+  function electiveGradeSummary(parts) {
+    const scores = parts.filter(part => part.score !== '').map(part => Number(part.score))
+    const letters = parts.filter(part => !part.score && part.letter)
+      .map(part => part.code + ' ' + part.letter)
+    const details = []
+    if (scores.length) {
+      const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length
+      const label = scores.length > 1 ? '均分' : '成绩'
+      details.push(label + ' ' + Number(mean.toFixed(2)))
+    }
+    if (letters.length) details.push('等第 ' + letters.join('、'))
+    return details.length ? `<span class="course-grade-summary">${escape(details.join(' · '))}</span>` : ''
+  }
+
   function courseSummary(course, showGrade = false, showCodeBlocks = false) {
     const { name, code } = courseIdentity(course, course)
     const creditNote = courseCreditNote(course)
@@ -1143,11 +1166,11 @@ module.exports = { courseViews, courseResult, summarize }
       ? codes.map(number => `<span class="course-code-block">${escape(number)}</span>`).join(' ') +
         (credits ? ` <span class="course-pair-credits">${escape(credits)}</span>` : '')
       : escape([codes.join(' / '), credits].filter(Boolean).join(' · '))
-    let gradeLine = ''
-    if (showGrade && (course.grade || course.score || course.letterGrade)) {
+    let gradeLine = showGrade && course.gradeParts ? electiveGradeSummary(course.gradeParts) : ''
+    if (showGrade && !course.gradeParts && (course.grade || course.score || course.letterGrade)) {
       const raw = course.grade || ''
       const legacyScore = /^\d+(?:\.\d+)?$/.test(raw)
-      const score = course.score ?? (legacyScore ? raw : '')
+      const score = recordedScore(course)
       const rules = parseRules(data[course.system].rules)
       const conversion = scoreConversion(score, course.system, rules)
       const letter = course.letterGrade ?? (legacyScore ? conversion.grade : raw)
