@@ -1,5 +1,6 @@
 (() => {
     'use strict';
+    if (document.documentElement.hasAttribute('data-unsupported-device')) return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const reduceTransp = window.matchMedia('(prefers-reduced-transparency: reduce)');
     const SESSION_KEY = 'gpaway.session.v1';
@@ -68,7 +69,7 @@
        Authentic leonardseo/liquid-glass-react Optical Engine (Vanilla Runtime)
        - Snell's-law convex squircle bezel refraction (maps.ts / GlassFilter.tsx)
        - Angle-dependent -135deg DPR specular rim + bezel-masked clear-rim tint
-       - Works across Desktop (Blink SVG refraction), iPadOS & iOS Safari (0ms scroll cost)
+       - Supports desktop Blink SVG refraction and the native Safari fallback
        ======================================================================== */
     const LGR = (() => {
       const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -405,7 +406,7 @@
       }
 
       function bindInteractions() {
-        const targets = '.masthead, .auth-card, .card, .overview-card, .start-card, dialog[open], .mobile-dock, .mobile-courses-nav, .term-picker-menu';
+        const targets = '.masthead, .auth-card, .card, .overview-card, .start-card, dialog[open], .term-picker-menu';
         const pillSelector = '.doc-download-pill, .settings-back-btn, .overview-card .manage-courses';
         const glows = new WeakMap();
         const movingPills = new Set();
@@ -1058,92 +1059,7 @@
         }
       }
     }
-    /* Mobile Centered Liquid Glass Modal for Editing Display Name / Email */
-    const pfDialog = document.getElementById('profile-field-dialog');
-    const pfForm = document.getElementById('profile-field-form');
-    const pfTitle = document.getElementById('profile-field-title');
-    const pfLabel = document.getElementById('profile-field-label');
-    const pfInput = document.getElementById('profile-field-input');
-    const pfError = document.getElementById('profile-field-error');
-    let activeProfileField = 'name';
-
-    function openProfileFieldModal(field) {
-      const acct = window.__gpawayActiveAccount;
-      if (!acct || !pfDialog) return;
-      activeProfileField = field;
-      const cur = readProfile(acct);
-      const accountsMap = readAccounts();
-      const pfSubhint = document.getElementById('profile-field-subhint');
-      if (pfError) pfError.textContent = '';
-      if (field === 'email') {
-        if (pfTitle) pfTitle.textContent = '编辑电子邮件';
-        if (pfLabel) pfLabel.textContent = '电子邮件';
-        if (pfSubhint) { pfSubhint.textContent = '用于找回密码验证'; pfSubhint.hidden = false; }
-        if (pfInput) {
-          pfInput.type = 'email';
-          pfInput.inputMode = 'email';
-          pfInput.maxLength = 64;
-          pfInput.placeholder = '请输入电子邮箱';
-          pfInput.value = (cur.email || accountsMap[acct.username]?.email || '').trim();
-        }
-      } else {
-        if (pfTitle) pfTitle.textContent = '编辑自定义用户名';
-        if (pfLabel) pfLabel.textContent = '自定义用户名';
-        if (pfSubhint) { pfSubhint.textContent = ''; pfSubhint.hidden = true; }
-        if (pfInput) {
-          pfInput.type = 'text';
-          pfInput.inputMode = 'text';
-          pfInput.maxLength = 24;
-          pfInput.placeholder = '请输入自定义用户名';
-          pfInput.value = cur.displayName || '';
-        }
-      }
-      window.__gpawayOpenDialog?.(pfDialog);
-    }
-    pfDialog?.querySelectorAll('[data-close]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (window.__gpawayCloseDialog) window.__gpawayCloseDialog(pfDialog);
-        else pfDialog.close();
-      });
-    });
-    pfInput?.addEventListener('input', () => { if (pfError) pfError.textContent = ''; });
-    pfForm?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const acct = window.__gpawayActiveAccount;
-      if (!acct) return;
-      const val = (pfInput?.value || '').trim();
-      const cur = readProfile(acct);
-      if (activeProfileField === 'email') {
-        if (val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
-          if (pfError) pfError.textContent = '请输入有效的电子邮箱地址。';
-          return;
-        }
-        saveProfile(acct, { ...cur, email: val });
-        try {
-          const accounts = readAccounts();
-          if (Object.hasOwn(accounts, acct.username)) {
-            accounts[acct.username].email = val;
-            saveAccounts(accounts);
-          }
-        } catch {}
-        if (profileEmailValue) profileEmailValue.textContent = val || '未设置';
-        if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(pfDialog);
-        else pfDialog.close();
-        window.__gpawayAnnounce?.(val ? '电子邮件已保存' : '已清除电子邮件');
-      } else {
-        saveProfile(acct, { ...cur, displayName: val, avatar: pendingAvatarDataUrl || cur.avatar || '' });
-        if (profileDisplayValue) profileDisplayValue.textContent = val || acct.username;
-        syncAccountBadge();
-        if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(pfDialog);
-        else pfDialog.close();
-        window.__gpawayAnnounce?.('自定义用户名已保存');
-      }
-    });
-
-    profileEditNameBtn?.addEventListener('click', () => {
-      if (window.__gpawayIsMobile?.()) openProfileFieldModal('name');
-      else setNameEditing(true);
-    });
+    profileEditNameBtn?.addEventListener('click', () => setNameEditing(true));
     profileCancelNameBtn?.addEventListener('click', () => setNameEditing(false));
     profileDisplayInput?.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); setNameEditing(false); }
@@ -1184,10 +1100,7 @@
         }
       }
     }
-    profileEditEmailBtn?.addEventListener('click', () => {
-      if (window.__gpawayIsMobile?.()) openProfileFieldModal('email');
-      else setEmailEditing(true);
-    });
+    profileEditEmailBtn?.addEventListener('click', () => setEmailEditing(true));
     profileCancelEmailBtn?.addEventListener('click', () => setEmailEditing(false));
     profileEmailInput?.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); setEmailEditing(false); }
@@ -1333,7 +1246,6 @@
 
     function setMode(nextMode) {
       const changed = mode !== nextMode;
-      const mobile = window.matchMedia('(max-width: 760px)').matches;
       mode = nextMode;
       tabsWrap.dataset.mode = mode;
       tabButtons.forEach(btn => btn.setAttribute('aria-selected', String(btn.dataset.authMode === mode)));
@@ -1343,8 +1255,8 @@
       passInput.value = '';
       confirmInput.value = '';
       resetAgreementState();
-      passStepOpen = registering || mobile;
-      document.getElementById('auth-forgot-row').hidden = !mobile || registering;
+      passStepOpen = registering;
+      document.getElementById('auth-forgot-row').hidden = true;
       userReveal.classList.remove('is-collapsed');
       for (const [field, open] of [[passReveal, passStepOpen], [confirmReveal, registering], [agreeReveal, registering]]) {
         field.inert = !open;
@@ -1355,79 +1267,16 @@
       cardTitle.textContent = registering ? '创建账号' : '账号登录';
       cardSubtitle.textContent = registering
         ? '设置新账号并阅读用户协议。'
-        : (mobile ? '请输入用户名与密码以继续。' : '请输入用户名以继续。');
+        : '请输入用户名以继续。';
       submitBtn.textContent = registering ? '创建账号并登录' : '登录';
       if (!form.contains(document.activeElement)) window.__gpawaySafeFocus?.(userInput, { preventScroll: true });
     }
 
     tabButtons.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.authMode)));
 
-    const mobileAuthLayout = window.matchMedia('(max-width: 760px)');
-    const mOpenLoginBtn = document.getElementById('m-open-login');
-    const mOpenRegisterBtn = document.getElementById('m-open-register');
-    const mAuthCloseBtn = document.getElementById('mobile-auth-close');
-
-    function currentAuthRoute() {
-      if (location.hash === '#login') return 'login';
-      if (location.hash === '#register') return 'register';
-      return '';
-    }
-
-    const authStage = authPage.querySelector('.auth-stage');
-    let routeMotion;
-    function syncMobileAuthRoute(animate = false) {
-      const route = mobileAuthLayout.matches && !window.__gpawayActiveAccount ? currentAuthRoute() : '';
-      const previous = authPage.dataset.mobileRoute;
-      if ((previous || '') === route) {
-        if (!animate) routeMotion?.cancel();
-        return;
-      }
-      routeMotion?.cancel();
-      const moving = animate && mobileAuthLayout.matches && !reduceMotion.matches && !authPage.hidden;
-      const direction = route ? 1 : -1;
-      authPage.setAttribute('aria-labelledby', route ? 'auth-card-title' : 'auth-heading');
-      if (route) {
-        setMode(route);
-        authPage.dataset.mobileRoute = route;
-        mAuthCloseBtn.focus({ preventScroll: true });
-      } else {
-        delete authPage.dataset.mobileRoute;
-        if (form.contains(document.activeElement)) document.activeElement.blur();
-        if (mobileAuthLayout.matches && !authPage.hidden) {
-          (previous === 'register' ? mOpenRegisterBtn : mOpenLoginBtn).focus({ preventScroll: true });
-        }
-      }
-      window.scrollTo(0, 0);
-      if (moving) {
-        routeMotion = authStage.animate([
-          { opacity: .76, translate: `${direction * 20}px 0` },
-          { opacity: 1, translate: '0 0' }
-        ], {duration: 230, easing: 'cubic-bezier(.18,.79,.23,1)'});
-      }
-    }
-
-    function openMobileAuthPage(route) {
-      if (!mobileAuthLayout.matches || currentAuthRoute() === route) return;
-      history.pushState({ gpawayAuth: true }, '', '#' + route);
-      syncMobileAuthRoute(true);
-    }
-
-    function returnToWelcome() {
-      if (history.state?.gpawayAuth) history.back();
-      else {
-        history.replaceState(null, '', location.pathname + location.search);
-        syncMobileAuthRoute(true);
-      }
-    }
-
-    window.addEventListener('hashchange', () => syncMobileAuthRoute(true));
-    mobileAuthLayout.addEventListener('change', () => syncMobileAuthRoute());
-    mOpenLoginBtn.addEventListener('click', () => openMobileAuthPage('login'));
-    mOpenRegisterBtn.addEventListener('click', () => openMobileAuthPage('register'));
     document.querySelectorAll('[data-open-public-terms]').forEach(button => {
       button.addEventListener('click', () => openAgreementModal('public-view'));
     });
-    mAuthCloseBtn.addEventListener('click', returnToWelcome);
 
     /* Inline → button inside Username advances smoothly to Password without any error */
     stepNextBtn.addEventListener('click', () => {
@@ -1477,7 +1326,7 @@
       }
     });
 
-    /* Anti-Strong-Password masking for iOS Safari (-webkit-text-security: disc on type="text") */
+    /* Password masking for WebKit (-webkit-text-security: disc on type="text") */
     const supportsTextSecurity = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('-webkit-text-security', 'disc');
     function setMaskedInput(el, masked) {
       if (!el) return;
@@ -1559,11 +1408,6 @@
       else resetSuccess.showModal();
     });
 
-    /* Lock pinch-to-zoom on iOS Safari */
-    ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => {
-      document.addEventListener(ev, e => e.preventDefault(), { passive: false });
-    });
-
     togglePass.addEventListener('click', () => {
       const currentlyMasked = supportsTextSecurity ? passInput.classList.contains('is-masked') : passInput.type === 'password';
       setMaskedInput(passInput, !currentlyMasked);
@@ -1589,8 +1433,6 @@
 
       setTimeout(() => {
         authPage.hidden = true;
-        if (currentAuthRoute()) history.replaceState(null, '', location.pathname + location.search);
-        syncMobileAuthRoute();
         authPage.classList.remove('is-exiting');
         submitBtn.disabled = false;
         window.__gpawayReloadAccount?.();
@@ -1853,7 +1695,7 @@
         cum.push(cum[i - 1] + Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y));
       }
       const totalLen = Math.max(1, cum[cum.length - 1]);
-      const count = mobileAuthLayout.matches ? 48 : 72;
+      const count = 72;
       const pts = [];
       let j = 0;
       for (let k = 0; k <= count; k++) {
@@ -2398,7 +2240,7 @@
       const start = performance.now();
       let lastDraw = -Infinity;
       function tick(now) {
-        if (authPage.hidden || authPage.dataset.mobileRoute || !sceneSketch.classList.contains('is-active')) return;
+        if (authPage.hidden || !sceneSketch.classList.contains('is-active')) return;
         const interval = window.innerWidth <= 760 ? 30 : 15;
         if (!document.hidden && now - lastDraw >= interval) {
           lastDraw = now;
@@ -2413,13 +2255,12 @@
       if (!sceneSketch || !scenePreview) return;
       clearTimeout(sceneTimer);
       cancelAnimationFrame(sketchRaf);
-      const isMobileLanding = window.matchMedia('(max-width: 760px)').matches;
-      const showSketch = isMobileLanding ? true : (name === 'sketch');
+      const showSketch = name === 'sketch';
       const editorialEl = document.querySelector('.auth-editorial');
       if (editorialEl) editorialEl.classList.toggle('is-preview-mode', !showSketch);
       sceneSketch.classList.remove('is-active');
       scenePreview.classList.remove('is-active');
-      if (authPage.hidden || authPage.dataset.mobileRoute) return;
+      if (authPage.hidden) return;
       const target = showSketch ? sceneSketch : scenePreview;
       void target.offsetWidth;
       target.classList.add('is-active');
@@ -2428,13 +2269,13 @@
       const holdMs = showSketch ? 9800 : 4400;
       sceneTimer = setTimeout(() => {
         if (!authPage.hidden && !document.hidden) {
-          playAuthScene(isMobileLanding ? 'sketch' : (showSketch ? 'preview' : 'sketch'));
+          playAuthScene(showSketch ? 'preview' : 'sketch');
         }
       }, holdMs);
     }
 
     function syncWelcomeSketch() {
-      if (document.hidden || authPage.hidden || authPage.dataset.mobileRoute || document.querySelector('dialog[open]')) {
+      if (document.hidden || authPage.hidden || document.querySelector('dialog[open]')) {
         clearTimeout(sceneTimer);
         cancelAnimationFrame(sketchRaf);
       } else {
@@ -2446,9 +2287,8 @@
     for (const dialog of document.querySelectorAll('dialog')) {
       authObserver.observe(dialog, {attributes: true, attributeFilter: ['open']});
     }
-    syncMobileAuthRoute();
-    authObserver.observe(authPage, { attributes: true, attributeFilter: ['hidden', 'data-mobile-route'] });
-    if (!authPage.hidden && !authPage.dataset.mobileRoute) playAuthScene('sketch');
+    authObserver.observe(authPage, { attributes: true, attributeFilter: ['hidden'] });
+    if (!authPage.hidden) playAuthScene('sketch');
 
     /* ========================================================================
        Course Sync Receiver (Shared Plugin: US KeanWISE & China WKU Campus)
@@ -2719,245 +2559,6 @@
         window.__gpawayAnnounce?.('插件包下载失败，请检查浏览器下载权限');
       }
     });
-
-    /* Dedicated iOS 26 Mobile 3-Tab Liquid Glass Dock & Courses Segmented Controller */
-    const mobileDock = document.getElementById('mobile-dock');
-    const mobileDockTabs = Array.from(document.querySelectorAll('.mobile-dock-tab'));
-    const mSysSeg = document.getElementById('m-system-seg');
-    const mSysBtns = Array.from(document.querySelectorAll('[data-m-sys]'));
-    const mUsWrap = document.getElementById('m-us-subpills-wrap');
-    const mViewBtns = Array.from(document.querySelectorAll('[data-m-view]'));
-    const mCoursesNav = document.getElementById('mobile-courses-nav');
-
-    let lastMobileCourseSys = 'US';
-    let lastMobileUsView = 'registered';
-
-    function syncMobileNavState() {
-      const homeVisible = !document.getElementById('home-page')?.hidden;
-      const coursesVisible = !document.getElementById('courses-page')?.hidden;
-      const settingsVisible = !document.getElementById('settings-page')?.hidden;
-      const activeTab = coursesVisible ? 'courses' : (settingsVisible ? 'settings' : 'home');
-      const idx = activeTab === 'courses' ? 1 : (activeTab === 'settings' ? 2 : 0);
-      if (mobileDock) mobileDock.dataset.activeIdx = String(idx);
-      mobileDockTabs.forEach(btn => {
-        if (btn.dataset.mTab === activeTab) btn.setAttribute('aria-current', 'page');
-        else btn.removeAttribute('aria-current');
-      });
-
-      const activeCourseBtn = document.querySelector('#course-navigation button[aria-current="page"]');
-      if (activeCourseBtn) {
-        const sys = activeCourseBtn.dataset.system === 'China' ? 'China' : 'US';
-        lastMobileCourseSys = sys;
-        if (sys === 'US' && activeCourseBtn.dataset.usview) lastMobileUsView = activeCourseBtn.dataset.usview;
-      }
-      if (mSysSeg) mSysSeg.dataset.active = lastMobileCourseSys;
-      mSysBtns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.mSys === lastMobileCourseSys)));
-      if (mUsWrap) mUsWrap.classList.toggle('is-collapsed', lastMobileCourseSys !== 'US');
-      mViewBtns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.mView === lastMobileUsView)));
-    }
-
-    function clickDesktopCourseTarget(sys, usView) {
-      if (window.__gpawayNavigateCourses) {
-        window.__gpawayNavigateCourses(sys, usView || 'registered');
-      } else {
-        const sel = sys === 'China'
-          ? '#course-navigation button[data-system="China"]'
-          : `#course-navigation button[data-usview="${usView || 'registered'}"]`;
-        document.querySelector(sel)?.click();
-      }
-      setTimeout(syncMobileNavState, 20);
-    }
-
-    mobileDockTabs.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const tab = btn.dataset.mTab;
-        if (tab === 'home') {
-          if (window.__gpawayNavigatePage) window.__gpawayNavigatePage('home');
-          else document.querySelector('nav [data-page="home"]')?.click();
-        } else if (tab === 'settings') {
-          if (window.__gpawayNavigatePage) window.__gpawayNavigatePage('settings');
-          else document.querySelector('nav [data-page="settings"]')?.click();
-        } else if (tab === 'courses') {
-          clickDesktopCourseTarget(lastMobileCourseSys, lastMobileUsView);
-        }
-        syncMobileNavState();
-      });
-    });
-
-    mSysBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const sys = btn.dataset.mSys;
-        lastMobileCourseSys = sys;
-        clickDesktopCourseTarget(sys, lastMobileUsView);
-      });
-    });
-
-    mViewBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const view = btn.dataset.mView;
-        lastMobileCourseSys = 'US';
-        lastMobileUsView = view;
-        clickDesktopCourseTarget('US', view);
-      });
-    });
-
-    /* Keep mobile dock & segmented control in sync whenever desktop/app logic switches views */
-    const navSyncObs = new MutationObserver(syncMobileNavState);
-    ['home-page', 'courses-page', 'settings-page'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) navSyncObs.observe(el, { attributes: true, attributeFilter: ['hidden'] });
-    });
-    const courseNavEl = document.getElementById('course-navigation');
-    if (courseNavEl) navSyncObs.observe(courseNavEl, { subtree: true, attributes: true, attributeFilter: ['aria-current'] });
-    syncMobileNavState();
-
-    /* Centered Liquid Glass Modal: tap backdrop outside modal to dismiss cleanly on mobile */
-    const mobileMQ = window.matchMedia('(max-width: 760px)');
-    document.querySelectorAll('dialog').forEach(dlg => {
-      if (dlg.id === 'onboarding-dialog') return;
-      dlg.addEventListener('click', (e) => {
-        if (!mobileMQ.matches || e.target !== dlg || !dlg.open) return;
-        const rect = dlg.getBoundingClientRect();
-        if (e.clientY < rect.top || e.clientY > rect.bottom || e.clientX < rect.left || e.clientX > rect.right) {
-          if (window.__gpawayCloseDialog) window.__gpawayCloseDialog(dlg);
-          else dlg.close();
-        }
-      });
-    });
-
-    /* Mobile Content Protection: Lock text selection, copy/paste, and long-press callout outside inputs */
-    const isEditableTarget = (el) => {
-      if (!el || el.nodeType !== 1) return false;
-      return Boolean(el.closest('input, textarea, select, [contenteditable="true"]'));
-    };
-    ['copy', 'cut', 'selectstart', 'contextmenu'].forEach((evtName) => {
-      document.addEventListener(evtName, (e) => {
-        if (!mobileMQ.matches) return;
-        if (isEditableTarget(e.target)) return;
-        e.preventDefault();
-      }, { passive: false });
-    });
-
-    const coursesHeadRow = document.querySelector('.courses-head-row');
-    const coursesPageNode = document.getElementById('courses-page');
-    coursesHeadRow.querySelectorAll('.course-search').forEach(wrap => {
-      const input = wrap.querySelector('input');
-      const field = wrap.querySelector('.search-field');
-      const openButton = wrap.querySelector('.m-search-open');
-      function setExpanded(open, returnFocus = false) {
-        wrap.classList.toggle('is-expanded', open);
-        coursesHeadRow.classList.toggle('is-search-open', open);
-        coursesPageNode.classList.toggle('is-mobile-searching', open);
-        openButton.setAttribute('aria-expanded', String(open));
-        openButton.inert = open;
-        field.inert = mobileMQ.matches && !open;
-        if (open) input.focus({ preventScroll: true });
-        else {
-          if (input.value) {
-            input.value = '';
-            input.dispatchEvent(new Event('input', {bubbles: true}));
-          }
-          if (returnFocus) openButton.focus({preventScroll: true});
-        }
-      }
-      function syncSearchVisibility() {
-        if (wrap.classList.contains('is-expanded') && (wrap.hidden || coursesPageNode.hidden || !mobileMQ.matches)) {
-          setExpanded(false);
-        } else {
-          field.inert = mobileMQ.matches && !wrap.classList.contains('is-expanded');
-        }
-      }
-      openButton.addEventListener('click', () => setExpanded(true));
-      wrap.querySelector('.m-search-close').addEventListener('click', () => setExpanded(false, true));
-      input.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && wrap.classList.contains('is-expanded')) {
-          event.preventDefault();
-          setExpanded(false, true);
-        }
-      });
-      const visibility = new MutationObserver(syncSearchVisibility);
-      for (const node of [wrap, coursesPageNode]) visibility.observe(node, {attributes: true, attributeFilter: ['hidden']});
-      mobileMQ.addEventListener('change', syncSearchVisibility);
-      syncSearchVisibility();
-    });
-
-    // iOS can pan and shrink the visual viewport without resizing the layout viewport.
-    const viewport = window.visualViewport;
-    if (viewport) {
-      let viewportFrame = 0;
-      function positionSheets() {
-        viewportFrame = 0;
-        if (!mobileMQ.matches) return;
-        const style = document.documentElement.style;
-        style.setProperty('--visual-top', viewport.offsetTop + 'px');
-        style.setProperty('--visual-height', viewport.height + 'px');
-        style.setProperty('--visual-bottom', (document.documentElement.clientHeight - viewport.offsetTop - viewport.height) + 'px');
-      }
-      function queuePosition() {
-        if (mobileMQ.matches && !viewportFrame) viewportFrame = requestAnimationFrame(positionSheets);
-      }
-      viewport.addEventListener('resize', queuePosition);
-      viewport.addEventListener('scroll', queuePosition);
-      mobileMQ.addEventListener('change', queuePosition);
-      positionSheets();
-    }
-
-    // Track the lens with transforms and reuse the dock bounds for the whole gesture.
-    const dockLens = mobileDock.querySelector('.mobile-dock-indicator');
-    let dockGesture = null;
-    let dockFrame = 0;
-    function drawDockLens() {
-      dockFrame = 0;
-      if (!dockGesture) return;
-      const { position, dragged } = dockGesture;
-      mobileDock.style.setProperty('--dock-light-x', `${position * 100}%`);
-      if (dragged) {
-        const offset = Math.max(0, Math.min(2, position * 3 - .5)) * 100;
-        dockLens.style.transform = `translate3d(${offset}%, 0, 0) scale(1.04, .92)`;
-      }
-    }
-    mobileDock.addEventListener('pointerdown', event => {
-      if (!mobileMQ.matches || reduceMotion.matches || !event.isPrimary || event.button !== 0) return;
-      const rect = mobileDock.getBoundingClientRect();
-      dockGesture = {
-        pointerId: event.pointerId,
-        startX: event.clientX,
-        rect,
-        position: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
-        dragged: false
-      };
-      drawDockLens();
-      mobileDock.classList.add('is-pressed');
-    });
-    mobileDock.addEventListener('pointermove', event => {
-      if (dockGesture?.pointerId !== event.pointerId) return;
-      const { rect, startX, dragged } = dockGesture;
-      dockGesture.position = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-      if (!dragged && Math.abs(event.clientX - startX) > 7) {
-        dockGesture.dragged = true;
-        mobileDock.classList.add('is-dragging');
-        mobileDock.setPointerCapture(event.pointerId);
-      }
-      if (!dockFrame) dockFrame = requestAnimationFrame(drawDockLens);
-    });
-    function finishDockGesture(event) {
-      if (dockGesture?.pointerId !== event.pointerId) return;
-      const { dragged, position } = dockGesture;
-      dockGesture = null;
-      cancelAnimationFrame(dockFrame);
-      dockFrame = 0;
-      mobileDock.classList.remove('is-pressed', 'is-dragging');
-      dockLens.style.transform = '';
-      if (dragged && event.type === 'pointerup') {
-        mobileDockTabs[Math.min(2, Math.floor(position * 3))].click();
-      }
-    }
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) {
-      mobileDock.addEventListener(type, event => {
-        if (type === 'lostpointercapture' && event.target !== mobileDock) return;
-        if (type !== 'pointerleave' || !dockGesture?.dragged) finishDockGesture(event);
-      });
-    }
 
     LGR.init();
   })();

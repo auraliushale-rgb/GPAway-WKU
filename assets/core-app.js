@@ -289,6 +289,7 @@ const courseCatalog = {
 }
 
 const Core = (() => {
+  if (document.documentElement.hasAttribute('data-unsupported-device')) return
   const plan = (() => {
     const module = { exports: {} }
     const years = ['大一', '大二', '大三', '大四']
@@ -969,6 +970,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 })();
 (() => {
   'use strict'
+  if (!Core) return
 
   const { plan, findCourse, electiveComponent, electiveMembers, courseViews, summarize, recordedScore, getRecord, parseRules, decode, canEditCourseIdentity, isPlannedElective } = Core
   const systems = { US: '美方', China: '中方' }
@@ -1001,7 +1003,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
   const courseDisclosure = { US: new Set(defaultGroups.US), China: new Set(defaultGroups.China) }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const phoneLayout = matchMedia('(max-width: 760px)')
   const folding = new WeakMap()
 
   let data = Core.load()
@@ -1034,9 +1035,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
   }
   readMotionTokens()
-  for (const query of ['(max-width: 760px)', '(max-width: 1180px)', '(max-width: 1400px) and (any-pointer: coarse)']) {
-    matchMedia(query).addEventListener('change', readMotionTokens)
-  }
   const motionValue = name => motionTokens.get(name)
   const motionNumber = name => parseFloat(motionValue(name))
   const preparedPages = new Set()
@@ -1562,7 +1560,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     filterCourses()
     if (animated) {
       const surface = list.hidden ? $('course-search-results') :
-        list.querySelector('.registration-list') || (phoneLayout.matches && list.firstElementChild) || list
+        list.querySelector('.registration-list') || list
       if (!surface.hidden) enter(surface, 6)
     }
   }
@@ -1819,12 +1817,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       selectedElectives.clear()
       GPAwayGE.resetPicker()
       renderRegistrationOptions('plan')
-      const picker = $('registration-dialog')
-      const prioritizeVisible = phoneLayout.matches && !reducedMotion.matches
-      picker.toggleAttribute('data-first-screen', prioritizeVisible)
-      const animation = openDialog(picker)
-      if (prioritizeVisible && animation) animation.finished.then(showFullPicker, showFullPicker)
-      else showFullPicker()
+      openDialog($('registration-dialog'))
     }
   })
 
@@ -1867,14 +1860,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     const template = document.createElement('template')
     template.innerHTML = groups || '<p>暂无可添加的计划课程。</p>'
-    if (source === 'plan') {
-      // Thirteen 48px rows cover the scroll area of even the tallest phone picker.
-      let rows = 0
-      for (const group of template.content.querySelectorAll('section')) {
-        if (rows >= 13) group.dataset.laterTerm = ''
-        rows += group.querySelectorAll('input').length
-      }
-    }
     registrationTemplates.set(source, template)
     return template
   }
@@ -1898,12 +1883,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     message('registration-error', '')
     if (animated) enter(list, 0)
   }
-  function showFullPicker() {
-    $('registration-dialog').removeAttribute('data-first-screen')
-  }
-  $('registration-options').addEventListener('scroll', showFullPicker, { passive: true })
-  $('registration-dialog').addEventListener('keydown', showFullPicker)
-
   function syncRegistrationSelection() {
     for (const option of $('registration-options').querySelectorAll('input[name="registration-course"]')) {
       const checked = selectedRegistrations.has(option.value)
@@ -2661,17 +2640,13 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     render()
     window.scrollTo(0, 0)
   }
-  window.__gpawayIsMobile = () => window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 760
   window.__gpawaySafeFocus = (el, opts) => {
-    if (!el || window.__gpawayIsMobile()) return
+    if (!el) return
     try { el.focus(opts) } catch {}
   }
   function openDialog(dialog) {
     if (!dialog || dialog.open || window.__gpawayOpenSettingsDetail?.(dialog)) return
     dialog.showModal()
-    if (window.__gpawayIsMobile() && document.activeElement?.matches('input, textarea, select')) {
-      document.activeElement.blur()
-    }
     return enter(dialog)
   }
 
@@ -2725,22 +2700,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     registrationTerm = termKey
     saveData(data)
     render()
-  }
-  window.__gpawayNavigatePage = targetPage => {
-    if (['home', 'courses', 'settings'].includes(targetPage)) openPage(targetPage)
-  }
-  window.__gpawayNavigateCourses = (sys, view) => {
-    const nextSystem = sys === 'China' ? 'China' : 'US'
-    const nextView = (view === 'planned' || view === 'minor') ? view : 'registered'
-    if (page === 'courses' && system === nextSystem && (nextSystem === 'China' || usView === nextView)) return
-    if (page === 'courses') rememberGroups()
-    system = nextSystem
-    if (system === 'US') usView = nextView
-    if (page !== 'courses') openPage('courses')
-    else {
-      renderCourses(true)
-      window.scrollTo(0, 0)
-    }
   }
   window.__gpawayCatalogLookup = code => {
     const norm = String(code || '').toUpperCase().replace(/[\s*-]+/g, ' ').trim()
