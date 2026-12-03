@@ -2,25 +2,19 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light">
   <title>GPAway · 我的学业</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261203-desktop">
-
+  <link rel="stylesheet" href="./assets/styles.css?v=20261203-auth-providers">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./favicon.png">
     <meta name="theme-color" content="#F5F6F8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="GPAway">
   <meta name="format-detection" content="telephone=no">
   <script>
   (() => {
-    const { userAgent, userAgentData, platform, maxTouchPoints } = navigator;
-    // iPad Safari can report a desktop Mac user agent.
-    const isTabletOrPhone = userAgentData?.mobile || userAgentData?.platform === 'Android' ||
-      /Android|iPhone|iPad|iPod|Mobile|Tablet|Windows Phone/i.test(userAgent) ||
-      (platform === 'MacIntel' && maxTouchPoints > 1);
-    if (isTabletOrPhone) {
-      document.documentElement.setAttribute('data-unsupported-device', '');
-      return;
-    }
     try {
       const raw = sessionStorage.getItem('gpaway.session.v1');
       if (raw) {
@@ -34,13 +28,6 @@
   </script>
 </head>
 <body>
-  <main id="desktop-required" class="desktop-required" aria-labelledby="desktop-required-title" hidden>
-    <div>
-      <p class="kicker">GPAway</p>
-      <h1 id="desktop-required-title">请使用电脑访问</h1>
-      <p>GPAway 现仅支持电脑浏览器。</p>
-    </div>
-  </main>
   <div class="lg-ambient-blobs" aria-hidden="true">
     <span class="lg-blob lg-blob-1"></span>
     <span class="lg-blob lg-blob-2"></span>
@@ -110,8 +97,18 @@
         </div>
       </div>
 
+      <div class="mobile-auth-cta" id="mobile-auth-cta">
+        <button type="button" class="m-cta-btn m-cta-primary" id="m-open-login">登录账号以继续</button>
+        <button type="button" class="m-cta-btn m-cta-secondary" id="m-open-register">创建账号</button>
+        <p class="m-cta-terms">继续即表示您同意 GPAway 的<button type="button" id="m-open-terms" class="auth-terms-link" data-open-public-terms aria-haspopup="dialog" aria-controls="agreement-dialog">《用户协议与免责声明》</button>。</p>
+      </div>
+
       <form id="auth-form" class="auth-card" novalidate autocomplete="off">
+        <div class="mobile-auth-topbar">
+          <button type="button" id="mobile-auth-close" class="settings-back-btn mobile-auth-back" aria-label="返回欢迎页">‹ 返回</button>
+        </div>
         <div class="auth-card-head">
+          <img class="mobile-auth-logo" src="./assets/gpaway-wordmark.png" width="179" height="50" alt="GPAway">
           <h2 id="auth-card-title">账号登录</h2>
           <p id="auth-card-subtitle">请输入用户名与密码以继续。</p>
         </div>
@@ -174,15 +171,17 @@
 
         <p id="auth-error" class="auth-error" role="alert" aria-live="polite"></p>
         <button type="submit" id="auth-submit" class="button primary auth-submit">登录</button>
-        <fieldset class="auth-planned-methods" aria-describedby="auth-methods-status">
-          <legend>其他账号方式</legend>
-          <div class="auth-methods-options">
-            <button class="button secondary" type="button" disabled>Google 登录</button>
-            <button class="button secondary" type="button" disabled>Apple 登录</button>
-            <button class="button secondary" type="button" disabled>邮箱注册</button>
-          </div>
-          <p id="auth-methods-status">尚未开放</p>
-        </fieldset>
+        <div class="auth-provider-options" role="group" aria-label="其他登录与注册方式">
+          <button class="auth-provider-button" type="button" data-auth-provider aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+            <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
+            <span>使用 Google 继续</span>
+          </button>
+          <button class="auth-provider-button" type="button" data-auth-provider aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+            <img src="./assets/apple-sign-in.png" width="20" height="20" alt="">
+            <span>使用 Apple 继续</span>
+          </button>
+          <button class="auth-provider-button auth-provider-email" type="button" data-auth-provider aria-haspopup="dialog" aria-controls="auth-provider-unavailable">使用邮箱注册</button>
+        </div>
         <p class="auth-footnote">继续即表示您同意 GPAway 的<button type="button" class="auth-terms-link" data-open-public-terms aria-haspopup="dialog" aria-controls="agreement-dialog">《用户协议与免责声明》</button>。</p>
       </form>
     </div>
@@ -243,6 +242,11 @@
     </form>
   </dialog>
 
+  <dialog id="auth-provider-unavailable" aria-labelledby="auth-provider-unavailable-title">
+    <header class="dialog-head"><h2 id="auth-provider-unavailable-title">功能尚未推送</h2></header>
+    <div class="dialog-actions"><button class="button primary" type="button" data-close autofocus>确定</button></div>
+  </dialog>
+
   <dialog id="password-reset-success" aria-labelledby="password-reset-success-title" aria-describedby="password-reset-success-message">
     <header class="dialog-head"><h2 id="password-reset-success-title">密码重置成功</h2></header>
     <div class="dialog-body"><p id="password-reset-success-message">请使用新密码登录。</p></div>
@@ -296,13 +300,17 @@
         <div class="courses-head-row">
           <h1 id="courses-title">课程</h1>
           <div class="course-search" role="search" id="us-search-wrap">
+            <button type="button" class="m-search-open" aria-controls="course-search" aria-expanded="false">搜索</button>
             <div class="search-field">
               <input id="course-search" type="search" aria-label="搜索课程" placeholder="搜索课程名称或编号">
+              <button type="button" class="m-search-close" aria-label="收起搜索">×</button>
             </div>
           </div>
           <div class="course-search" role="search" id="china-search-wrap" hidden>
+            <button type="button" class="m-search-open" aria-controls="china-course-search" aria-expanded="false">搜索</button>
             <div class="search-field">
               <input id="china-course-search" type="search" aria-label="搜索课程" placeholder="搜索课程名称或编号">
+              <button type="button" class="m-search-close" aria-label="收起搜索">×</button>
             </div>
           </div>
         </div>
@@ -310,6 +318,24 @@
           <button type="button" id="ge-catalog-open" class="doc-download-pill" aria-haspopup="dialog" aria-controls="ge-catalog-dialog" hidden>通识教育课程清单</button>
         </div>
       </header>
+      <div id="mobile-courses-nav" class="mobile-courses-nav" aria-label="课程体系与视图切换">
+        <div class="m-seg" id="m-system-seg" role="tablist" data-active="US">
+          <span class="m-seg-indicator" aria-hidden="true"></span>
+          <button type="button" class="m-seg-btn" role="tab" data-m-sys="US" aria-selected="true">美方课程</button>
+          <button type="button" class="m-seg-btn" role="tab" data-m-sys="China" aria-selected="false">中方课程</button>
+        </div>
+        <div class="m-subpills-wrap" id="m-us-subpills-wrap">
+          <div class="m-subpills-inner">
+            <div class="m-subpills" role="tablist" aria-label="美方课程分类">
+              <button type="button" class="m-pill" data-m-view="registered" aria-selected="true">注册课程</button>
+              <button type="button" class="m-pill" data-m-view="planned" aria-selected="false">计划课程</button>
+              <button type="button" class="m-pill" data-m-view="minor" aria-selected="false">辅修要求</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
       <p id="course-feedback" class="quiet-note" role="status"></p>
       <div id="course-search-results" class="card registration-panel" hidden></div>
       <div id="course-list" class="course-list"></div>
@@ -800,6 +826,25 @@
     </form>
   </dialog>
 
+  <dialog id="profile-field-dialog" aria-labelledby="profile-field-title">
+    <form id="profile-field-form" novalidate>
+      <header class="dialog-head">
+        <div><p class="kicker">个人信息</p><h2 id="profile-field-title">编辑信息</h2></div>
+        <button type="button" class="close" data-close aria-label="关闭编辑">×</button>
+      </header>
+      <div class="dialog-body">
+        <section class="form-section">
+          <label><span id="profile-field-label">内容</span><small id="profile-field-subhint" class="field-subhint" hidden></small><input id="profile-field-input" type="text" autocomplete="off" maxlength="64"></label>
+        </section>
+        <p id="profile-field-error" class="error" role="alert"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close>取消</button>
+        <button type="submit" class="button primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="logout-dialog" aria-labelledby="logout-title">
     <form id="logout-form" method="dialog">
       <header class="dialog-head">
@@ -927,19 +972,33 @@
     </form>
   </dialog>
 
+  <nav id="mobile-dock" class="mobile-dock" aria-label="底部导航" data-active-idx="0">
+    <span class="mobile-dock-indicator" aria-hidden="true"></span>
+    <button type="button" class="mobile-dock-tab" data-m-tab="home" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7v9a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6.5h-5V21H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>
+      <span>首页</span>
+    </button>
+    <button type="button" class="mobile-dock-tab" data-m-tab="courses">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 0 5 22z"/><path d="M5 4.5v15A2.5 2.5 0 0 1 7.5 17H19"/></svg>
+      <span>课程</span>
+    </button>
+    <button type="button" class="mobile-dock-tab" data-m-tab="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>设置</span>
+    </button>
+  </nav>
+
   <div id="toast" role="status" aria-live="polite"></div>
   </div>
   <script>
-  if (document.documentElement.hasAttribute('data-unsupported-device')) {
-    document.getElementById('desktop-required').hidden = false;
-  } else if (!window.__gpawayActiveAccount) {
+  if (!window.__gpawayActiveAccount) {
     document.getElementById('auth-page').hidden = false;
   }
   </script>
   <script src="./assets/ge-catalog.js?v=20261203-dialog-motion" defer></script>
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
-  <script src="./assets/core-app.js?v=20261203-desktop" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261203-desktop" defer></script>
+  <script src="./assets/core-app.js?v=20261203-auth-providers" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261203-auth-providers" defer></script>
 </body>
 </html>

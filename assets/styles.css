@@ -3093,6 +3093,49 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   font-size: 15.5px;
 }
 
+.auth-provider-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.auth-provider-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 43px;
+  padding: 8px 15px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-capsule);
+  background-color: #232731;
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+.auth-provider-button img { object-fit: contain; flex-shrink: 0; }
+.auth-provider-button.auth-provider-email {
+  background-color: var(--glass-control);
+  border-color: var(--separator-strong);
+  color: var(--ink-secondary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .auth-provider-options .auth-provider-button { background-image: none; }
+  .auth-provider-button:hover { background-color: #353b47; }
+  .auth-provider-button.auth-provider-email:hover { background-color: var(--glass-pill); }
+}
+.auth-provider-options .auth-provider-button:focus-visible {
+  outline: 2px solid #65738a;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .auth-provider-options { margin-top: 12px; gap: 7px; }
+  .auth-provider-button { min-height: 44px; }
+}
+#auth-provider-unavailable { width: min(360px, calc(100% - 28px)); }
+
 .auth-footnote {
   margin-top: 14px;
   text-align: center;
@@ -3211,17 +3254,17 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 }
 
 /* ============================================================================
-   TRUE rdev/liquid-glass-react (v1.1.1) ENGINE
+   TRUE rdev/liquid-glass-react (v1.1.1) ENGINE + 60FPS DUAL DESKTOP & MOBILE
    - Pre-feathered zero-blur-cost ambient pastel light field (0ms GPU blur cost!)
    - Chromium desktop: full SVG GlassFilter chromatic edge refraction + dual rims
-   - Safari: zero square-box mask bleed, native anti-aliased rounded glass
+   - Safari / Mobile: zero square-box mask bleed, native anti-aliased rounded glass
    ============================================================================ */
 /* ============================================================================
    AUTHENTIC LIQUID-GLASS-REACT + APPLE-DESIGN + DESIGN-TASTE SYSTEM
    - Static %-mapped luminous pastel light field + architectural micro-grid
-
+     (100% identical color proportions on Desktop, iPad & Mobile; 0ms idle GPU!)
    - Snell's-law squircle bezel refraction (Blink) + -135deg DPR specular rim +
-     clear-rim interior mask
+     clear-rim interior mask across ALL devices (Desktop, iPadOS & iOS Safari)
    - Strictly ONE layer of backdrop-filter per stack (inner controls stay crisp)
    ============================================================================ */
 .lg-ambient-blobs {
@@ -3240,6 +3283,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 
 /* Seamless dark-ink logo Knock-Out over translucent glass & pastel light field */
 .auth-topbar-logo,
+.mobile-auth-logo,
 .wordmark img {
   mix-blend-mode: multiply;
 }
@@ -3276,7 +3320,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     0 2px 8px rgba(15, 23, 42, 0.035);
 }
 
-/* Mounted leonardseo/liquid-glass-react surface (preserve position:fixed on .masthead and dialog) */
+/* Mounted leonardseo/liquid-glass-react surface (preserve position:fixed on .masthead, dialog, #mobile-dock!) */
 :where(.lg-surface) {
   position: relative;
 }
@@ -3337,7 +3381,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   opacity: 0.82;
   mix-blend-mode: plus-lighter;
 }
-:where(.masthead, .auth-card, .card, .overview-card, .start-card, dialog, .term-picker-menu, .card > summary) {
+:where(.masthead, .auth-card, .card, .overview-card, .start-card, dialog, .mobile-dock, .mobile-courses-nav, .term-picker-menu, .card > summary) {
   isolation: isolate;
 }
 .lg__glow {
@@ -3447,6 +3491,19 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   flex-direction: column;
   gap: 14px;
 }
+.m-search-open,
+.m-search-close,
+.mobile-auth-topbar,
+.mobile-auth-logo {
+  display: none;
+}
+/* Desktop hides dedicated mobile iOS 26 Liquid Glass dock, courses bar & mobile auth CTA */
+.mobile-dock,
+.mobile-courses-nav,
+.mobile-auth-cta {
+  display: none;
+}
+
 /* The two choices form one compact control above the scrolling course list. */
 .registration-source {
   display: grid;
@@ -3550,8 +3607,1040 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@media (max-width: 760px) {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    background-color: #F5F6F8 !important;
+  }
+  /* Authentic Translucent Liquid Glass on Mobile (liquid-glass-react + apple-design):
+     - Keep static %-mapped luminous pastel light field visible behind all glass!
+     - Top-level cards, dock, courses nav, auth card & dialogs get REAL translucent Liquid Glass
+       (root blur(14px) saturate(1.9) + clear-rim .lg__tint + -135deg .lg__specular).
+     - Strictly ONE layer of glass per stack: inner controls (.course-button, .setting-link, etc.)
+       use translucent crystal inner-plates with backdrop-filter: none for 60-120fps scrolling! */
+  .lg-blob {
+    display: none !important;
+  }
+  .lg-surface {
+    --lg-preset-blur: 14px;
+    --lg-preset-saturation: 1.16;
+    --lg-tint: rgb(255 255 255 / 14%);
+  }
+  .lg-surface.lg--clear {
+    --lg-preset-blur: 16px;
+    --lg-preset-saturation: 1.18;
+    --lg-tint: rgb(255 255 255 / 12%);
+  }
+  .course-button,
+  .setting-link {
+    contain: layout style;
+  }
+  button, a, summary, [role="tab"] {
+    touch-action: manipulation;
+  }
+  /* Mobile Content Protection: Lock text selection & iOS long-press callout outside inputs */
+  html, body, #app-shell, #auth-page, main, section, div, p, span, h1, h2, h3, label, button, a, li, summary, small, strong {
+    -webkit-user-select: none !important;
+            user-select: none !important;
+    -webkit-touch-callout: none !important;
+  }
+  input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text !important;
+            user-select: text !important;
+    -webkit-touch-callout: default !important;
+  }
+  input, select, textarea {
+    font-size: 16px !important;
+    font-family: var(--font-editorial) !important;
+  }
+  button {
+    font-family: var(--font-editorial);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    overflow-x: clip;
+    overscroll-behavior-y: auto;
+    background-color: #F5F6F8 !important;
+    min-height: 100svh;
+    min-height: 100dvh;
+  }
+  body {
+    overflow-x: clip;
+    overscroll-behavior-y: auto;
+    background: transparent !important;
+    min-height: 100svh;
+    min-height: 100dvh;
+  }
+  body:has(dialog:modal),
+  body:has(#auth-page:not([hidden], [data-mobile-route])) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  /* Hide desktop sidebar completely on mobile; use dedicated iOS 26 3-tab Liquid Glass Dock */
+  .masthead { display: none !important; }
+
+  /* Full-Screen Mobile Landing Page over Luminous Translucent Light Field */
+  .auth-page {
+    padding: max(18px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    gap: 0;
+    height: 100svh;
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 100svh;
+    background: transparent !important;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .auth-topbar { justify-content: center; padding: 6px 0 0; width: 100%; flex-shrink: 0; }
+  .auth-topbar-logo { width: 102px; }
+  .auth-stage {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    max-width: 400px;
+    padding-block: 0;
+    gap: 0;
+    min-height: 0;
+  }
+  .auth-editorial {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    text-align: center;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+  .auth-intro {
+    text-align: center;
+    margin: 0;
+    position: relative;
+    z-index: 2;
+  }
+  .auth-intro h1 { font-size: 27px; line-height: 1.24; letter-spacing: 0.01em; }
+  .auth-subheadline { font-size: 14px; margin-top: 6px; color: var(--ink-secondary); }
+  .auth-scenes {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    height: 184px;
+    min-height: 184px;
+    margin: 0;
+    overflow: visible;
+  }
+  .auth-scene {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .auth-scene-preview { display: none !important; }
+  .sketch-canvas-wrap { width: 100%; max-width: 326px; margin-inline: auto; }
+
+  /* Bottom Claude-style Dual CTA Buttons + Terms Caption */
+  .mobile-auth-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 11px;
+    width: 100%;
+    flex-shrink: 0;
+    padding-top: 8px;
+  }
+  .m-cta-btn {
+    width: 100%;
+    height: 50px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 140ms ease, background 180ms ease, box-shadow 180ms ease;
+  }
+  .m-cta-btn:active { transform: scale(0.975); }
+  .m-cta-primary {
+    border: 0;
+    background: var(--glass-primary) !important;
+    color: #F9FAFB !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 6px 18px rgba(15, 23, 42, 0.14);
+  }
+  .m-cta-secondary {
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.44);
+    -webkit-backdrop-filter: blur(16px) saturate(1.9);
+            backdrop-filter: blur(16px) saturate(1.9);
+    color: var(--ink-strong);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.94),
+      0 0 0 0.5px rgba(15, 23, 42, 0.06),
+      0 6px 18px rgba(15, 23, 42, 0.06);
+  }
+  .m-cta-terms {
+    margin: 6px 0 0;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ink-tertiary);
+  }
+  .auth-footnote { display: none; }
+
+  .auth-card { display: none; }
+  .auth-page[data-mobile-route] {
+    background: transparent;
+    height: auto;
+    min-height: 100dvh;
+    max-height: none;
+    overflow: visible;
+    overscroll-behavior: auto;
+    touch-action: pan-y;
+  }
+  .auth-page[data-mobile-route] :is(.auth-topbar, .auth-editorial, .mobile-auth-cta) { display: none; }
+  .auth-page[data-mobile-route] .auth-stage { margin-block: 0; }
+  .auth-page[data-mobile-route] .auth-card {
+    display: block;
+    position: relative;
+    width: 100%;
+    max-width: 380px;
+    margin-inline: auto;
+    padding: 0 0 24px;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transition: none;
+  }
+  .auth-page[data-mobile-route] .auth-card::before,
+  .auth-page[data-mobile-route] .auth-card::after { content: none; }
+  .mobile-auth-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin-bottom: 22px;
+    flex-shrink: 0;
+  }
+  .mobile-auth-back {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  /* Google-style Logo positioned directly above the Auth Title */
+  .auth-card-head {
+    margin-bottom: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .auth-card-head .mobile-auth-logo {
+    align-self: center;
+    display: block;
+    width: 106px;
+    height: auto;
+    margin: 0 0 13px;
+  }
+  .auth-card-head h2 {
+    font-size: 28px;
+    line-height: 1.22;
+  }
+  .auth-card-head p {
+    font-size: 14.5px;
+    margin-top: 6px;
+  }
+  .auth-card .auth-tabs {
+    display: none !important;
+  }
+  /* Standalone mobile Login & Register forms: zero fold/unfold animation glitching */
+  .auth-card .auth-reveal,
+  .auth-card .auth-reveal > .auth-reveal-inner {
+    transition: none !important;
+  }
+  .auth-card .auth-step-next {
+    display: none !important;
+  }
+  .auth-submit {
+    margin-top: 20px;
+    min-height: 50px;
+    border-radius: 999px;
+    font-size: 16px;
+  }
+  .auth-disclaimer { flex-direction: column; gap: 4px; font-size: 11.5px; padding-top: 6px; }
+  .auth-disclaimer-sep { display: none; }
+  .auth-disclaimer-text { display: block; text-align: center; }
+  .auth-disclaimer-line { text-align: center; text-align-last: center; white-space: normal; }
+
+  /* ==========================================================================
+     iOS 26 FLOATING 3-TAB LIQUID GLASS BOTTOM DOCK (首页 · 课程 · 设置)
+     ========================================================================== */
+  .mobile-dock {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: center;
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 10px);
+    transform: translate3d(-50%, 0, 0);
+    width: min(calc(100% - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)), 356px);
+    height: 62px;
+    padding: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    z-index: 50;
+    background: linear-gradient(176deg, rgb(255 255 255 / 62%), rgb(255 255 255 / 30%));
+    border: 1px solid rgb(255 255 255 / 82%);
+    -webkit-backdrop-filter: blur(16px) saturate(1.12);
+            backdrop-filter: blur(16px) saturate(1.12);
+    box-shadow: inset 0 1px 1px #fff, inset 0 -1px 2px rgb(70 78 92 / 13%),
+      0 1px 1px rgb(31 37 50 / 10%), 0 7px 24px rgb(31 37 50 / 13%);
+  }
+  .mobile-dock::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -50%;
+    width: 100%;
+    pointer-events: none;
+    transform: translateX(var(--dock-light-x, 50%));
+    background: radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 95%), transparent 57%);
+    opacity: 0;
+    transition: opacity 160ms ease-out;
+  }
+  .mobile-dock.is-pressed::before { opacity: 1; }
+  .mobile-dock-indicator {
+    position: absolute;
+    z-index: 0;
+    inset: 5px auto 5px 5px;
+    width: calc((100% - 10px) / 3);
+    border-radius: 999px;
+    background: linear-gradient(170deg, rgb(255 255 255 / 89%), rgb(240 243 249 / 63%));
+    box-shadow: inset 0 1px 1px #fff, inset 0 -1px 2px rgb(91 104 125 / 16%),
+      0 2px 6px rgb(31 37 50 / 11%);
+    transform: translate3d(var(--dock-lens-offset, 0%), 0, 0);
+    transition: transform 255ms cubic-bezier(.19,.86,.33,1.09);
+    pointer-events: none;
+  }
+  .mobile-dock[data-active-idx="1"] { --dock-lens-offset: 100%; }
+  .mobile-dock[data-active-idx="2"] { --dock-lens-offset: 200%; }
+  .mobile-dock.is-pressed .mobile-dock-indicator {
+    transform: translate3d(var(--dock-lens-offset, 0%), 0, 0) scale(.96);
+  }
+  .mobile-dock.is-dragging .mobile-dock-indicator { transition: none; }
+
+  .mobile-dock-tab {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 100%;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(46, 48, 54, 0.58);
+    font-size: 11.5px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: color 200ms var(--ease-out), transform 140ms var(--ease-out);
+  }
+  .mobile-dock-tab:active { transform: scale(0.93); }
+  .mobile-dock-tab svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 240ms cubic-bezier(0.22, 1.15, 0.36, 1);
+  }
+  .mobile-dock-tab[aria-current="page"] {
+    color: var(--ink-strong);
+    font-weight: 700;
+  }
+  .mobile-dock-tab[aria-current="page"] svg {
+    stroke-width: 2;
+    transform: translateY(-0.5px) scale(1.04);
+  }
+
+  /* ==========================================================================
+     iOS 26 NON-STICKY LIQUID GLASS COURSES SWITCHER (Scrolls away naturally!)
+     ========================================================================== */
+  .mobile-courses-nav {
+    display: block;
+    position: relative;
+    top: auto;
+    z-index: 10;
+    margin: 0 0 14px;
+    padding: 8px;
+    border-radius: 22px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.16);
+    -webkit-backdrop-filter: blur(16px) saturate(1.98) brightness(1.04);
+            backdrop-filter: blur(16px) saturate(1.98) brightness(1.04);
+    border: 1px solid rgba(255, 255, 255, 0.62);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.90),
+      0 0 0 0.5px rgba(15, 23, 42, 0.055),
+      0 10px 26px -8px rgba(15, 23, 42, 0.10);
+  }
+
+  .m-seg {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(46, 48, 54, 0.065);
+  }
+  .m-seg-indicator {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow:
+      inset 0 1px 0 #FFFFFF,
+      0 2px 7px rgba(15, 23, 42, 0.09);
+    pointer-events: none;
+  }
+  .m-seg[data-active="China"] .m-seg-indicator { transform: translateX(100%); }
+
+  .m-seg-btn {
+    position: relative;
+    z-index: 1;
+    height: 36px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-size: 14px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: color 180ms var(--ease-out);
+  }
+  .m-seg-btn[aria-selected="true"] {
+    color: var(--ink-strong);
+    font-weight: 700;
+  }
+
+  .m-subpills-wrap {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    margin-top: 8px;
+    transition: opacity 170ms var(--ease-out);
+  }
+  .m-subpills-wrap.is-collapsed {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    margin-top: 0;
+    pointer-events: none;
+  }
+  .m-subpills-inner { overflow: hidden; }
+  .m-subpills {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .m-pill {
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid rgba(46, 48, 54, 0.09);
+    background: rgba(255, 255, 255, 0.62);
+    color: var(--ink-secondary);
+    font-size: 13px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: background 180ms var(--ease-out), color 180ms var(--ease-out), border-color 180ms ease, transform 130ms ease, box-shadow 180ms ease;
+  }
+  .m-pill:active { transform: scale(0.96); }
+  .m-pill[aria-selected="true"] {
+    background: linear-gradient(160deg, rgba(84, 88, 96, 0.90) 0%, rgba(64, 68, 76, 0.96) 100%) !important;
+    border-color: transparent !important;
+    color: #F9FAFB !important;
+    font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(15, 23, 42, 0.12);
+  }
+
+  /* Mobile Content & Dedicated Mobile Cards (Apple Official Safe Area Insets on all 4 edges) */
+  main.wrap {
+    width: auto;
+    margin-inline: 0;
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-top: calc(18px + env(safe-area-inset-top));
+    padding-bottom: calc(108px + env(safe-area-inset-bottom));
+  }
+  .page-heading { margin: 8px 0 18px; }
+  h1 { font-size: 27px; letter-spacing: -0.01em; line-height: 1.22; }
+  .page-heading p { font-size: 13.5px; margin-top: 4px; line-height: 1.5; }
+  h2 { font-size: 17.5px; }
+  .overview-grid, .settings-grid { grid-template-columns: 1fr; gap: 14px; }
+  .course-list { gap: 12px; }
+  .settings-sections { gap: 14px; }
+  .overview-card { padding: 18px 16px 14px; }
+  .overview-content { min-block-size: 94px; padding-block: 10px 12px; }
+  .overview-content .metrics {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .overview-progress { width: 78px; height: 78px; }
+  .metric-value { font-size: 25px; }
+  .overview-content .metric-value small { display: inline; font-size: 13px; }
+  /* Single-Element Morphing Search Bar aligned top-right with #courses-title */
+  .courses-head-row {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    gap: 10px;
+  }
+  .courses-head-row #courses-title {
+    margin: 0;
+    filter: blur(0);
+    transition: opacity 160ms var(--ease-out), filter 160ms var(--ease-out);
+  }
+  .courses-head-row.is-search-open #courses-title {
+    opacity: 0;
+    filter: blur(5px);
+    pointer-events: none;
+  }
+  .courses-head-row .course-search {
+    --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23363a42' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.75'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E");
+    position: absolute;
+    inset: 0;
+    width: auto;
+    margin: 0;
+    border-radius: 24px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .courses-head-row .course-search::before,
+  .courses-head-row .course-search::after { content: none; }
+  .m-search-open, .courses-head-row .search-field {
+    height: 44px;
+    border: 1px solid rgb(50 54 62 / 20%);
+    border-radius: 22px;
+    background: var(--search-icon) 12px center / 18px 18px no-repeat, rgb(255 255 255 / 78%);
+    color: var(--ink-strong);
+  }
+  .m-search-open {
+    position: absolute;
+    right: 0;
+    display: block;
+    padding: 0 13px 0 36px;
+    font-size: 15px;
+    pointer-events: auto;
+    transition: opacity 110ms var(--ease-out);
+  }
+  .courses-head-row .search-field {
+    position: absolute;
+    inset: 0 0 0 5px;
+    transform: translate3d(calc(100% - 72px), 0, 0);
+    opacity: 0;
+    transition: transform 215ms var(--ease-out), opacity 140ms var(--ease-out);
+  }
+  .course-search.is-expanded .m-search-open { opacity: 0; pointer-events: none; }
+  .courses-head-row .course-search.is-expanded .search-field {
+    transform: translate3d(0,0,0);
+    opacity: 1;
+    pointer-events: auto;
+    transition: transform 360ms cubic-bezier(.2,.84,.25,1.09), opacity 120ms var(--ease-out);
+  }
+  .courses-head-row .search-field input[type="search"] {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0 44px 0 38px;
+    appearance: none;
+    border: 0;
+    border-radius: inherit;
+    background: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .courses-head-row .search-field:focus-within { border-color: rgb(63 76 95 / 48%); }
+  .m-search-close {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    font-size: 21px;
+  }
+  #courses-page.is-mobile-searching :is(#mobile-courses-nav, #course-list) {
+    display: none !important;
+  }
+
+  /* Registration Toolbar: Term Picker + Add Course side-by-side on ONE row! */
+  .registration-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: end;
+  }
+  .registration-toolbar > button {
+    width: auto;
+    min-height: 42px;
+    padding: 0 13px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .registration-stats { font-size: 13.5px; gap: 6px 14px; }
+
+  /* Mobile Courses: Clean, legible, unclipped layout + crisp credit-note badge */
+  .course-button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 13px 14px;
+  }
+  .course-button > span:first-child,
+  .course-button > .course-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .course-button .course-title {
+    display: block;
+    font-size: 14.5px;
+    line-height: 1.38;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: break-word;
+  }
+  .course-button .course-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ink-secondary);
+  }
+  .course-button .course-credit-note {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    margin: 0;
+    border-radius: 999px;
+    background: rgba(46, 48, 54, 0.065);
+    border: 1px solid rgba(46, 48, 54, 0.09);
+    font-size: 11px;
+    line-height: 1;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+  .course-button .course-grade-summary {
+    display: block;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ink-secondary);
+  }
+  .course-button > .course-actions {
+    grid-column: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .course-button .badge,
+  .course-button .edit-label,
+  .course-button .remove-label {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Registered Courses: Full-width info on top + 3 equal-size side-by-side boxes below */
+  .course-button.registered-course {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px;
+  }
+  .course-button.registered-course > .course-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: none;
+    padding-top: 10px;
+    border-top: 1px solid rgba(46, 48, 54, 0.07);
+  }
+  .course-button.registered-course > .course-actions > * {
+    width: 100%;
+    height: 34px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    font-size: 12.5px;
+    box-sizing: border-box;
+  }
+
+  /* China Courses: compact single-line names except 习概 */
+  #course-list[data-system="China"] .course-button .course-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #course-list[data-system="China"] .course-button[data-course="thought"] .course-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .doc-download-pill {
+    height: 30px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+  .account-card, .backup-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .account-card .actions, .backup-card .actions, .sync-card .actions {
+    width: 100%;
+  }
+  .account-card .actions > *, .backup-card .actions > *, .sync-card .actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 42px;
+  }
+  .browser-grid { grid-template-columns: 1fr; }
+
+  .settings-logout-row {
+    color: #B42318 !important;
+    font-weight: 700;
+    justify-content: center;
+  }
+  .settings-logout-label {
+    position: relative;
+    z-index: 2;
+    color: #B42318;
+    font-weight: 700;
+  }
+  .settings-sub-bar { margin: 6px 0 18px; }
+  .settings-sub-bar h2 { font-size: 21px; }
+  .profile-detail-card { padding: 6px 16px 10px; }
+  .profile-detail-row {
+    padding: 15px 0;
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  .profile-row-left {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .profile-row-right,
+  .profile-name-slot {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
+    width: auto !important;
+    margin-top: 0 !important;
+  }
+  .profile-inline-editor {
+    display: none !important;
+  }
+  .profile-value-text {
+    max-width: 138px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .settings-profile-row { padding: 16px; }
+  .settings-group-row { padding: 15px 16px; }
+  .settings-logout-row { padding: 14px 16px; }
+  :is(.card, .start-card, .overview-card, .course-button, .setting-link, .settings-profile-row,
+      .settings-logout-row, .m-cta-btn, .auth-submit, .registration-source > .button):active {
+    transform: none;
+    scale: none;
+  }
+
+  /* Centered Floating Liquid Glass Term Picker Popover */
+  .term-picker-menu:popover-open {
+    position: fixed;
+    inset: 0;
+    width: calc(100vw - 32px);
+    max-width: 380px;
+    height: fit-content;
+    margin: auto;
+    inset-block: var(--visual-top, 0px) var(--visual-bottom, 0px);
+    position-area: none;
+    position-try-fallbacks: none;
+    transform-origin: center;
+    max-block-size: min(66dvh, calc(var(--visual-height, 100dvh) - 24px));
+    padding: 12px;
+    border-radius: 24px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 0 0 0.5px rgba(15, 23, 42, 0.08),
+      0 20px 52px rgba(15, 23, 42, 0.22);
+  }
+
+  /* Centered Apple Liquid Glass Modals on Mobile (Single-layer blur; never double-blur ::backdrop!) */
+  dialog,
+  #course-dialog,
+  #remove-dialog,
+  #registration-dialog,
+  #logout-dialog,
+  #keanwise-dialog,
+  #plugin-download-dialog,
+  #change-password-dialog,
+  #forgot-password-dialog,
+  #profile-field-dialog,
+  #delete-account-dialog,
+  #agreement-dialog,
+  #avatar-action-dialog,
+  #avatar-crop-dialog,
+  #onboarding-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    max-width: 420px;
+    height: fit-content;
+    inset-block: var(--visual-top, 0px) var(--visual-bottom, 0px);
+    --dialog-height: min(82dvh, calc(var(--visual-height, 100dvh) - 24px));
+    max-height: var(--dialog-height);
+    border-radius: 26px;
+    padding: 0;
+    overflow: hidden;
+  }
+  dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  dialog::before {
+    display: none;
+    content: none;
+  }
+  dialog > form,
+  dialog > .avatar-action-sheet {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: var(--dialog-height);
+    overflow: hidden;
+  }
+  .dialog-head {
+    flex-shrink: 0;
+    padding: 16px 18px 10px;
+  }
+  .dialog-head h2 {
+    font-size: 18px;
+  }
+  .dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 6px 18px 14px;
+  }
+  .dialog-body .form-section {
+    gap: 10px;
+  }
+  .dialog-body .course-grade-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .dialog-actions {
+    flex-shrink: 0;
+    padding: 12px 18px 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-top: 1px solid rgba(46, 48, 54, 0.08);
+  }
+  .dialog-actions > .button {
+    flex: 1 1 auto;
+    min-height: 42px;
+  }
+  #toast:not(:empty) { bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
+
+/* ============================================================================
+   DEDICATED iPadOS ADAPTATION (761px – 1180px, Portrait & Landscape)
+   - Compact floating Liquid Glass sidebar (196px) + balanced workspace margins
+   - 44pt Apple HIG touch targets + centered iPadOS sheets
+   - Portrait stacks Auth & Overview cleanly; Landscape uses 2-column split
+   - Touch iPadOS Safari: 60fps zero-square-box clipping & text-selection lock
+   ============================================================================ */
+@media (min-width: 761px) and (max-width: 1180px),
+       (min-width: 1181px) and (max-width: 1400px) and (any-pointer: coarse) {
+  .masthead {
+    inset: 16px auto 16px 16px;
+    width: 196px;
+    border-radius: 26px;
+  }
+  .masthead .masthead-inner {
+    padding: 20px 12px 16px;
+  }
+  .wordmark .brand-crop {
+    flex-basis: 98px;
+    width: 98px;
+  }
+  .tabbar > button,
+  #course-navigation > .nav-branch-label {
+    min-height: 44px;
+    padding: 10px 11px;
+    font-size: 15px;
+  }
+  .tabbar .course-navigation button {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  main.wrap {
+    width: calc(100% - 248px);
+    margin-left: 228px;
+    margin-right: 20px;
+    padding-bottom: 56px;
+  }
+  .page-heading {
+    margin-block: 26px 18px;
+  }
+  h1 {
+    font-size: clamp(28px, 3.2vw, 34px);
+  }
+  .button,
+  .term-picker-trigger,
+  .course-button,
+  .setting-link {
+    min-height: 44px;
+  }
+
+  /* Stack the iPad workspace in portrait or when the window is narrow. */
+  @media (orientation: portrait), (max-width: 960px) {
+    .auth-page {
+      padding: 24px 28px 36px;
+    }
+    .auth-stage {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      gap: 24px;
+      padding-block: 12px 24px;
+    }
+    .auth-editorial {
+      text-align: center;
+      max-width: 520px;
+      align-items: center;
+    }
+    .auth-intro {
+      text-align: center;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+    }
+    .overview-grid,
+    .settings-grid {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .registration-toolbar {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+  }
+
+  /* Use both columns when the iPad has room in landscape. */
+  @media (orientation: landscape) and (min-width: 961px) {
+    .auth-stage {
+      grid-template-columns: minmax(0, 1fr) 392px;
+      gap: 36px;
+    }
+    .overview-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .overview-content {
+      gap: 14px;
+    }
+    .metric-value {
+      font-size: clamp(26px, 2.8vw, 34px);
+    }
+    .overview-progress {
+      inline-size: 86px;
+    }
+  }
+
+  /* Centered iPadOS Liquid Glass Dialogs */
+  dialog {
+    width: min(560px, calc(100vw - 48px));
+    max-height: 82dvh;
+    border-radius: 28px;
+  }
+}
+
+/* Touch iPadOS Safari (pointer: coarse on tablet width): 60fps + real Liquid Glass + copy lock */
+@media (min-width: 761px) and (pointer: coarse) {
+  html, body, #app-shell, #auth-page, main, section, div, p, span, h1, h2, h3, label, button, a, li, summary, small, strong {
+    -webkit-user-select: none !important;
+            user-select: none !important;
+    -webkit-touch-callout: none !important;
+  }
+  input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text !important;
+            user-select: text !important;
+    -webkit-touch-callout: default !important;
+  }
+  button, a, summary, [role="tab"] {
+    touch-action: manipulation;
+  }
+}
+
 /* Static material is available before the first frame of any navigation. */
-:is(.card, .overview-card, .start-card) {
+:is(.card, .overview-card, .start-card, .mobile-courses-nav) {
   background: rgb(255 255 255 / 42%);
   -webkit-backdrop-filter: none;
           backdrop-filter: none;
@@ -3575,6 +4664,69 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   box-shadow: inset 0 0 0 1px rgb(69 84 108 / 24%), inset 0 0 8px rgb(96 110 134 / 10%);
 }
 #password-reset-success { width: min(380px, calc(100% - 32px)); }
+
+@media (max-width: 760px) {
+  :root {
+    --ease-out: cubic-bezier(.18, .79, .23, 1);
+    --dialog-exit-duration: 185ms;
+    --dialog-exit-scale: .987;
+    --dialog-enter-duration: 230ms;
+    --dialog-enter-scale: .977;
+    --page-enter-duration: 185ms;
+    --page-enter-offset: 9px;
+  }
+  .mobile-auth-topbar { margin-bottom: clamp(26px, 7vh, 60px); }
+  .mobile-auth-back { min-height: 44px; }
+  .auth-card-head { margin-bottom: 20px; }
+  .auth-card-head h2 { font-size: 23px; }
+  .auth-card .auth-reveal:not(.is-collapsed) { margin-top: 9px; }
+  .auth-card .auth-agree-box { padding: 8px 10px; }
+  .auth-card .auth-submit { margin-top: 10px; min-height: 44px; }
+
+  #registration-dialog {
+    --registration-inset: 13px;
+    height: min(660px, var(--dialog-height));
+  }
+  .registration-source > .button { min-height: 44px; }
+  #registration-options .registration-option { min-height: 48px; }
+  #course-list > .group, #course-list .term {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 52px;
+  }
+  #course-list > .group[open] { contain-intrinsic-block-size: auto 800px; }
+  #course-list .term[open] { contain-intrinsic-block-size: auto 320px; }
+  #registration-dialog[data-first-screen] [data-later-term] { content-visibility: hidden; }
+  #registration-options > section {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 300px;
+  }
+
+}
+@media (min-width: 761px) and (max-width: 1180px),
+       (min-width: 1181px) and (max-width: 1400px) and (any-pointer: coarse) {
+  :root {
+    --ease-out: cubic-bezier(.21, .78, .28, 1);
+    --dialog-exit-duration: 170ms;
+    --dialog-exit-scale: .989;
+    --dialog-enter-duration: 205ms;
+    --dialog-enter-scale: .982;
+    --page-enter-duration: 175ms;
+    --page-enter-offset: 8px;
+  }
+  .auth-reveal { transition-duration: 195ms; }
+  .auth-card { max-width: 420px; }
+  .auth-stage { gap: 26px; }
+  #registration-dialog { --registration-inset: 18px; }
+  .registration-source > .button { min-height: 44px; }
+}
+
+@media (max-width: 360px) {
+  #agreement-register-actions > .button, #agreement-review-actions > .button { white-space: normal; }
+}
+@media (max-width: 760px) and (max-height: 600px) {
+  .auth-scenes { min-height: 115px; height: 115px; }
+  .sketch-canvas-wrap { max-width: 260px; }
+}
 
 /* Settings detail pages and registration panels. */
 #settings-root-view > .page-heading { margin-bottom: 0; }
@@ -3649,6 +4801,14 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .registration-elective-choice .link-meta { white-space: nowrap; }
 .registration-option .course-meta { font-weight: 600; }
 .registration-elective > .button { min-width: 0; min-height: 32px; padding: 0 8px; }
+@media (max-width: 760px) {
+  .settings-major-row { grid-template-columns: auto minmax(0, 1fr) auto; padding-inline: 14px; column-gap: 8px; }
+  .settings-major-row > span { grid-column: 2 / -1; font-size: 13px; }
+  .settings-major-row #open-major-switch { grid-column: 2; justify-self: end; }
+  .settings-major-row #plan-document { grid-column: 3; }
+  .settings-major-row .doc-download-pill { min-height: 36px; padding-inline: 8px; }
+  #ge-picker-form .dialog-head > div { gap: 8px; }
+}
 
 /* General education reference, shared with the course header and dialog controls. */
 .course-plan-tools {
@@ -3722,6 +4882,14 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   font-size: 13px;
 }
 #ge-picker-error { flex-basis: 100%; }
+@media (max-width: 760px) {
+  .course-plan-tools { justify-content: flex-end; }
+  #ge-catalog-open { min-height: 44px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #ge-catalog-dialog { width: calc(100% - 20px); }
+  .ge-catalog-body { padding-inline: 10px; }
+  .ge-grid { gap: 4px; }
+  .ge-entry { padding: 6px; font-size: 13px; }
+}
 
 @media (max-width: 540px) {
   #ge-picker-options .ge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
@@ -3737,7 +4905,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   #toast:not(:empty) { background: #f8f9fc; backdrop-filter: none; -webkit-backdrop-filter: none; }
   html { background: #F5F6F8 !important; }
   .lg-ambient-blobs { display: none !important; }
-  :is(.masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, .lg-surface) {
+  :is(.masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, .mobile-dock, .mobile-courses-nav, .lg-surface) {
     --lg-backdrop-override: none;
     background: #FFFFFF !important;
     -webkit-backdrop-filter: none !important;
@@ -3758,45 +4926,4 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   }
   .overview-progress::before { mask-image: none; border: 1px solid CanvasText; }
   :is(.button, .term-picker-trigger, .edit-label, .remove-label, .badge) { border: 1px solid ButtonText; }
-}
-
-.desktop-required {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  text-align: center;
-}
-.desktop-required h1 { margin-block: 8px 10px; }
-.desktop-required p:last-child { color: var(--ink-secondary); }
-
-.auth-planned-methods {
-  min-width: 0;
-  margin: 16px 0 0;
-  padding: 10px 0 0;
-  border: 0;
-  border-top: 1px solid var(--separator);
-}
-.auth-planned-methods legend {
-  padding-inline-end: 8px;
-  color: var(--ink-secondary);
-  font-size: 13px;
-}
-.auth-methods-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.auth-methods-options .button {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 34px;
-  padding-inline: 10px;
-  font-size: 13px;
-  white-space: nowrap;
-}
-#auth-methods-status {
-  margin-top: 7px;
-  color: var(--ink-secondary);
-  font-size: 12px;
 }
