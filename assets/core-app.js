@@ -672,6 +672,7 @@ module.exports = { courseViews, courseResult, summarize }
   }
   const courseDisclosure = { US: new Set(defaultGroups.US), China: new Set(defaultGroups.China) }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const phoneLayout = matchMedia('(max-width: 760px)')
   const folding = new WeakMap()
 
   let data = Core.load()
@@ -692,11 +693,24 @@ module.exports = { courseViews, courseResult, summarize }
   let toastTimer
   const revealing = new WeakMap()
   const closing = new WeakMap()
-  const motion = getComputedStyle(document.documentElement)
-  const motionValue = name => motion.getPropertyValue('--' + name).trim()
+  const motionTokens = new Map()
+  function readMotionTokens() {
+    const style = getComputedStyle(document.documentElement)
+    for (const token of ['ease-out', 'ease-in', 'dialog-enter-scale', 'dialog-exit-scale',
+      'dialog-enter-duration', 'dialog-exit-duration', 'page-enter-duration', 'page-enter-offset']) {
+      motionTokens.set(token, style.getPropertyValue('--' + token).trim())
+    }
+  }
+  readMotionTokens()
+  for (const query of ['(max-width: 760px)', '(max-width: 1180px)', '(max-width: 1400px) and (any-pointer: coarse)']) {
+    matchMedia(query).addEventListener('change', readMotionTokens)
+  }
+  const motionValue = name => motionTokens.get(name)
   const motionNumber = name => parseFloat(motionValue(name))
   const preparedPages = new Set()
   const registrationTemplates = new Map()
+  const catalogTemplates = new Map()
+  let mountedRegistrationTemplate
   let warmPending = false
 
   function enter(element, distance = 12) {
@@ -832,8 +846,7 @@ module.exports = { courseViews, courseResult, summarize }
     }
     const height = details.getBoundingClientRect().height
     const previous = folding.get(details)
-    if (previous) cancelAnimationFrame(previous.frame)
-    details.style.height = ''
+    previous?.animation.cancel()
     if (reducedMotion.matches) {
       details.open = opening
       details.removeAttribute('data-folding-closed')
@@ -847,31 +860,17 @@ module.exports = { courseViews, courseResult, summarize }
       details.querySelector('summary').getBoundingClientRect().height +
       parseFloat(getComputedStyle(details).borderTopWidth) + parseFloat(getComputedStyle(details).borderBottomWidth)
     details.toggleAttribute('data-folding-closed', !opening)
-    details.style.height = height + 'px'
-    const spring = { opening, velocity: previous?.velocity || 0, frame: 0 }
-    const start = performance.now()
-    const offset = height - target
-    const frequency = 23
-    const slope = spring.velocity + frequency * offset
-    folding.set(details, spring)
-
-    function step(now) {
-      const elapsed = (now - start) / 1000
-      const decay = Math.exp(-frequency * elapsed)
-      const displacement = (offset + slope * elapsed) * decay
-      spring.velocity = (slope - frequency * (offset + slope * elapsed)) * decay
-      if (Math.abs(displacement) > .35 || Math.abs(spring.velocity) > 5) {
-        details.style.height = Math.max(0, target + displacement) + 'px'
-        spring.frame = requestAnimationFrame(step)
-        return
-      }
-      details.style.height = ''
+    const animation = details.animate([{ height: height + 'px' }, { height: target + 'px' }], {
+      duration: motionNumber('page-enter-duration') + 60, easing: motionValue('ease-out')
+    })
+    folding.set(details, { opening, animation })
+    animation.onfinish = () => {
+      if (folding.get(details)?.animation !== animation) return
       details.open = opening
       details.removeAttribute('data-folding-closed')
       details.style.overflow = ''
       folding.delete(details)
     }
-    spring.frame = requestAnimationFrame(step)
   }
 
   function startCourses(key) {
@@ -929,6 +928,7 @@ module.exports = { courseViews, courseResult, summarize }
     data = next
     preparedPages.clear()
     registrationTemplates.clear()
+    catalogTemplates.clear()
     searchIndex = undefined
     message('storage-warning', '')
   }
@@ -1058,8 +1058,7 @@ module.exports = { courseViews, courseResult, summarize }
       ${creditNote ? `<span class="course-credit-note">${creditNote}</span>` : ''}</span>${gradeLine}</span>`
   }
 
-  function courseRow(course) {
-    const readOnly = course.system === 'US' && usView === 'planned'
+  function courseRow(course, readOnly = false) {
     const badge = statusClass(course.status)
     const content = courseSummary(course, true)
     const status = `<span class="badge${badge}">${course.statusText}</span>`
@@ -1081,7 +1080,7 @@ module.exports = { courseViews, courseResult, summarize }
   }
 
   function group(key, title, credits, contents) {
-    return `<details class="card group" data-group="${key}"${courseDisclosure[system].has(key) ? ' open' : ''}>
+    return `<details class="card group" data-group="${key}">
       <summary><span class="group-title">${title}</span><span class="group-meta"><span>${credits} 学分</span> ${disclosureLabel}</span></summary>
       <div class="group-body">${contents}</div>
     </details>`
@@ -1090,16 +1089,39 @@ module.exports = { courseViews, courseResult, summarize }
   function rememberGroups() {
     if (system === 'US' && usView !== 'planned') return
     if (currentSearch().value.trim()) return
-    courseDisclosure[system] = new Set(Array.from(
-      $('course-list').querySelectorAll('details[open]'), item => item.dataset.group
-    ))
+    const groups = Array.from($('course-list').querySelectorAll('details[data-group]'))
+    courseDisclosure[system] = new Set(groups.filter(item => folding.get(item)?.opening ?? item.open).map(item => item.dataset.group))
+  }
+
+  function catalogTemplate(curriculum) {
+    if (catalogTemplates.has(curriculum)) return catalogTemplates.get(curriculum)
+    const template = document.createElement('template')
+    const courses = courseViews(data, curriculum)
+    template.innerHTML = curriculum === 'US' ? plan.years.map((year, index) => {
+      const yearly = courses.filter(course => course.year === year)
+      const terms = plan.semesters.filter(term => term.year === year).map(term => {
+        const semester = yearly.filter(course => course.term === term.index)
+        const stats = summarize(semester)
+        const key = 'term-' + term.index
+        return `<details class="term" data-group="${key}">
+          <summary><span class="term-label">${term.season}<span class="term-meta">${stats.total} 学分 · 学期绩点 ${stats.gpaText}</span></span><span class="disclosure-control">${disclosureLabel}</span></summary>
+          ${semester.map(course => courseRow(course, true)).join('')}
+        </details>`
+      }).join('')
+      return group('year-' + index, year, summarize(yearly).total, terms)
+    }).join('') : plan.categories.map((category, index) => {
+      const list = courses.filter(course => course.category === category)
+      return group('category-' + index, category, summarize(list).total, list.map(course => courseRow(course)).join(''))
+    }).join('')
+    catalogTemplates.set(curriculum, template)
+    return template
   }
 
   function renderCourses(animated = false) {
     const list = $('course-list')
     list.dataset.system = system
-    $('course-search').closest('label').hidden = system !== 'US'
-    $('china-course-search').closest('label').hidden = system !== 'China'
+    $('course-search').closest('.course-search').hidden = system !== 'US'
+    $('china-course-search').closest('.course-search').hidden = system !== 'China'
     const showingMinor = system === 'US' && usView === 'minor'
     const navigation = $('course-navigation')
     for (const button of navigation.querySelectorAll('[data-system="China"], [data-usview]')) {
@@ -1110,7 +1132,6 @@ module.exports = { courseViews, courseResult, summarize }
     const activeView = navigation.querySelector('[aria-current="page"]')
     $('courses-title').textContent = activeView.querySelector('.full-nav-label')?.textContent || activeView.textContent
     $('plan-major').hidden = system !== 'US'
-    $('plan-document').hidden = usView !== 'planned'
     if (showingMinor) {
       list.innerHTML = `
         <section class="card registration-header">
@@ -1129,30 +1150,19 @@ module.exports = { courseViews, courseResult, summarize }
     if (system === 'US' && usView === 'registered') {
       renderRegistration()
     } else {
-      const courses = courseViews(data, system)
-      list.innerHTML = system === 'US' ? plan.years.map((year, index) => {
-        const yearly = courses.filter(course => course.year === year)
-        const terms = plan.semesters.filter(term => term.year === year).map(term => {
-          const semester = yearly.filter(course => course.term === term.index)
-          const stats = summarize(semester)
-          const key = 'term-' + term.index
-          return `<details class="term" data-group="${key}"${courseDisclosure.US.has(key) ? ' open' : ''}>
-            <summary><span class="term-label">${term.season}<span class="term-meta">${stats.total} 学分 · 学期绩点 ${stats.gpaText}</span></span><span class="disclosure-control">${disclosureLabel}</span></summary>
-            ${semester.map(courseRow).join('')}
-          </details>`
-        }).join('')
-        return group('year-' + index, year, summarize(yearly).total, terms)
-      }).join('') : plan.categories.map((category, index) => {
-        const list = courses.filter(course => course.category === category)
-        return group('category-' + index, category, summarize(list).total, list.map(courseRow).join(''))
-      }).join('')
+      const content = catalogTemplate(system).content.cloneNode(true)
+      for (const details of content.querySelectorAll('[data-group]')) {
+        details.open = courseDisclosure[system].has(details.dataset.group)
+      }
+      list.replaceChildren(content)
     }
     list.querySelectorAll('.course-main strong, .course-name').forEach(el => {
       if (el.textContent.includes('习近平')) el.classList.add('is-allow-wrap')
     })
     filterCourses()
     if (animated) {
-      enter(list.querySelector('.registration-list') || list, 6)
+      const surface = list.querySelector('.registration-list') || (phoneLayout.matches && list.firstElementChild) || list
+      enter(surface, 6)
     }
   }
 
@@ -1309,7 +1319,7 @@ module.exports = { courseViews, courseResult, summarize }
             ${extraFee ? `<span>需要额外缴纳的费用 <strong>${extraFee.toLocaleString('zh-CN')} 元</strong></span>` : ''}
           </div>
         </header>
-        <div class="registration-list">${rows.map(courseRow).join('') || '<p class="registration-empty">本学期暂无注册课程。</p>'}</div>
+        <div class="registration-list">${rows.map(course => courseRow(course)).join('') || '<p class="registration-empty">本学期暂无注册课程。</p>'}</div>
       </section>`
   }
   document.addEventListener('change', event => {
@@ -1370,8 +1380,14 @@ module.exports = { courseViews, courseResult, summarize }
     if (b.id === 'add-registration') {
       selectedRegistrations.clear()
       renderRegistrationOptions('plan')
-      $('registration-dialog').showModal()
-      enter($('registration-dialog'))
+      const picker = $('registration-dialog')
+      const prioritizeVisible = phoneLayout.matches && !reducedMotion.matches
+      picker.toggleAttribute('data-first-screen', prioritizeVisible)
+      picker.showModal()
+      enter(picker)
+      if (prioritizeVisible) {
+        revealing.get(picker).finished.then(showFullPicker, showFullPicker)
+      }
     }
   })
 
@@ -1402,6 +1418,14 @@ module.exports = { courseViews, courseResult, summarize }
     }
     const template = document.createElement('template')
     template.innerHTML = groups || '<p>暂无可添加的计划课程。</p>'
+    if (source === 'plan') {
+      // Thirteen 48px rows cover the scroll area of even the tallest phone picker.
+      let rows = 0
+      for (const group of template.content.querySelectorAll('section')) {
+        if (rows >= 13) group.dataset.laterTerm = ''
+        rows += group.querySelectorAll('input').length
+      }
+    }
     registrationTemplates.set(source, template)
     return template
   }
@@ -1415,15 +1439,25 @@ module.exports = { courseViews, courseResult, summarize }
       button.setAttribute('aria-pressed', String(active))
     }
     const list = $('registration-options')
-    list.replaceChildren(template.content.cloneNode(true))
+    if (mountedRegistrationTemplate !== template) {
+      list.replaceChildren(template.content.cloneNode(true))
+      mountedRegistrationTemplate = template
+    }
     list.scrollTop = 0
     syncRegistrationSelection()
     message('registration-error', '')
     if ($('registration-dialog').open) enter(list, 4)
   }
+  function showFullPicker() {
+    $('registration-dialog').removeAttribute('data-first-screen')
+  }
+  $('registration-options').addEventListener('scroll', showFullPicker, { passive: true })
+  $('registration-dialog').addEventListener('keydown', showFullPicker)
+
   function syncRegistrationSelection() {
     for (const option of $('registration-options').querySelectorAll('input[name="registration-course"]')) {
-      option.checked = selectedRegistrations.has(option.value)
+      const checked = selectedRegistrations.has(option.value)
+      if (option.checked !== checked) option.checked = checked
     }
     const count = selectedRegistrations.size
     $('registration-count').textContent = count ? `已选 ${count} 门` : ''
@@ -1617,16 +1651,31 @@ module.exports = { courseViews, courseResult, summarize }
   function warmPages() {
     if (!window.__gpawayActiveAccount || warmPending) return
     warmPending = true
-    const warm = () => {
-      warmPending = false
-      if (!window.__gpawayActiveAccount) return
-      preparePage('home')
-      preparePage('settings')
-      registrationTemplate('plan')
-      registrationTemplate('minor')
+    const jobs = [
+      () => preparePage('home'),
+      () => preparePage('settings'),
+      () => {
+        if (!$('registration-dialog').open && mountedRegistrationTemplate !== registrationTemplate('plan')) {
+          renderRegistrationOptions('plan')
+        }
+      },
+      () => catalogTemplate('US'),
+      () => registrationTemplate('minor'),
+      () => catalogTemplate('China')
+    ]
+    function runNext() {
+      if (!window.__gpawayActiveAccount || !jobs.length) {
+        warmPending = false
+        return
+      }
+      jobs.shift()()
+      scheduleNext()
     }
-    if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 450 })
-    else setTimeout(warm, 80)
+    function scheduleNext() {
+      if (window.requestIdleCallback) requestIdleCallback(runNext, { timeout: 450 })
+      else setTimeout(runNext, 65)
+    }
+    scheduleNext()
   }
 
   function render() {
@@ -1997,6 +2046,7 @@ module.exports = { courseViews, courseResult, summarize }
     data = Core.load()
     preparedPages.clear()
     registrationTemplates.clear()
+    catalogTemplates.clear()
     registrationTerm = Core.currentTermKey(data) || '0-秋季'
     system = 'US'
     usView = 'registered'

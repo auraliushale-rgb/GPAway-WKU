@@ -739,12 +739,10 @@
       settingsSubpages.forEach(p => { p.hidden = true; });
       if (settingsRootView) {
         settingsRootView.hidden = false;
-        settingsRootView.classList.remove('is-pop-in');
-        void settingsRootView.offsetWidth;
         settingsRootView.classList.add('is-pop-in');
       }
       if (settingsPageHead) settingsPageHead.hidden = false;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
     }
 
     function openSettingsSubpage(name) {
@@ -772,10 +770,8 @@
       if (settingsRootView) settingsRootView.hidden = true;
       if (settingsPageHead) settingsPageHead.hidden = true;
       settingsSubpages.forEach(p => { p.hidden = p !== target; });
-      target.classList.remove('is-push-in');
-      void target.offsetWidth;
       target.classList.add('is-push-in');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
     }
 
     document.querySelectorAll('[data-settings-open]').forEach(btn => {
@@ -1199,7 +1195,7 @@
 
     function setMode(nextMode) {
       const changed = mode !== nextMode;
-      const mobile = window.innerWidth <= 760;
+      const mobile = window.matchMedia('(max-width: 760px)').matches;
       mode = nextMode;
       tabsWrap.dataset.mode = mode;
       tabButtons.forEach(btn => btn.setAttribute('aria-selected', String(btn.dataset.authMode === mode)));
@@ -1240,14 +1236,27 @@
       return '';
     }
 
-    function syncMobileAuthRoute() {
+    const authStage = authPage.querySelector('.auth-stage');
+    let routeMotion;
+    async function syncMobileAuthRoute(animate = false) {
       const route = mobileAuthLayout.matches && !window.__gpawayActiveAccount ? currentAuthRoute() : '';
       const previous = authPage.dataset.mobileRoute;
+      routeMotion?.cancel();
       if ((previous || '') === route) return;
+      const moving = animate && mobileAuthLayout.matches && !reduceMotion.matches && !authPage.hidden;
+      const direction = route ? 1 : -1;
+      if (moving) {
+        routeMotion = authStage.animate([
+          { opacity: 1, transform: 'translateX(0)' },
+          { opacity: .2, transform: `translateX(${-direction * 16}px)` }
+        ], {duration: 100, easing: 'cubic-bezier(.36,0,.8,.52)', fill: 'both'});
+        try { await routeMotion.finished; } catch { return; }
+        routeMotion.cancel();
+      }
       authPage.setAttribute('aria-labelledby', route ? 'auth-card-title' : 'auth-heading');
       if (route) {
-        authPage.dataset.mobileRoute = route;
         setMode(route);
+        authPage.dataset.mobileRoute = route;
         mAuthCloseBtn.focus({ preventScroll: true });
       } else {
         delete authPage.dataset.mobileRoute;
@@ -1257,24 +1266,30 @@
         }
       }
       window.scrollTo(0, 0);
+      if (moving) {
+        routeMotion = authStage.animate([
+          { opacity: .22, transform: `translateX(${direction * 32}px)` },
+          { opacity: 1, transform: 'translateX(0)' }
+        ], {duration: 270, easing: 'cubic-bezier(.16,.8,.25,1)'});
+      }
     }
 
     function openMobileAuthPage(route) {
       if (!mobileAuthLayout.matches || currentAuthRoute() === route) return;
       history.pushState({ gpawayAuth: true }, '', '#' + route);
-      syncMobileAuthRoute();
+      syncMobileAuthRoute(true);
     }
 
     function returnToWelcome() {
       if (history.state?.gpawayAuth) history.back();
       else {
         history.replaceState(null, '', location.pathname + location.search);
-        syncMobileAuthRoute();
+        syncMobileAuthRoute(true);
       }
     }
 
-    window.addEventListener('hashchange', syncMobileAuthRoute);
-    mobileAuthLayout.addEventListener('change', syncMobileAuthRoute);
+    window.addEventListener('hashchange', () => syncMobileAuthRoute(true));
+    mobileAuthLayout.addEventListener('change', () => syncMobileAuthRoute());
     mOpenLoginBtn.addEventListener('click', () => openMobileAuthPage('login'));
     mOpenRegisterBtn.addEventListener('click', () => openMobileAuthPage('register'));
     mOpenTermsBtn.addEventListener('click', () => openAgreementModal('public-view'));
@@ -1704,7 +1719,7 @@
         cum.push(cum[i - 1] + Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y));
       }
       const totalLen = Math.max(1, cum[cum.length - 1]);
-      const count = 72;
+      const count = mobileAuthLayout.matches ? 48 : 72;
       const pts = [];
       let j = 0;
       for (let k = 0; k <= count; k++) {
@@ -2069,8 +2084,8 @@
           const localRaw = Math.max(0, Math.min(1, (morphGlobal - stagger) / Math.max(0.25, 1 - 0.46)));
           const m = easeInOutQuart(localRaw);
 
-          const oA = liveBotanicalOffset(sIdx, pA, life);
-          const oB = liveLogoOffset(sIdx, pB, life);
+          const oA = m < 1 ? liveBotanicalOffset(sIdx, pA, life) : { dx: 0, dy: 0 };
+          const oB = m > 0 ? liveLogoOffset(sIdx, pB, life) : { dx: 0, dy: 0 };
           const ax = pA.x + oA.dx, ay = pA.y + oA.dy;
           const bx = pB.x + oB.dx, by = pB.y + oB.dy;
 
@@ -2278,20 +2293,25 @@
       if (reduceMotion.matches) return;
       const holdMs = showSketch ? 9800 : 4400;
       sceneTimer = setTimeout(() => {
-        if (!authPage.hidden) {
+        if (!authPage.hidden && !document.hidden) {
           playAuthScene(isMobileLanding ? 'sketch' : (showSketch ? 'preview' : 'sketch'));
         }
       }, holdMs);
     }
 
-    const authObserver = new MutationObserver(() => {
-      if (authPage.hidden || authPage.dataset.mobileRoute) {
+    function syncWelcomeSketch() {
+      if (document.hidden || authPage.hidden || authPage.dataset.mobileRoute || document.querySelector('dialog[open]')) {
         clearTimeout(sceneTimer);
         cancelAnimationFrame(sketchRaf);
       } else {
         playAuthScene('sketch');
       }
-    });
+    }
+    const authObserver = new MutationObserver(syncWelcomeSketch);
+    document.addEventListener('visibilitychange', syncWelcomeSketch);
+    for (const dialog of document.querySelectorAll('dialog')) {
+      authObserver.observe(dialog, {attributes: true, attributeFilter: ['open']});
+    }
     syncMobileAuthRoute();
     authObserver.observe(authPage, { attributes: true, attributeFilter: ['hidden', 'data-mobile-route'] });
     if (!authPage.hidden && !authPage.dataset.mobileRoute) playAuthScene('sketch');
@@ -2684,56 +2704,69 @@
       }, { passive: false });
     });
 
-    /* ========================================================================
-       Single-Element Morphing Mobile Search Bar (40x40 pill <-> Full-width)
-       - Expanding focuses input (brings up keyboard) & hides list below
-       - Shows ONLY search results while active; collapsing restores courses
-       ======================================================================== */
     const coursesHeadRow = document.querySelector('.courses-head-row');
     const coursesPageNode = document.getElementById('courses-page');
-    document.querySelectorAll('.courses-head-row .course-search').forEach((wrap) => {
-      const inp = wrap.querySelector('input[type="search"]');
-      const closeBtn = wrap.querySelector('.m-search-close');
-      const expand = () => {
-        if (!mobileMQ.matches) return;
-        wrap.classList.add('is-expanded');
-        coursesHeadRow?.classList.add('is-search-open');
-        coursesPageNode?.classList.add('is-mobile-searching');
-        if (inp) {
-          try { inp.focus({ preventScroll: true }); } catch {}
-        }
-      };
-      const collapse = () => {
-        wrap.classList.remove('is-expanded');
-        coursesHeadRow?.classList.remove('is-search-open');
-        coursesPageNode?.classList.remove('is-mobile-searching');
-        if (inp) {
-          if (inp.value) {
-            inp.value = '';
-            inp.dispatchEvent(new Event('input', { bubbles: true }));
+    coursesHeadRow.querySelectorAll('.course-search').forEach(wrap => {
+      const input = wrap.querySelector('input');
+      const field = wrap.querySelector('.search-field');
+      const openButton = wrap.querySelector('.m-search-open');
+      function setExpanded(open, returnFocus = false) {
+        wrap.classList.toggle('is-expanded', open);
+        coursesHeadRow.classList.toggle('is-search-open', open);
+        coursesPageNode.classList.toggle('is-mobile-searching', open);
+        openButton.setAttribute('aria-expanded', String(open));
+        openButton.inert = open;
+        field.inert = mobileMQ.matches && !open;
+        if (open) input.focus({ preventScroll: true });
+        else {
+          if (input.value) {
+            input.value = '';
+            input.dispatchEvent(new Event('input', {bubbles: true}));
           }
-          try { inp.blur(); } catch {}
+          if (returnFocus) openButton.focus({preventScroll: true});
         }
-      };
-      wrap.addEventListener('click', (e) => {
-        if (!mobileMQ.matches) return;
-        if (e.target === closeBtn || closeBtn?.contains(e.target)) {
-          e.preventDefault();
-          e.stopPropagation();
-          collapse();
-          return;
+      }
+      function syncSearchVisibility() {
+        if (wrap.classList.contains('is-expanded') && (wrap.hidden || coursesPageNode.hidden || !mobileMQ.matches)) {
+          setExpanded(false);
+        } else {
+          field.inert = mobileMQ.matches && !wrap.classList.contains('is-expanded');
         }
-        if (!wrap.classList.contains('is-expanded')) {
-          e.preventDefault();
-          expand();
+      }
+      openButton.addEventListener('click', () => setExpanded(true));
+      wrap.querySelector('.m-search-close').addEventListener('click', () => setExpanded(false, true));
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && wrap.classList.contains('is-expanded')) {
+          event.preventDefault();
+          setExpanded(false, true);
         }
       });
-      closeBtn?.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        collapse();
-      });
+      const visibility = new MutationObserver(syncSearchVisibility);
+      for (const node of [wrap, coursesPageNode]) visibility.observe(node, {attributes: true, attributeFilter: ['hidden']});
+      mobileMQ.addEventListener('change', syncSearchVisibility);
+      syncSearchVisibility();
     });
+
+    // iOS can pan and shrink the visual viewport without resizing the layout viewport.
+    const viewport = window.visualViewport;
+    if (viewport) {
+      let viewportFrame = 0;
+      function positionSheets() {
+        viewportFrame = 0;
+        if (!mobileMQ.matches) return;
+        const style = document.documentElement.style;
+        style.setProperty('--visual-top', viewport.offsetTop + 'px');
+        style.setProperty('--visual-height', viewport.height + 'px');
+        style.setProperty('--visual-bottom', (document.documentElement.clientHeight - viewport.offsetTop - viewport.height) + 'px');
+      }
+      function queuePosition() {
+        if (mobileMQ.matches && !viewportFrame) viewportFrame = requestAnimationFrame(positionSheets);
+      }
+      viewport.addEventListener('resize', queuePosition);
+      viewport.addEventListener('scroll', queuePosition);
+      mobileMQ.addEventListener('change', queuePosition);
+      positionSheets();
+    }
 
     // Track the lens with transforms and reuse the dock bounds for the whole gesture.
     const dockLens = mobileDock.querySelector('.mobile-dock-indicator');

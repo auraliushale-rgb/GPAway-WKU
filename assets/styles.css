@@ -9,31 +9,51 @@
 
 @font-face {
   font-family: "GPAway Times New Roman";
-  src: local("Times New Roman"), local("TimesNewRomanPSMT");
+  src: local("Times New Roman"), local("TimesNewRomanPSMT"), url("./fonts/tinos-Regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
 }
 @font-face {
   font-family: "GPAway Times New Roman";
-  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT");
+  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), url("./fonts/tinos-Bold.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
 }
 @font-face {
   font-family: "GPAway Times New Roman";
-  src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT");
+  src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), url("./fonts/tinos-Italic.woff2") format("woff2");
   font-style: italic;
   font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
 }
 @font-face {
   font-family: "GPAway Times New Roman";
-  src: local("Times New Roman Bold Italic"), local("TimesNewRomanPS-BoldItalicMT");
+  src: local("Times New Roman Bold Italic"), local("TimesNewRomanPS-BoldItalicMT"), url("./fonts/tinos-BoldItalic.woff2") format("woff2");
   font-style: italic;
   font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "GPAway Song";
+  src: local("Noto Serif CJK SC"), url("./fonts/noto-serif-sc-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "GPAway Song";
+  src: local("Noto Serif CJK SC Bold"), url("./fonts/noto-serif-sc-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
 }
 
 :root {
-  --font-editorial: "GPAway Times New Roman", Tinos, SimSun, "宋体", "Songti SC", STSong, "Noto Serif SC", serif;
+  --font-editorial: "GPAway Times New Roman", SimSun, "宋体", "Songti SC", STSong, "GPAway Song", serif;
 
   /* ---- Balanced Soft Charcoal / Slate Ink Tokens ---- */
   --ink:              #2E3036;
@@ -2039,7 +2059,7 @@ input[readonly] {
   font-weight: 700;
   cursor: default;
 }
-label.course-search input[type="search"] {
+.course-search input[type="search"] {
   height: 44px;
   padding: 0 16px 0 42px;
   border: 1px solid rgba(46, 48, 54, 0.11);
@@ -3421,6 +3441,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   flex-direction: column;
   gap: 14px;
 }
+.m-search-open,
 .m-search-close,
 .mobile-auth-topbar,
 .mobile-auth-logo {
@@ -3473,7 +3494,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   select:not(:disabled),
   .term-picker-trigger
 ),
-label.course-search input[type="search"],
+.course-search input[type="search"],
 .auth-field input,
 .profile-inline-editor input {
   box-shadow:
@@ -3492,7 +3513,7 @@ label.course-search input[type="search"],
   select:not(:disabled, :focus),
   .term-picker-trigger:not(:focus)
 ):hover,
-label.course-search input[type="search"]:hover:not(:focus),
+.course-search input[type="search"]:hover:not(:focus),
 .auth-field input:hover:not(:focus),
 .profile-inline-editor input:hover:not(:focus) {
   border-color: rgba(46, 52, 64, 0.19);
@@ -3516,8 +3537,8 @@ label.course-search input[type="search"]:hover:not(:focus),
   .term-picker-trigger
 ):focus-visible,
 .term-picker-trigger:has(+ :popover-open),
-label.course-search input[type="search"]:focus,
-label.course-search input[type="search"]:focus-visible,
+.course-search input[type="search"]:focus,
+.course-search input[type="search"]:focus-visible,
 .auth-field input:focus,
 .auth-field input:focus-visible,
 .profile-inline-editor input:focus,
@@ -3767,14 +3788,9 @@ label.course-search input[type="search"]:focus-visible,
     background: transparent;
     box-shadow: none;
     transition: none;
-    animation: mobile-auth-page-in 190ms var(--ease-out);
   }
   .auth-page[data-mobile-route] .auth-card::before,
   .auth-page[data-mobile-route] .auth-card::after { content: none; }
-  @keyframes mobile-auth-page-in {
-    from { opacity: .72; transform: translateX(7px); }
-    to { opacity: 1; transform: none; }
-  }
   .mobile-auth-topbar {
     display: flex;
     align-items: center;
@@ -3860,9 +3876,11 @@ label.course-search input[type="search"]:focus-visible,
   .mobile-dock::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: 0 auto 0 -50%;
+    width: 100%;
     pointer-events: none;
-    background: radial-gradient(ellipse at var(--dock-light-x, 50%) 0%, rgb(255 255 255 / 95%), transparent 57%);
+    transform: translateX(var(--dock-light-x, 50%));
+    background: radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 95%), transparent 57%);
     opacity: 0;
     transition: opacity 160ms ease-out;
   }
@@ -3996,7 +4014,7 @@ label.course-search input[type="search"]:focus-visible,
     grid-template-rows: 1fr;
     opacity: 1;
     margin-top: 8px;
-    transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, margin-top 280ms ease;
+    transition: opacity 170ms var(--ease-out);
   }
   .m-subpills-wrap.is-collapsed {
     grid-template-rows: 0fr;
@@ -4077,109 +4095,76 @@ label.course-search input[type="search"]:focus-visible,
     pointer-events: none;
   }
   .courses-head-row .course-search {
-    position: absolute;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 100%;
-    clip-path: inset(0 0 0 calc(100% - 42px) round 999px);
-    height: 40px;
-    margin: 0;
-    padding: 0;
-    border-radius: 999px;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    background: rgba(255, 255, 255, 0.42);
-    border: 1px solid rgba(255, 255, 255, 0.72);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 4px 14px rgba(15, 23, 42, 0.07);
-    transition:
-      clip-path 205ms var(--ease-out),
-      background-color 150ms var(--ease-out);
-    cursor: pointer;
-    z-index: 6;
-  }
-  .courses-head-row .course-search::before {
-    content: "";
+    --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23363a42' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.75'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E");
     position: absolute;
     inset: 0;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23363A42' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") right 11px center / 17px 17px no-repeat;
-    transition: background-position 205ms var(--ease-out);
+    width: auto;
+    margin: 0;
+    border-radius: 24px;
+    overflow: hidden;
     pointer-events: none;
-    z-index: 2;
   }
-  .courses-head-row .course-search.is-expanded::before { background-position: left 11px center; }
-  .courses-head-row .course-search::after {
-    display: none !important;
+  .courses-head-row .course-search::before,
+  .courses-head-row .course-search::after { content: none; }
+  .m-search-open, .courses-head-row .search-field {
+    height: 44px;
+    border: 1px solid rgb(50 54 62 / 20%);
+    border-radius: 22px;
+    background: var(--search-icon) 12px center / 18px 18px no-repeat, rgb(255 255 255 / 78%);
+    color: var(--ink-strong);
   }
-  .courses-head-row .course-search input[type="search"],
-  .courses-head-row .course-search input[type="search"]:hover,
-  .courses-head-row .course-search input[type="search"]:focus,
-  .courses-head-row .course-search input[type="search"]:focus-visible {
-    width: 100%;
-    height: 40px !important;
-    line-height: 40px !important;
-    margin: 0 !important;
-    padding: 0 36px 0 38px !important;
-    -webkit-appearance: none !important;
-            appearance: none !important;
-    border: 0 !important;
-    border-radius: 999px !important;
-    background: transparent !important;
-    background-color: transparent !important;
-    background-image: none !important;
-    box-shadow: none !important;
-    -webkit-backdrop-filter: none !important;
-            backdrop-filter: none !important;
-    outline: none !important;
+  .m-search-open {
+    position: absolute;
+    right: 0;
+    display: block;
+    padding: 0 13px 0 36px;
+    font-size: 15px;
+    pointer-events: auto;
+    transition: opacity 110ms var(--ease-out);
+  }
+  .courses-head-row .search-field {
+    position: absolute;
+    inset: 0 0 0 5px;
+    transform: translate3d(calc(100% - 72px), 0, 0);
     opacity: 0;
-    pointer-events: none;
-    transition: opacity 200ms ease;
+    transition: transform 215ms var(--ease-out), opacity 140ms var(--ease-out);
   }
-  .courses-head-row .course-search.is-expanded {
-    clip-path: inset(0 round 999px);
-    background: rgba(255, 255, 255, 0.88);
-    box-shadow: inset 0 1.5px 0 #FFFFFF, 0 0 16px 1px rgba(96, 110, 134, 0.14), 0 8px 24px rgba(15, 23, 42, 0.10);
-    cursor: text;
-  }
-  .courses-head-row .course-search.is-expanded input[type="search"],
-  .courses-head-row .course-search.is-expanded input[type="search"]:focus {
+  .course-search.is-expanded .m-search-open { opacity: 0; pointer-events: none; }
+  .courses-head-row .course-search.is-expanded .search-field {
+    transform: translate3d(0,0,0);
     opacity: 1;
     pointer-events: auto;
+    transition: transform 360ms cubic-bezier(.2,.84,.25,1.09), opacity 120ms var(--ease-out);
   }
+  .courses-head-row .search-field input[type="search"] {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0 44px 0 38px;
+    appearance: none;
+    border: 0;
+    border-radius: inherit;
+    background: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .courses-head-row .search-field:focus-within { border-color: rgb(63 76 95 / 48%); }
   .m-search-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
     position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%) scale(0.8);
-    width: 28px;
-    height: 28px;
+    inset: 0 0 0 auto;
+    width: 44px;
+    padding: 0;
     border: 0;
     border-radius: 50%;
-    background: rgba(46, 48, 54, 0.08);
-    color: var(--ink-secondary);
-    font-size: 16px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 180ms ease, transform 220ms ease;
-    cursor: pointer;
-    z-index: 3;
+    background: transparent;
+    color: var(--ink);
+    font-size: 21px;
   }
-  .courses-head-row .course-search.is-expanded .m-search-close {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translateY(-50%) scale(1);
-  }
-
-  /* While mobile search is expanded, hide nav/major/course list -> show ONLY search results! */
-  #courses-page.is-mobile-searching #mobile-courses-nav,
-  #courses-page.is-mobile-searching #course-list {
+  #courses-page.is-mobile-searching :is(#mobile-courses-nav, #course-list) {
     display: none !important;
-  }
-  #courses-page.is-mobile-searching #course-search-results:not([hidden]) {
   }
 
   /* Registration Toolbar: Term Picker + Add Course side-by-side on ONE row! */
@@ -4310,12 +4295,20 @@ label.course-search input[type="search"]:focus-visible,
     overflow: visible;
     text-overflow: clip;
   }
-  .plan-major-bar {
-    flex-direction: row;
+  #plan-major {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 12px 14px;
+    gap: 6px;
+    width: 100%;
+    min-height: 42px;
+    padding: 4px 6px 4px 12px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  #plan-major .doc-download-pill {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .doc-download-pill {
     height: 30px;
@@ -4397,7 +4390,11 @@ label.course-search input[type="search"]:focus-visible,
     max-width: 380px;
     height: fit-content;
     margin: auto;
-    max-block-size: 66dvh;
+    inset-block: var(--visual-top, 0px) var(--visual-bottom, 0px);
+    position-area: none;
+    position-try-fallbacks: none;
+    transform-origin: center;
+    max-block-size: min(66dvh, calc(var(--visual-height, 100dvh) - 24px));
     padding: 12px;
     border-radius: 24px;
     box-shadow:
@@ -4428,8 +4425,9 @@ label.course-search input[type="search"]:focus-visible,
     width: calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right));
     max-width: 420px;
     height: fit-content;
-    max-height: 82dvh;
-    --dialog-height: 82dvh;
+    inset-block: var(--visual-top, 0px) var(--visual-bottom, 0px);
+    --dialog-height: min(82dvh, calc(var(--visual-height, 100dvh) - 24px));
+    max-height: var(--dialog-height);
     border-radius: 26px;
     padding: 0;
     overflow: hidden;
@@ -4448,7 +4446,7 @@ label.course-search input[type="search"]:focus-visible,
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
-    max-height: 82dvh;
+    max-height: var(--dialog-height);
     overflow: hidden;
   }
   .dialog-head {
@@ -4666,15 +4664,26 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
   .auth-card .auth-agree-box { padding: 8px 10px; }
   .auth-card .auth-submit { margin-top: 10px; min-height: 44px; }
 
-  #registration-dialog { --registration-inset: 13px; }
+  #registration-dialog {
+    --registration-inset: 13px;
+    height: min(660px, var(--dialog-height));
+  }
+  #registration-dialog form { height: 100%; }
+  #registration-options { contain: strict; }
   .registration-source > .button { min-height: 44px; }
   #registration-options .registration-option { min-height: 48px; }
-  #course-dialog, #registration-dialog {
-    inset: auto 0 calc(env(safe-area-inset-bottom) + 8px);
-    margin: 0 auto;
-    max-height: 88dvh;
-    --dialog-height: 88dvh;
+  #course-list > .group, #course-list .term {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 52px;
   }
+  #course-list > .group[open] { contain-intrinsic-block-size: auto 800px; }
+  #course-list .term[open] { contain-intrinsic-block-size: auto 320px; }
+  #registration-dialog[data-first-screen] [data-later-term] { content-visibility: hidden; }
+  #registration-options > section {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 300px;
+  }
+
 }
 @media (min-width: 761px) and (max-width: 1180px),
        (min-width: 1181px) and (max-width: 1400px) and (any-pointer: coarse) {
