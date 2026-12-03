@@ -129,21 +129,33 @@ SUST 1000|可持续性科学导论
       const code = number.replace(/\*+$/, '')
       // The reference lists chemistry and its lab together for four credits.
       const pairedChemistry = code === 'CHEM 1030' || code === 'CHEM 1030L'
-      const credits = key === 'lab-science' || code === 'CPS 1231' ? 4 : 3
-      return { code, title, required, language, credits, pairedChemistry, companion: type === 'companion' }
+      const credits = code === 'CHEM 1030L' ? 0 : key === 'lab-science' || code === 'CPS 1231' ? 4 : 3
+      return { code, title, required, group: key, credits, pairedChemistry, language: language || type === 'companion' }
     })
   }]))
 
-  function courseText({ code, title, language, credits, pairedChemistry, companion }, choosing) {
-    const note = companion ? '第一学期配套课' : language ? '修完第二学期方计通识学分' : ''
-    const number = choosing && pairedChemistry ? code + ' / CHEM 1030L' : code
-    const creditText = (pairedChemistry ? '配套合计 ' : '') + credits + ' 学分'
-    return `<strong>${title}</strong><span>${number} · ${creditText}</span>${note ? `<small>${note}</small>` : ''}`
+  const catalogByCode = new Map()
+  const pairs = new Map()
+  for (const { courses } of catalog.values()) {
+    for (const course of courses) {
+      catalogByCode.set(course.code, course)
+      if (!course.language && !course.pairedChemistry) continue
+      const title = course.pairedChemistry ? '化学基础' : course.title.replace(/ II?$/, '')
+      const key = course.group + ':' + title
+      if (!pairs.has(key)) pairs.set(key, { title, courses: [], credits: 0 })
+      course.pair = pairs.get(key)
+      course.pair.courses.push(course)
+      course.pair.credits += course.credits
+    }
   }
 
-  function renderCourses(key, courses, currentCode, choosing = false) {
-    const seriesNames = new Set(courses.filter(course => course.title.endsWith(' II'))
-      .map(course => course.title.slice(0, -3)))
+  function courseText({ code, title, credits }) {
+    return `<strong>${title}</strong><span>${code} · ${credits} 学分</span>`
+  }
+
+  function renderCourses(key, courses, currentCode, choosing = false, selected = new Set()) {
+    const seriesNames = new Set(courses.filter(course => course.language || course.title.endsWith(' II'))
+      .map(course => course.title.replace(/ II?$/, '')))
     const regular = []
     const series = new Map()
     const lab = []
@@ -158,17 +170,18 @@ SUST 1000|可持续性科学导论
       } else regular.push([course])
     }
 
-    function renderSection(id, heading, cards) {
+    function renderSection(id, heading, cards, note = '') {
       if (!cards.length) return ''
       const level = choosing ? 'h3' : 'h4'
       return `<section class="ge-section" ${heading ? `aria-labelledby="${key}-${id}"` : ''}>
         ${heading ? `<${level} id="${key}-${id}">${heading}</${level}>` : ''}
-        <ul class="ge-grid${['series', 'language', 'lab'].includes(id) ? ' ge-pair-grid' : ''}" role="list">
+        ${note ? `<p class="ge-section-note">${note}</p>` : ''}
+        <ul class="ge-grid${id === 'series' ? ' ge-pair-grid' : ''}" role="list">
           ${cards.map(card => `<li>${card.map(course => {
-            if (!choosing || course.companion) return `<div class="ge-entry">${courseText(course, false)}</div>`
+            if (!choosing) return `<div class="ge-entry">${courseText(course)}</div>`
             return `<label class="ge-entry">
-              <input type="radio" name="ge-course" value="${course.code}" ${course.code === currentCode ? 'checked' : ''}>
-              ${courseText(course, true)}
+              <input type="radio" name="ge-course" value="${course.code}" ${course.code === currentCode ? 'checked' : ''} ${selected.has(course.code) ? 'disabled' : ''}>
+              ${courseText(course)}
             </label>`
           }).join('')}</li>`).join('')}
         </ul>
@@ -177,11 +190,11 @@ SUST 1000|可持续性科学导论
 
     const hasSpecialCourses = series.size || lab.length || required.length
     const sequences = [...series.values()]
-    const hasNotes = card => card.some(course => course.language || course.companion)
+    const hasNotes = card => card.some(course => course.language)
     return renderSection('regular', hasSpecialCourses ? '其他课程' : '', regular) +
       renderSection('series', '系列课程', sequences.filter(card => !hasNotes(card))) +
-      renderSection('language', '外语系列课程', sequences.filter(hasNotes)) +
-      renderSection('lab', '配套实验', lab.length ? [lab] : []) +
+      renderSection('language', '外语系列课程', sequences.filter(hasNotes).flat().map(course => [course]), '每个外语系列必须修满两门才计学分。') +
+      renderSection('lab', '配套实验', lab.map(course => [course]), '化学基础和化学基础实验必须修满两门才计学分。') +
       renderSection('required', '通识必修', required)
   }
 
@@ -222,20 +235,23 @@ SUST 1000|可持续性科学导论
   function back() {
     if (form.inert || form.hidden || picker.dataset.closing) return false
     showPanel(primary)
-    if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true })
+    if (returnFocus?.isConnected) {
+      const target = returnFocus.disabled ? returnFocus.nextElementSibling : returnFocus
+      target?.focus({ preventScroll: true })
+    }
     return true
   }
 
-  function openPicker(group, currentCode, trigger, save) {
+  function openPicker(group, { currentCode, pair, selected }, trigger, save) {
     if (!picker.open || primary.inert || picker.dataset.closing) return
     const { name, courses } = catalog.get(group)
-    const visible = courses.filter(course => !course.required && course.code !== 'CHEM 1030L')
-    eligible = visible.filter(course => !course.companion)
+    const visible = courses.filter(course => !course.required && (!pair || course.pair === pair))
+    eligible = visible.filter(course => !selected.has(course.code))
     saveChoice = save
     returnFocus = trigger
     document.getElementById('ge-picker-title').textContent = '选择' + name + '选修课'
-    options.innerHTML = renderCourses('ge-picker', visible, currentCode, true)
-    submit.disabled = !form.elements['ge-course'].value
+    options.innerHTML = renderCourses('ge-picker', visible, currentCode, true, selected)
+    submit.disabled = !eligible.some(course => course.code === form.elements['ge-course']?.value)
     error.hidden = true
     showPanel(form)
     form.querySelector('.dialog-body').scrollTop = 0
@@ -243,13 +259,13 @@ SUST 1000|可持续性科学导论
   }
 
   form.addEventListener('change', () => {
-    submit.disabled = !form.elements['ge-course'].value
+    submit.disabled = !eligible.some(course => course.code === form.elements['ge-course']?.value)
     error.hidden = true
   })
   form.addEventListener('submit', event => {
     event.preventDefault()
     if (submit.disabled || picker.dataset.closing) return
-    const selected = eligible.find(course => course.code === form.elements['ge-course'].value)
+    const selected = eligible.find(course => course.code === form.elements['ge-course']?.value)
     if (!selected) return
     submit.disabled = true
     try {
@@ -264,5 +280,5 @@ SUST 1000|可持续性科学导论
   form.querySelectorAll('[data-ge-back]').forEach(button => button.addEventListener('click', back))
   const resetPicker = () => showPanel(primary)
   picker.addEventListener('close', resetPicker)
-  return { openPicker, back, resetPicker }
+  return { openPicker, back, resetPicker, find: code => catalogByCode.get(code) }
 })()

@@ -292,6 +292,30 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
       }
     }
   }
+  function electiveComponent(id) {
+    const [slotId, code] = id.split('::')
+    if (!code) return
+    const slot = plan.US.find(course => course.id === slotId)
+    const part = GPAwayGE.find(code)
+    if (!part?.pair || slot?.geGroup !== part.group || id !== slotId + '::' + code) return
+    return { ...slot, id, slotId, name: part.title, code, credits: part.credits, fixedCredits: true }
+  }
+
+  function findCourse(system, id) {
+    return plan[system].find(course => course.id === id) ||
+      (system === 'US' ? electiveComponent(id) || plan.minorCourses?.get(id) : undefined)
+  }
+
+  function electiveMembers(state, slotId) {
+    const ids = new Set(Object.values(state.registrations || {}).flat())
+    return [...ids].flatMap(id => {
+      const code = id === slotId ? state.US.records[id]?.courseCode :
+        id.startsWith(slotId + '::') ? electiveComponent(id)?.code : undefined
+      const course = code && GPAwayGE.find(code)
+      return course?.pair ? [{ id, course }] : []
+    })
+  }
+
   const rules = (() => {
     const module = { exports: {} }
     function normalize(value) {
@@ -533,7 +557,7 @@ function decode(source, persistRepair) {
     restored.registrations = {}
     for (const [term, ids] of Object.entries(data.registrations)) {
       if (!/^[0-3]-(春季|秋季|夏季|冬季)$/.test(term) || !Array.isArray(ids) ||
-          ids.some(id => !plan.US.some(course => course.id === id) && !plan.minorCourses?.has(id))) throw new Error('注册课程备份无效')
+          ids.some(id => typeof id !== 'string' || !findCourse('US', id))) throw new Error('注册课程备份无效')
       restored.registrations[term] = [...new Set(ids)]
     }
   }
@@ -550,8 +574,7 @@ function decode(source, persistRepair) {
     restored[system].rules = entry.rules
     for (const id of Object.keys(entry.records)) {
       const record = entry.records[id]
-      const course = plan[system].find(course => course.id === id) ||
-        (system === 'US' ? plan.minorCourses?.get(id) : undefined)
+      const course = findCourse(system, id)
       if (!course || !recordValid(record)) {
         throw new Error(system + ' 课程记录无效：' + id)
       }
@@ -643,6 +666,27 @@ function courseResult(record, rules, course = {}) {
 function courseViews(data, system) {
   const rules = parseRules(data[system].rules)
   return plan[system].map(course => {
+    const members = course.geGroup ? electiveMembers(data, course.id) : []
+    if (members.length) {
+      const { pair } = members[0].course
+      const parts = pair.courses.map(part => {
+        const member = members.find(item => item.course.code === part.code)
+        const record = member && getRecord(data, system, member.id)
+        return {
+          credits: part.credits,
+          ...(record ? courseResult({ ...record, credit: 0 }, rules, { ...course, automaticCredit: false }) :
+            { point: null, earnsCredit: false, unmatched: false })
+        }
+      })
+      const completed = parts.every(part => part.earnsCredit)
+      const status = completed ? 2 : 1
+      return {
+        ...course, confirmed: true, courseName: pair.title,
+        courseCode: pair.courses.map(part => part.code).join(' / '),
+        credits: pair.credits, countedCredits: pair.credits, status, statusText: statuses[status],
+        earnsCredit: completed, point: null, pointText: '—', gradeParts: parts
+      }
+    }
     const record = getRecord(data, system, course.id)
     const result = courseResult(record, rules, course)
     const credits = record.courseCredits ?? course.credits
@@ -669,11 +713,13 @@ function summarize(courses) {
     total += credits
     if (course.earnsCredit) completed += credits
     if (course.status === 1) inProgress += credits
-    if (course.point !== null) {
-      gpaCredits += credits
-      weighted += course.point * credits
+    for (const part of course.gradeParts || [{ ...course, credits }]) {
+      if (part.point !== null) {
+        gpaCredits += part.credits
+        weighted += part.point * part.credits
+      }
+      if (part.unmatched) unmatched += 1
     }
-    if (course.unmatched) unmatched += 1
   })
   const gpa = gpaCredits ? weighted / gpaCredits : null
   return {
@@ -687,12 +733,12 @@ function summarize(courses) {
 module.exports = { courseViews, courseResult, summarize }
     return module.exports
   })(name => dependencies[name])
-  return { plan, ...rules, ...store, ...progress, storage, hasCourseGrade, courseStatus, currentTermKey, referenceRules: policy.referenceRules }
+  return { plan, findCourse, electiveComponent, electiveMembers, ...rules, ...store, ...progress, storage, hasCourseGrade, courseStatus, currentTermKey, referenceRules: policy.referenceRules }
 })();
 (() => {
   'use strict'
 
-  const { plan, courseViews, summarize, getRecord, parseRules, decode, canEditCourseIdentity, isPlannedElective } = Core
+  const { plan, findCourse, electiveComponent, electiveMembers, courseViews, summarize, getRecord, parseRules, decode, canEditCourseIdentity, isPlannedElective } = Core
   const systems = { US: '美方', China: '中方' }
   const termCaps = { 秋季: 19, 冬季: 4, 春季: 19, 夏季: 7 }
   const registrationSeasonGroups = [
@@ -1078,7 +1124,7 @@ module.exports = { courseViews, courseResult, summarize }
     const name = (record.courseName || course.name).replace(/^(体育|艺术)\s*[：·]\s*/, '')
     return {
       name: /^第\s*\d+\s*门$/.test(name) ? '待注册' : name,
-      code: record.courseCode ?? (course.geGroup ? '' : course.code)
+      code: record.courseCode ?? (course.geGroup && !course.slotId ? '' : course.code)
     }
   }
 
@@ -1225,11 +1271,17 @@ module.exports = { courseViews, courseResult, summarize }
   }
 
   function registrationCourse(id) {
-    const course = plan.US.find(item => item.id === id) || plan.minorCourses.get(id)
+    const course = findCourse('US', id)
     if (!course) return undefined
     const record = getRecord(data, 'US', id)
-    const credits = course.fixedCredits ? course.credits : record.courseCredits ?? course.credits
+    const pairPart = course.geGroup && GPAwayGE.find(course.slotId ? course.code : record.courseCode)
+    const credits = pairPart?.pair ? pairPart.credits :
+      course.fixedCredits ? course.credits : record.courseCredits ?? course.credits
     return { ...course, ...record, credits, statusText: Core.statuses[record.status] }
+  }
+
+  function pendingElectives(slotId) {
+    return [...selectedElectives].filter(([id]) => id === slotId || electiveComponent(id)?.slotId === slotId)
   }
 
   const minorDocMap = {
@@ -1428,11 +1480,22 @@ module.exports = { courseViews, courseResult, summarize }
     }
     if (b.dataset.registrationSource) renderRegistrationOptions(b.dataset.registrationSource)
     if (b.dataset.geSelect) {
-      const id = b.dataset.geSelect
-      const course = registrationCourse(id)
-      if (!course?.geGroup) return
-      GPAwayGE.openPicker(course.geGroup, selectedElectives.get(id)?.code || course.courseCode, b, choice => {
+      const slotId = b.dataset.geSelect
+      const slot = findCourse('US', slotId)
+      if (!slot?.geGroup) return
+      const members = electiveMembers(data, slotId).map(member => member.course)
+      const pending = pendingElectives(slotId).map(([, choice]) => choice)
+      const pair = members[0]?.pair || pending.find(choice => choice.pair)?.pair
+      const selected = new Set(pair ? [...members, ...pending].map(course => course.code) : [])
+      GPAwayGE.openPicker(slot.geGroup, {
+        currentCode: selectedElectives.get(slotId)?.code || registrationCourse(slotId).courseCode, pair, selected
+      }, b, choice => {
+        const id = choice.pair ? slotId + '::' + choice.code : slotId
         validateElective(data, id, choice)
+        if (choice.pair && selectedElectives.has(slotId)) {
+          selectedElectives.delete(slotId)
+          selectedRegistrations.delete(slotId)
+        }
         selectedElectives.set(id, choice)
         selectedRegistrations.add(id)
         syncRegistrationSelection()
@@ -1440,8 +1503,10 @@ module.exports = { courseViews, courseResult, summarize }
       })
     }
     if (b.dataset.geClear) {
-      selectedElectives.delete(b.dataset.geClear)
-      selectedRegistrations.delete(b.dataset.geClear)
+      for (const [id] of pendingElectives(b.dataset.geClear)) {
+        selectedElectives.delete(id)
+        selectedRegistrations.delete(id)
+      }
       syncRegistrationSelection()
     }
     if (b.id === 'add-registration') {
@@ -1463,8 +1528,13 @@ module.exports = { courseViews, courseResult, summarize }
   function registrationTemplate(source) {
     if (registrationTemplates.has(source)) return registrationTemplates.get(source)
     const registered = new Set(Object.values(registrationData()).flat())
-    const optionsFor = ids => [...new Set(ids)].filter(id => !registered.has(id)).map(registrationCourse)
-      .filter(course => course && (!course.minorElective || course.courseName || course.courseCode))
+    const optionsFor = ids => [...new Set(ids)].map(registrationCourse)
+      .filter(course => {
+        if (!course || (course.minorElective && !course.courseName && !course.courseCode)) return false
+        const members = course.geGroup ? electiveMembers(data, course.id) : []
+        if (members.length) return members.length < members[0].course.pair.courses.length
+        return !registered.has(course.id)
+      })
       .map(course => course.geGroup ? `<div class="registration-option registration-elective">
         <button type="button" class="registration-elective-choice" data-ge-select="${escape(course.id)}" aria-haspopup="dialog">
           <span class="registration-elective-mark" aria-hidden="true"></span>
@@ -1535,14 +1605,25 @@ module.exports = { courseViews, courseResult, summarize }
     }
     for (const button of $('registration-options').querySelectorAll('[data-ge-select]')) {
       const id = button.dataset.geSelect
-      const choice = selectedElectives.get(id)
+      const pending = pendingElectives(id)
+      const members = electiveMembers(data, id)
+      const pair = members[0]?.course.pair || pending[0]?.[1].pair
       const row = button.closest('.registration-elective')
-      row.toggleAttribute('data-selected', Boolean(choice))
-      row.querySelector('[data-elective-summary]').innerHTML = courseSummary({
-        ...registrationCourse(id), ...(choice && { courseName: choice.title, courseCode: choice.code })
-      })
-      button.querySelector('[data-elective-action]').textContent = choice ? '更改' : '选择'
-      row.querySelector('[data-ge-clear]').hidden = !choice
+      row.toggleAttribute('data-selected', pending.length > 0)
+      const base = registrationCourse(id)
+      const codes = [...members.map(({ course }) => course.code), ...pending.map(([, course]) => course.code)]
+      const selectedCredits = pending.reduce((total, [, course]) => total + course.credits, 0)
+      const summary = pair ? {
+        ...base, courseName: pair.title, courseCode: codes.join(' / '),
+        credits: pending.length ? selectedCredits : base.credits
+      } : pending.length ? {
+        ...base, courseName: pending[0][1].title, courseCode: pending[0][1].code
+      } : base
+      row.querySelector('[data-elective-summary]').innerHTML = courseSummary(summary)
+      button.disabled = !!pair && codes.length >= pair.courses.length
+      button.querySelector('[data-elective-action]').textContent = pair && codes.length ?
+        (button.disabled ? '已选齐' : '选择另一门') : pending.length ? '更改' : '选择'
+      row.querySelector('[data-ge-clear]').hidden = pending.length === 0
     }
     const count = selectedRegistrations.size
     $('registration-count').textContent = count ? `已选 ${count} 门` : ''
@@ -1586,7 +1667,13 @@ module.exports = { courseViews, courseResult, summarize }
       updateData(next => {
         next.registrations[term] = next.registrations[term].filter(courseId => courseId !== id)
         if (recordBefore && removesLastRegistration) {
-          Core.clearCourseGrade(next.US.records[id])
+          const record = next.US.records[id]
+          Core.clearCourseGrade(record)
+          if (findCourse('US', id)?.geGroup) {
+            delete record.courseName
+            delete record.courseCode
+            delete record.courseCredits
+          }
         }
       })
     } catch (error) {
@@ -1617,17 +1704,23 @@ module.exports = { courseViews, courseResult, summarize }
     }
     announce('已移除注册课程', undoRemoval)
   })
-  function validateElective(state, id, { code }) {
+  function validateElective(state, id, { code, pair }) {
     const record = getRecord(state, 'US', id)
+    const slotId = electiveComponent(id)?.slotId || id
     const normalized = value => normalizeCode(value).replace(/^ECO(?=\d)/, 'ECON')
-    if (normalized(record.courseCode) !== normalized(code) && Core.hasCourseGrade(record)) {
+    if (Core.hasCourseGrade(record) && normalized(record.courseCode) !== normalized(code)) {
       throw new Error('该课程已有成绩，请先处理原成绩。')
     }
+    const members = electiveMembers(state, slotId)
+    if (members.some(member => member.course.pair !== pair || member.course.code === code)) {
+      throw new Error('请选择该系列中尚未注册的另一门课程。')
+    }
     const duplicate = plan.US.some(course => {
-      if (course.id === id) return false
+      if (course.id === slotId) return false
       const existing = selectedElectives.get(course.id)?.code ||
         courseIdentity(course, getRecord(state, 'US', course.id)).code
-      return normalized(existing) === normalized(code)
+      return normalized(existing) === normalized(code) ||
+        electiveMembers(state, course.id).some(member => normalized(member.course.code) === normalized(code))
     })
     if (duplicate) throw new Error('该课程已在计划中，请选择其他课程。')
   }
@@ -1656,6 +1749,13 @@ module.exports = { courseViews, courseResult, summarize }
           const choice = selectedElectives.get(id)
           if (!choice) continue
           validateElective(next, id, choice)
+          const component = electiveComponent(id)
+          const oldChoice = component && next.US.records[component.slotId]
+          if (oldChoice && !registered.has(component.slotId)) {
+            delete oldChoice.courseName
+            delete oldChoice.courseCode
+            delete oldChoice.courseCredits
+          }
           next.US.records[id] = {
             ...getRecord(next, 'US', id), courseCode: choice.code, courseName: choice.title
           }
@@ -1686,6 +1786,12 @@ module.exports = { courseViews, courseResult, summarize }
       const identity = courseIdentity(course, course)
       if (identity.name === '待注册' && !identity.code) continue
       if (isPlannedElective(course) && !course.courseName && !course.courseCode && !registered.has(course.id)) continue
+      if (course.gradeParts) {
+        for (const member of electiveMembers(data, course.id)) {
+          entries.set(member.id, { course: registrationCourse(member.id), sources: ['注册课程', '计划课程'], editable: true })
+        }
+        continue
+      }
       const sources = system === 'China' ? ['中方课程'] : ['计划课程']
       if (system === 'US' && registered.has(course.id)) sources.unshift('注册课程')
       entries.set(course.id, { course, sources, editable: system === 'China' || registered.has(course.id) || (isPlannedElective(course) && !course.geGroup) })
@@ -1834,7 +1940,7 @@ module.exports = { courseViews, courseResult, summarize }
     const minor = minorPlans.find(item => item.source === minorSource || (registeredMinor &&
       item.groups.some(group => group.slotIds.includes(id) || group.courses?.some(([code]) => code === id))))
     activeCourse = plan[key].find(course => course.id === id) ||
-      (minor ? plan.minorCourses.get(id) : undefined)
+      (key === 'US' ? electiveComponent(id) || (minor && plan.minorCourses.get(id)) : undefined)
     if (!activeCourse) return
     const fromPlan = key === 'US' && usView === 'planned' && searchMinor === undefined
     if (fromPlan && !isPlannedElective(activeCourse)) return
@@ -1852,7 +1958,8 @@ module.exports = { courseViews, courseResult, summarize }
       activeCourse = { ...activeCourse, name: minorEntry[1], credits: minorEntry[2] ?? activeCourse.credits }
     }
     const { name, code } = courseIdentity(activeCourse, record)
-    const credits = activeCourse.fixedCredits ? activeCourse.credits : record.courseCredits ?? activeCourse.credits
+    const credits = activeCourse.geGroup ? registrationCourse(id).credits :
+      activeCourse.fixedCredits ? activeCourse.credits : record.courseCredits ?? activeCourse.credits
     $('edit-course-identity').hidden = !canEditCourseIdentity(activeCourse) || !!activeCourse.geGroup
     $('edit-course-name').value = activeCourse.minorElective ? record.courseName || '' : name
     $('edit-course-code').value = code || ''
@@ -2299,6 +2406,16 @@ module.exports = { courseViews, courseResult, summarize }
   window.__gpawayCatalogLookup = code => {
     const norm = String(code || '').toUpperCase().replace(/[\s*-]+/g, ' ').trim()
     const match = c => (c.code || '').toUpperCase().replace(/\s+/g, ' ').trim() === norm || (c.id || '').toUpperCase() === norm
+    const catalogEntry = GPAwayGE.find(norm)
+    if (catalogEntry?.pair) {
+      const slot = plan.US.find(course => course.geGroup === catalogEntry.group &&
+        electiveMembers(data, course.id).some(member => member.course.pair === catalogEntry.pair))
+      if (slot) {
+        const member = electiveMembers(data, slot.id).find(item => item.course.code === norm)
+        return { system: 'US', id: member?.id || slot.id + '::' + norm,
+          code: norm, name: catalogEntry.title, credits: catalogEntry.credits }
+      }
+    }
     const us = plan.US.find(match)
     if (us) return { system: 'US', id: us.id, code: us.code, name: us.name, credits: us.credits }
     const cn = plan.China.find(match)

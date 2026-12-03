@@ -2363,7 +2363,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .registration-option + .registration-option { margin: 0; border-top: 1px solid var(--separator); }
 .registration-option:hover { background: rgba(255, 255, 255, 0.94); }
 .registration-option:is(:has(input:checked), [data-selected]) { background: rgb(255 255 255 / 72%); box-shadow: inset 2px 0 #626975; }
-.registration-option input { width: 17px; height: 17px; margin: 0; flex-shrink: 0; accent-color: #4A4E57; }
+
 #registration-error { margin: 0 auto 0 0; }
 
 #remove-course-summary { margin: 10px 0 14px; padding: 12px 14px; border: 1px solid var(--separator); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.64); }
@@ -4697,23 +4697,28 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
   background: transparent;
   cursor: pointer;
 }
-.registration-elective-mark {
+:is(#registration-options input[type="checkbox"], #ge-picker-options input[type="radio"], .registration-elective-mark) {
+  appearance: none;
   width: 17px;
   height: 17px;
-  border-radius: 3px;
-  border: 1px solid var(--separator-strong);
-  background: rgba(255, 255, 255, .72);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid #9296a0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 72%);
 }
+:is(#registration-options input[type="checkbox"], #ge-picker-options input[type="radio"]):checked,
 .registration-elective[data-selected] .registration-elective-mark {
-  display: grid;
-  place-items: center;
   border-color: #4a4e57;
-  background: #4a4e57;
-  color: white;
-  font-size: 13px;
-  line-height: 1;
+  background: radial-gradient(circle, #4a4e57 0 4px, white 4.5px);
 }
-.registration-elective[data-selected] .registration-elective-mark::after { content: "✓"; }
+:is(#registration-options input[type="checkbox"], #ge-picker-options input[type="radio"]):focus-visible {
+  outline: 2px solid #515968;
+  outline-offset: 2px;
+}
+#ge-picker-options label:has(input:disabled) { cursor: default; opacity: .63; }
 .registration-elective-choice .link-meta { white-space: nowrap; }
 .registration-option .course-meta { font-weight: 600; }
 .registration-elective > .button { min-width: 0; min-height: 32px; padding: 0 8px; }
@@ -4784,12 +4789,10 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
   background: var(--glass-control-selected, rgb(255 255 255 / 90%));
   box-shadow: inset 0 0 0 1px var(--separator-strong);
 }
-#ge-picker-options input {
-  width: 14px;
-  height: 14px;
-  padding: 0;
-  margin: 0 0 2px;
-  accent-color: #58616d;
+.ge-section-note {
+  margin: 0 0 7px;
+  color: var(--ink-secondary);
+  font-size: 13px;
 }
 #ge-picker-error { flex-basis: 100%; }
 .ge-grid :is(span, small) { font-size: 12px; color: var(--ink-secondary); }
