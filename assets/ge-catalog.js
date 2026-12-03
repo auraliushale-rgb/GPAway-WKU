@@ -231,18 +231,19 @@ SUST 1000|可持续性科学导论
   let eligible = []
   let saveChoice
   let returnFocus
-  function showPanel(next) {
+  function showPanel(next, animated = false) {
     const previous = next === form ? primary : form
     previous.hidden = true
     previous.inert = true
     next.hidden = false
     next.inert = false
     picker.setAttribute('aria-labelledby', next === form ? 'ge-picker-title' : 'registration-title')
+    if (animated) window.__gpawayRevealPanel(next, 0)
   }
 
   function back() {
     if (form.inert || form.hidden || picker.dataset.closing) return false
-    showPanel(primary)
+    showPanel(primary, true)
     if (returnFocus?.isConnected) {
       const target = returnFocus.disabled ? returnFocus.nextElementSibling : returnFocus
       target?.focus({ preventScroll: true })
@@ -263,7 +264,7 @@ SUST 1000|可持续性科学导论
     </ul>` : renderCourses('ge-picker', visible, currentCode, true, selected)
     submit.disabled = !eligible.some(course => course.code === form.elements['ge-course']?.value)
     error.hidden = true
-    showPanel(form)
+    showPanel(form, true)
     form.querySelector('.dialog-body').scrollTop = 0
     form.querySelector('[data-ge-back]').focus({ preventScroll: true })
   }

@@ -772,13 +772,6 @@
         agreementTimer = 0;
       }
     });
-    agreeDialog?.querySelectorAll('[data-close]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (!agreeDialog.open) return;
-        if (window.__gpawayCloseDialog) window.__gpawayCloseDialog(agreeDialog);
-        else agreeDialog.close();
-      });
-    });
     agreeForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!agreementReadDone) return;
@@ -806,20 +799,25 @@
       back.className = 'settings-back-btn';
       back.textContent = '‹ 返回';
       back.addEventListener('click', () => window.__gpawayCloseDialog(dialog));
-      panel.append(back, dialog);
+      panel.append(back);
       settingsPageEl.append(panel);
       settingsPanels.push(panel);
-      settingsDetails.set(dialog, { panel, parent, back });
+      const anchor = document.createComment(id);
+      dialog.before(anchor);
+      settingsDetails.set(dialog, { panel, parent, back, anchor });
     }
     let activeDetail;
     let activeSettingsPanel = settingsRootView;
-    function switchSettingsPanel(next) {
+    function switchSettingsPanel(next, scroll = 0) {
       activeSettingsPanel = next;
       for (const panel of settingsPanels) {
         panel.hidden = panel !== next;
         panel.inert = panel !== next;
       }
-      window.scrollTo(0, 0);
+      if (!settingsPageEl.hidden) {
+        window.scrollTo(0, scroll);
+        window.__gpawayRevealPanel(next);
+      }
     }
     window.__gpawayOpenSettingsDetail = dialog => {
       const detail = settingsDetails.get(dialog);
@@ -828,20 +826,38 @@
       activeDetail = { dialog, previous: activeSettingsPanel, trigger: document.activeElement, scroll: window.scrollY };
       detail.panel.hidden = false;
       detail.panel.inert = false;
+      detail.panel.append(dialog);
       dialog.show();
       switchSettingsPanel(detail.panel);
       detail.back.focus({ preventScroll: true });
       return true;
     };
     window.__gpawayCloseSettingsDetail = dialog => {
-      if (activeDetail?.dialog !== dialog) return;
       const detail = activeDetail;
-      activeDetail = undefined;
-      switchSettingsPanel(detail.previous);
-      dialog.close();
-      window.scrollTo(0, detail.scroll);
-      detail.trigger?.focus({ preventScroll: true });
-      return true;
+      if (detail?.dialog !== dialog) return;
+      if (detail.closing) return detail.closing;
+      const { panel, anchor } = settingsDetails.get(dialog);
+      const finish = () => {
+        if (activeDetail !== detail) return;
+        activeDetail = undefined;
+        switchSettingsPanel(detail.previous, detail.scroll);
+        dialog.close();
+        anchor.after(dialog);
+        delete dialog.dataset.closing;
+        detail.trigger?.focus({ preventScroll: true });
+      };
+      const animation = window.__gpawayExitPanel(panel);
+      if (!animation) {
+        finish();
+        return true;
+      }
+      dialog.dataset.closing = 'true';
+      detail.animation = animation;
+      detail.closing = animation.finished.catch(() => {}).then(() => {
+        finish();
+        animation.cancel();
+      });
+      return detail.closing;
     };
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || !activeDetail || document.querySelector('dialog:modal')) return;
@@ -851,9 +867,14 @@
 
     function showSettingsRoot() {
       if (activeDetail) {
-        activeDetail.dialog.close();
+        const detail = activeDetail;
         activeDetail = undefined;
+        detail.animation?.cancel();
+        detail.dialog.close();
+        settingsDetails.get(detail.dialog).anchor.after(detail.dialog);
+        delete detail.dialog.dataset.closing;
       }
+      if (activeSettingsPanel === settingsRootView) return;
       const returnTarget = activeSettingsPanel.id.replace('settings-sub-', '');
       switchSettingsPanel(settingsRootView);
       if (!settingsPageEl.hidden) settingsRootView.querySelector(`[data-settings-open="${returnTarget}"]`)?.focus({preventScroll:true});
@@ -894,9 +915,7 @@
     /* Clicking "设置当前学期" from Overview jumps straight into Settings -> 学期设置 */
     document.addEventListener('click', (e) => {
       const link = e.target?.closest?.('.inline-link[data-page="settings"]');
-      if (link) {
-        setTimeout(() => openSettingsSubpage('term'), 30);
-      }
+      if (link && !settingsPageEl.hidden) openSettingsSubpage('term');
     });
     if (settingsPageEl) {
       new MutationObserver(() => {
@@ -1357,21 +1376,16 @@
 
     const authStage = authPage.querySelector('.auth-stage');
     let routeMotion;
-    async function syncMobileAuthRoute(animate = false) {
+    function syncMobileAuthRoute(animate = false) {
       const route = mobileAuthLayout.matches && !window.__gpawayActiveAccount ? currentAuthRoute() : '';
       const previous = authPage.dataset.mobileRoute;
+      if ((previous || '') === route) {
+        if (!animate) routeMotion?.cancel();
+        return;
+      }
       routeMotion?.cancel();
-      if ((previous || '') === route) return;
       const moving = animate && mobileAuthLayout.matches && !reduceMotion.matches && !authPage.hidden;
       const direction = route ? 1 : -1;
-      if (moving) {
-        routeMotion = authStage.animate([
-          { opacity: 1, transform: 'translateX(0)' },
-          { opacity: .2, transform: `translateX(${-direction * 16}px)` }
-        ], {duration: 100, easing: 'cubic-bezier(.36,0,.8,.52)', fill: 'both'});
-        try { await routeMotion.finished; } catch { return; }
-        routeMotion.cancel();
-      }
       authPage.setAttribute('aria-labelledby', route ? 'auth-card-title' : 'auth-heading');
       if (route) {
         setMode(route);
@@ -1387,9 +1401,9 @@
       window.scrollTo(0, 0);
       if (moving) {
         routeMotion = authStage.animate([
-          { opacity: .22, transform: `translateX(${direction * 32}px)` },
-          { opacity: 1, transform: 'translateX(0)' }
-        ], {duration: 270, easing: 'cubic-bezier(.16,.8,.25,1)'});
+          { opacity: .76, translate: `${direction * 20}px 0` },
+          { opacity: 1, translate: '0 0' }
+        ], {duration: 230, easing: 'cubic-bezier(.18,.79,.23,1)'});
       }
     }
 

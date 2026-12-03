@@ -1054,12 +1054,22 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const sheet = element instanceof HTMLDialogElement
     const translation = Math.min(distance, motionNumber('page-enter-offset'))
     const startFrame = sheet
-      ? { opacity: .7, scale: motionValue('dialog-enter-scale') }
-      : { opacity: .9, translate: `0 ${translation}px` }
+      ? { opacity: .58, scale: motionValue('dialog-enter-scale') }
+      : { opacity: distance ? .83 : .65, translate: `0 ${translation}px` }
     const endFrame = sheet ? { opacity: 1, scale: 1 } : { opacity: 1, translate: '0 0' }
-    revealing.set(element, element.animate([
-      start || startFrame, endFrame
-    ], { duration: motionNumber(sheet ? 'dialog-enter-duration' : 'page-enter-duration'), easing: motionValue('ease-out') }))
+    const animation = element.animate([start || startFrame, endFrame], {
+      duration: motionNumber(sheet ? 'dialog-enter-duration' : 'page-enter-duration'), easing: motionValue('ease-out')
+    })
+    revealing.set(element, animation)
+    return animation
+  }
+
+  function exit(element, duration, frame) {
+    const visual = getComputedStyle(element)
+    const start = { opacity: visual.opacity, translate: visual.translate, scale: visual.scale }
+    revealing.get(element)?.cancel()
+    if (reducedMotion.matches) return
+    return element.animate([start, frame], { duration, easing: motionValue('ease-in'), fill: 'forwards' })
   }
 
   function closeDialog(dialog) {
@@ -1072,15 +1082,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       dialog.close()
       return
     }
-    const visual = getComputedStyle(dialog)
-    const start = { opacity: visual.opacity, translate: visual.translate, scale: visual.scale }
-    revealing.get(dialog)?.cancel()
     dialog.dataset.closing = 'true'
-    const exit = dialog.animate([start, { opacity: 0, scale: motionValue('dialog-exit-scale') }],
-      { duration: motionNumber('dialog-exit-duration'), easing: motionValue('ease-in'), fill: 'forwards' })
-    const done = exit.finished.catch(() => {}).then(() => {
+    const animation = exit(dialog, motionNumber('dialog-exit-duration'), { opacity: 0, scale: motionValue('dialog-exit-scale') })
+    const done = animation.finished.catch(() => {}).then(() => {
       if (dialog.open) dialog.close()
-      exit.cancel()
+      animation.cancel()
       delete dialog.dataset.closing
       closing.delete(dialog)
     })
@@ -1297,9 +1303,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (page !== 'courses') {
       $('course-navigation').querySelector('[aria-current="page"]')?.removeAttribute('aria-current')
     }
-    enter($(next + '-page'))
     document.querySelector('main').style.minHeight = ''
     window.scrollTo(0, 0)
+    enter($(next + '-page'))
   }
 
   function overviewCard(key, courses, open) {
@@ -1538,7 +1544,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       $('minor-subject').value = selectedMinor
       renderMinorRequirements()
       filterCourses()
-      if (animated) enter(list, 6)
+      if (animated) enter(list.hidden ? $('course-search-results') : list, 6)
       return
     }
     if (system === 'US' && usView === 'registered') {
@@ -1555,8 +1561,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     })
     filterCourses()
     if (animated) {
-      const surface = list.querySelector('.registration-list') || (phoneLayout.matches && list.firstElementChild) || list
-      enter(surface, 6)
+      const surface = list.hidden ? $('course-search-results') :
+        list.querySelector('.registration-list') || (phoneLayout.matches && list.firstElementChild) || list
+      if (!surface.hidden) enter(surface, 6)
     }
   }
 
@@ -1770,10 +1777,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       $('remove-submit').textContent = '确认删除'
       $('remove-submit').disabled = false
       message('remove-error', '')
-      $('remove-dialog').showModal()
-      enter($('remove-dialog'))
+      openDialog($('remove-dialog'))
     }
-    if (b.dataset.registrationSource) renderRegistrationOptions(b.dataset.registrationSource)
+    if (b.dataset.registrationSource) renderRegistrationOptions(b.dataset.registrationSource, true)
     if (b.dataset.geSelect) {
       const slotId = b.dataset.geSelect
       const slot = findCourse('US', slotId)
@@ -1816,11 +1822,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const picker = $('registration-dialog')
       const prioritizeVisible = phoneLayout.matches && !reducedMotion.matches
       picker.toggleAttribute('data-first-screen', prioritizeVisible)
-      picker.showModal()
-      enter(picker)
-      if (prioritizeVisible) {
-        revealing.get(picker).finished.then(showFullPicker, showFullPicker)
-      }
+      const animation = openDialog(picker)
+      if (prioritizeVisible && animation) animation.finished.then(showFullPicker, showFullPicker)
+      else showFullPicker()
     }
   })
 
@@ -1875,7 +1879,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return template
   }
 
-  function renderRegistrationOptions(source) {
+  function renderRegistrationOptions(source, animated = false) {
     const template = registrationTemplate(source)
     for (const button of $('registration-form').querySelectorAll('[data-registration-source]')) {
       const active = button.dataset.registrationSource === source
@@ -1884,6 +1888,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       button.setAttribute('aria-pressed', String(active))
     }
     const list = $('registration-options')
+    if (mountedRegistrationTemplate === template && animated) return
     if (mountedRegistrationTemplate !== template) {
       list.replaceChildren(template.content.cloneNode(true))
       mountedRegistrationTemplate = template
@@ -1891,6 +1896,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     list.scrollTop = 0
     syncRegistrationSelection()
     message('registration-error', '')
+    if (animated) enter(list, 0)
   }
   function showFullPicker() {
     $('registration-dialog').removeAttribute('data-first-screen')
@@ -2298,8 +2304,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     $('policy-fields').hidden = id !== 'policy'
     message('edit-error', '')
     updateCoursePreview()
-    $('course-dialog').showModal()
-    enter($('course-dialog'))
+    openDialog($('course-dialog'))
     window.__gpawaySafeFocus?.($(identityOnly ? 'edit-course-name' : 'edit-score'))
   }
 
@@ -2451,6 +2456,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   for (const dialog of document.querySelectorAll('dialog')) {
     dialog.addEventListener('cancel', event => {
       event.preventDefault()
+      if (dialog.id === 'onboarding-dialog') return
       if (dialog.id === 'registration-dialog' && GPAwayGE.back()) return
       closeDialog(dialog)
     })
@@ -2660,37 +2666,25 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (!el || window.__gpawayIsMobile()) return
     try { el.focus(opts) } catch {}
   }
-  if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.__gpawayPatched) {
-    const origShowModal = HTMLDialogElement.prototype.showModal
-    HTMLDialogElement.prototype.showModal = function(...args) {
-      origShowModal.apply(this, args)
-      if (window.__gpawayIsMobile?.()) {
-        const ae = document.activeElement
-        if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) {
-          try { ae.blur() } catch {}
-        }
-      }
-    }
-    HTMLDialogElement.prototype.__gpawayPatched = true
-  }
-  window.__gpawayOpenDialog = dlg => {
-    if (!dlg || dlg.open || window.__gpawayOpenSettingsDetail?.(dlg)) return
-    dlg.showModal()
-    if (window.__gpawayIsMobile() && document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+  function openDialog(dialog) {
+    if (!dialog || dialog.open || window.__gpawayOpenSettingsDetail?.(dialog)) return
+    dialog.showModal()
+    if (window.__gpawayIsMobile() && document.activeElement?.matches('input, textarea, select')) {
       document.activeElement.blur()
     }
-    enter(dlg)
+    return enter(dialog)
   }
+
+  window.__gpawayOpenDialog = openDialog
+  window.__gpawayRevealPanel = enter
+  window.__gpawayExitPanel = element => exit(element, Math.round(motionNumber('page-enter-duration') * .72),
+    { opacity: 0, translate: `0 ${motionNumber('page-enter-offset')}px` })
   window.__gpawayOpenLogoutDialog = () => {
     const dlg = $('logout-dialog')
     if (!dlg || dlg.open) return
     const acct = window.__gpawayActiveAccount
     $('logout-account-label').textContent = acct ? acct.username : ''
-    dlg.showModal()
-    if (window.__gpawayIsMobile() && document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
-      document.activeElement.blur()
-    }
-    enter(dlg)
+    openDialog(dlg)
   }
   window.__gpawayCloseDialog = closeDialog
   window.__gpawayAnnounce = announce

@@ -68,6 +68,11 @@
   --glass-chrome:     rgba(255, 255, 255, 0.32);
   --glass-card:       rgba(255, 255, 255, 0.38);
   --glass-sheet:      rgb(255 255 255 / 22%);
+  --glass-sheet-rim:  linear-gradient(155deg, rgb(255 255 255 / 13%), transparent 56%);
+  --glass-sheet-bar:  rgb(255 255 255 / 9%);
+  --glass-sheet-row:  rgb(255 255 255 / 34%);
+  --glass-sheet-hover: rgb(255 255 255 / 49%);
+  --glass-sheet-selected: rgb(255 255 255 / 59%);
   --glass-popover:    rgba(255, 255, 255, 0.78);
   --glass-control:    rgba(255, 255, 255, 0.48);
   --glass-pill:       rgb(255 255 255 / 49%);
@@ -2107,7 +2112,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .term-picker-trigger:hover { background: rgba(255, 255, 255, 0.94); }
 .term-picker-trigger .picker-action { color: var(--ink-secondary); font-size: 13.5px; }
 
-/* Term Picker Popover (Thick Crystal Glass) */
+/* Term picker glass */
 .term-picker-menu {
   inset: auto;
   position-area: bottom;
@@ -2118,9 +2123,9 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   padding: 8px;
   border: 0;
   border-radius: var(--radius-lg);
-  background: var(--glass-sheet);
-  -webkit-backdrop-filter: blur(16px) saturate(1.12);
-          backdrop-filter: blur(16px) saturate(1.12);
+  background: var(--glass-sheet-rim) var(--glass-sheet);
+  -webkit-backdrop-filter: blur(9px);
+          backdrop-filter: blur(9px);
   color: var(--ink);
   box-shadow: var(--rim-sheet);
   scrollbar-width: none;
@@ -2201,6 +2206,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
    ============================================================================ */
 dialog {
   --dialog-height: min(88dvh, 820px);
+  position: fixed;
   inset: 0;
   margin: auto;
   height: fit-content;
@@ -2210,7 +2216,7 @@ dialog {
   border: 1px solid rgb(255 255 255 / 88%);
   border-radius: var(--radius-2xl);
   color: var(--ink);
-  background: var(--glass-sheet);
+  background: var(--glass-sheet-rim) var(--glass-sheet);
   box-shadow: inset 0 1px rgb(255 255 255 / 70%), 0 14px 38px rgb(30 35 46 / 13%);
   overflow: hidden;
 }
@@ -2220,14 +2226,14 @@ dialog {
 
 dialog::backdrop {
   background: rgb(225 228 234 / 10%);
-  -webkit-backdrop-filter: blur(7px);
-          backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(9px);
+          backdrop-filter: blur(9px);
   opacity: 1;
-  transition: opacity 180ms var(--ease-out);
+  transition: opacity var(--dialog-enter-duration) var(--ease-out);
 }
 dialog[data-closing]::backdrop { opacity: 0; transition: opacity var(--dialog-exit-duration) var(--ease-in); }
 dialog[data-closing] { pointer-events: none; }
-@starting-style { dialog[open]::backdrop { opacity: 0; } }
+@starting-style { dialog:modal::backdrop { opacity: 0; } }
 
 dialog[open], dialog form { display: flex; flex-direction: column; }
 dialog form { min-height: 0; max-height: var(--dialog-height); }
@@ -2239,7 +2245,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  background: rgba(255, 255, 255, 0.56);
+  background: var(--glass-sheet-bar);
   border-bottom: 1px solid var(--separator);
 }
 .dialog-head > div { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
@@ -2281,7 +2287,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   flex-wrap: wrap;
   gap: 10px;
   padding: 14px 24px;
-  background: rgba(255, 255, 255, 0.58);
+  background: var(--glass-sheet-bar);
   border-top: 1px solid var(--separator);
 }
 
@@ -2373,15 +2379,21 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 #registration-dialog { --registration-inset: 22px; }
 #registration-count { margin-inline-end: auto; color: var(--ink-secondary); }
 #registration-count:empty { display: none; }
-#registration-options .registration-option { padding-block: 9px; }
 .registration-option-group { border: 1px solid var(--separator); border-radius: var(--radius-md); overflow: hidden; }
 .registration-option-group + .registration-option-group { margin-top: 12px; }
 .registration-option-group h3, .registration-option-group > summary { padding: 10px 14px; background: rgb(255 255 255 / 28%); color: var(--ink-strong); font-size: 14.5px; font-weight: 700; }
 .registration-option-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.registration-option { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--glass-control); cursor: pointer; box-shadow: inset 3px 0 transparent; transition: background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+#registration-options .registration-option { display: flex; align-items: center; gap: 12px; padding: 9px 14px; cursor: pointer; box-shadow: inset 3px 0 transparent; transition: background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
 .registration-option + .registration-option { margin: 0; border-top: 1px solid var(--separator); }
-.registration-option:hover { background: rgba(255, 255, 255, 0.94); }
-.registration-option:is(:has(input:checked), [data-selected]) { background: rgb(255 255 255 / 72%); box-shadow: inset 2px 0 #626975; }
+:where(#registration-options .registration-option, #ge-picker-options .ge-entry, #ge-catalog-dialog .ge-entry) {
+  background: var(--glass-sheet-row);
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(#registration-options .registration-option, #ge-picker-options .ge-choice):hover {
+    background: var(--glass-sheet-hover);
+  }
+}
+.registration-option:is(:has(input:checked), [data-selected]) { background: var(--glass-sheet-selected); box-shadow: inset 2px 0 #626975; }
 
 #registration-error { margin: 0 auto 0 0; }
 
@@ -2463,7 +2475,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(button:not(:disabled, .button.primary, .danger-solid, .wordmark, .auth-tab), a.button:not(.primary), summary, .registration-option) {
+  :is(button:not(:disabled, .button.primary, .danger-solid, .wordmark, .auth-tab), a.button:not(.primary), summary) {
     background-image: linear-gradient(var(--hover-light), var(--hover-light));
     transition:
       --hover-light 140ms ease-out,
@@ -2473,13 +2485,13 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
       color 160ms var(--ease-out),
       scale 240ms var(--settle-spring);
   }
-  :is(button:not(:disabled, .button.primary, .wordmark, .auth-tab), a.button:not(.primary), summary, .registration-option):hover {
+  :is(button:not(:disabled, .button.primary, .wordmark, .auth-tab), a.button:not(.primary), summary):hover {
     --hover-light: rgba(255, 255, 255, 0.42);
   }
-  :is(button[aria-current="page"], button[aria-pressed="true"], .registration-option:has(input:checked)):hover {
+  :is(button[aria-current="page"], button[aria-pressed="true"]):hover {
     --hover-light: rgba(255, 255, 255, 0.22);
   }
-  :is(button:not(:disabled, .button.primary, .wordmark, .auth-tab), a.button:not(.primary), summary, .registration-option):active {
+  :is(button:not(:disabled, .button.primary, .wordmark, .auth-tab), a.button:not(.primary), summary):active {
     --hover-light: rgba(46, 48, 54, 0.065);
     transition-duration: 75ms;
   }
@@ -4439,7 +4451,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     padding: 12px 18px 16px;
     flex-wrap: wrap;
     gap: 8px;
-    background: rgba(255, 255, 255, 0.56);
     border-top: 1px solid rgba(46, 48, 54, 0.08);
   }
   .dialog-actions > .button {
@@ -4606,7 +4617,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   border-color: #65738a;
   box-shadow: inset 0 0 0 1px rgb(69 84 108 / 24%), inset 0 0 8px rgb(96 110 134 / 10%);
 }
-dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
 #password-reset-success { width: min(380px, calc(100% - 32px)); }
 
 @media (max-width: 760px) {
@@ -4694,7 +4704,6 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
   max-width: none;
   height: auto;
   max-height: none;
-  background: var(--glass-sheet);
 }
 .settings-detail-page > dialog[open]:not(:modal) :is(form, .dialog-body) { max-height: none; overflow: visible; }
 .settings-detail-page > dialog:not(:modal) .dialog-head { touch-action: auto; cursor: default; }
@@ -4703,8 +4712,7 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
 .registration-layers { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .registration-layers > form { height: 100%; }
 #ge-picker-form .dialog-head > div { display: flex; align-items: center; gap: 12px; }
-.registration-elective { gap: 0; cursor: default; }
-#registration-options .registration-elective { padding: 0 6px 0 0; }
+#registration-options .registration-option.registration-elective { gap: 0; padding: 0 6px 0 0; cursor: default; }
 .registration-elective-choice {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) auto;
@@ -4792,7 +4800,6 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
   padding: 9px 11px;
   border: 1px solid var(--separator);
   border-radius: 10px;
-  background: var(--glass-control);
   font-size: 14px;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -4819,7 +4826,7 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
 #ge-picker-options label:has(input:focus-visible) { border-color: #777d86; }
 #ge-picker-options label:has(input:checked),
 #ge-picker-options label[data-picked] {
-  background-color: #eff2f6;
+  background-color: var(--glass-sheet-selected);
   border-color: #848b96;
 }
 #ge-picker-options label[data-picked] { cursor: default; }
