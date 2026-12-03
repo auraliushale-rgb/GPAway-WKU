@@ -6,24 +6,35 @@ const GPAwayGE = (() => {
     ['humanities', '人文学科', `
 AH 1700|艺术史：史前至中世纪
 AH 1701|艺术史：文艺复兴至现代
+ASL 1101|美国手语 I|companion
 ASL 1102*|美国手语 II
+CHIN 1101|基础汉语 I|companion
 CHIN 1102*|基础汉语 II
+CHIN 2101|中级汉语 I|companion
 CHIN 2102*|中级汉语 II
 ENG 2403**|世界文学
 FA 1000|艺术导论
 FA 2150|数字多媒体艺术
 FA 2300|视觉思维
 FA 2950|艺术与手工艺的创意构思
+FREN 1101|基础法语 I|companion
 FREN 1102*|基础法语 II
+FREN 2101|中级法语 I|companion
 FREN 2102*|中级法语 II
+GERM 1101|基础德语 I|companion
 GERM 1102*|基础德语 II
+GERM 2101|中级德语 I|companion
 GERM 2102*|中级德语 II
+HEBR 1101|初级希伯来语 I|companion
 HEBR 1102*|初级希伯来语 II
+HEBR 2101|中级希伯来语 I|companion
 HEBR 2102*|中级希伯来语 II
 ID 1300|女性研究导论
 ID 1500|批判性阅读与社区
 ID 3230|图像解读
+ITAL 1101|基础意大利语 I|companion
 ITAL 1102*|基础意大利语 II
+ITAL 2101|中级意大利语 I|companion
 ITAL 2102*|中级意大利语 II
 MUS 1000|音乐概论
 MUS 1050|音乐基础
@@ -35,12 +46,16 @@ MUS 2950|音乐治疗导论
 PHIL 1100|哲学导论
 PHIL 2300|伦理学导论
 PHIL 2505|批判性思维
+PORT 1101|基础葡萄牙语 I|companion
 PORT 1102*|基础葡萄牙语 II
+PORT 2101|中级葡萄牙语 I|companion
 PORT 2102*|中级葡萄牙语 II
 REL 1700|世界宗教导论
 REL 2700|东方宗教
 REL 2702|西方宗教
+SPAN 1101|基础西班牙语 I|companion
 SPAN 1102*|基础西班牙语 II
+SPAN 2101|中级西班牙语 I|companion
 SPAN 2102*|中级西班牙语 II
 THE 1100|表演 I
 THE 1000|戏剧导论
@@ -108,22 +123,63 @@ SUST 1000|可持续性科学导论
   const catalog = new Map(groups.map(([key, name, rows]) => [key, {
     name,
     courses: rows.trim().split('\n').map(row => {
-      const [number, title] = row.split('|')
+      const [number, title, type] = row.split('|')
       const required = number.endsWith('**')
       const language = !required && number.endsWith('*')
       const code = number.replace(/\*+$/, '')
       // The reference lists chemistry and its lab together for four credits.
       const pairedChemistry = code === 'CHEM 1030' || code === 'CHEM 1030L'
       const credits = key === 'lab-science' || code === 'CPS 1231' ? 4 : 3
-      return { code, title, required, language, credits, pairedChemistry }
+      return { code, title, required, language, credits, pairedChemistry, companion: type === 'companion' }
     })
   }]))
 
-  function courseText({ code, title, required, language, credits, pairedChemistry }, choosing = false) {
-    const note = required ? '通识必修' : language ? '修完第二学期方计通识学分' : ''
+  function courseText({ code, title, language, credits, pairedChemistry, companion }, choosing) {
+    const note = companion ? '第一学期配套课' : language ? '修完第二学期方计通识学分' : ''
     const number = choosing && pairedChemistry ? code + ' / CHEM 1030L' : code
     const creditText = (pairedChemistry ? '配套合计 ' : '') + credits + ' 学分'
     return `<strong>${title}</strong><span>${number} · ${creditText}</span>${note ? `<small>${note}</small>` : ''}`
+  }
+
+  function renderCourses(key, courses, currentCode, choosing = false) {
+    const seriesNames = new Set(courses.filter(course => course.title.endsWith(' II'))
+      .map(course => course.title.slice(0, -3)))
+    const regular = []
+    const series = new Map()
+    const lab = []
+    const required = []
+    for (const course of courses) {
+      const name = course.title.replace(/ II?$/, '')
+      if (course.required) required.push([course])
+      else if (course.pairedChemistry) lab.push(course)
+      else if (seriesNames.has(name)) {
+        if (!series.has(name)) series.set(name, [])
+        series.get(name).push(course)
+      } else regular.push([course])
+    }
+
+    function renderSection(id, heading, cards) {
+      if (!cards.length) return ''
+      const level = choosing ? 'h3' : 'h4'
+      return `<section class="ge-section" ${heading ? `aria-labelledby="${key}-${id}"` : ''}>
+        ${heading ? `<${level} id="${key}-${id}">${heading}</${level}>` : ''}
+        <ul class="ge-grid" role="list">
+          ${cards.map(card => `<li>${card.map(course => {
+            if (!choosing || course.companion) return `<div class="ge-entry">${courseText(course, false)}</div>`
+            return `<label class="ge-entry">
+              <input type="radio" name="ge-course" value="${course.code}" ${course.code === currentCode ? 'checked' : ''}>
+              ${courseText(course, true)}
+            </label>`
+          }).join('')}</li>`).join('')}
+        </ul>
+      </section>`
+    }
+
+    const hasSpecialCourses = series.size || lab.length || required.length
+    return renderSection('regular', hasSpecialCourses ? '其他课程' : '', regular) +
+      renderSection('series', '系列课程', [...series.values()]) +
+      renderSection('lab', '配套实验', lab.length ? [lab] : []) +
+      renderSection('required', '通识必修', required)
   }
 
   function open(dialog, list, selector) {
@@ -140,9 +196,7 @@ SUST 1000|可持续性科学导论
       list.innerHTML = Array.from(catalog, ([key, { name, courses }]) => `
         <section class="ge-group" aria-labelledby="ge-group-${key}">
           <h3 id="ge-group-${key}">${name}</h3>
-          <ul class="ge-grid" role="list">
-            ${courses.map(course => `<li>${courseText(course)}</li>`).join('')}
-          </ul>
+          ${renderCourses('ge-reference-' + key, courses)}
         </section>
       `).join('')
     }
@@ -160,13 +214,11 @@ SUST 1000|可持续性科学导论
   function openPicker(group, currentCode, save) {
     if (picker.open) return
     const { name, courses } = catalog.get(group)
-    eligible = courses.filter(course => !course.required && course.code !== 'CHEM 1030L')
+    const visible = courses.filter(course => !course.required && course.code !== 'CHEM 1030L')
+    eligible = visible.filter(course => !course.companion)
     saveChoice = save
     document.getElementById('ge-picker-title').textContent = '选择' + name + '选修课'
-    options.innerHTML = eligible.map(course => `<li><label>
-      <input type="radio" name="ge-course" value="${course.code}" ${course.code === currentCode ? 'checked' : ''}>
-      ${courseText(course, true)}
-    </label></li>`).join('')
+    options.innerHTML = renderCourses('ge-picker', visible, currentCode, true)
     submit.disabled = !form.elements['ge-course'].value
     error.hidden = true
     open(picker, options, 'li')
