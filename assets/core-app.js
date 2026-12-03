@@ -1,4 +1,292 @@
-const courseCatalog = {"ACCT 2200":["会计学原理",3,"Principles of Accounting I"],"ACCT 2210":["会计学原理",3,"Principles of Accounting II"],"ACCT 3210":["中级会计",3,"Intermediate Accounting I"],"ACCT 3220":["中级会计",3,"Intermediate Accounting II"],"ACCT 3230":["联邦所得税",3,"Federal Income Tax I"],"ACCT 3231":["联邦所得税",3,"Federal Income Tax II"],"ACCT 3240":["成本会计",3,"Cost Accounting"],"ACCT 4210":["高级会计",3,"Advanced Accounting"],"ACCT 4245":["会计信息系统",3,"Accounting Information System （blan ket waiver of ACCT2232"],"ACCT 4990":["审计学",3,"Auditing"],"ACCT 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"AD 4121":["",3,"Promotional Design"],"AH 1700":["",3,"Art History: Middle Ages Humanities"],"AH 1701":["",3,"Art History: Renaissance to Modern or"],"AH 3740":["",3,"Art History - Modern Art"],"ARCH 1000":["建筑简介",3,"Intro to Architecture"],"ARCH 1101":["城市规划与建筑",4,"Studio 1:Urbanism and Architecture"],"ARCH 1102":["建设与建筑",4,"Studio 2:Construction and Architecture"],"ARCH 1201":["建筑史",3,"Architectural History"],"ARCH 1301":["手绘技能",3,"Representation 1:Hand Skills"],"ARCH 1302":["手绘技能",3,"Representation 2:Hand Skills"],"ARCH 1601":["城市设计",3,"Elements and Principles 1:Urban Design"],"ARCH 1602":["Theory 形式理论",3,"Elements and Principles 2: Formal"],"ARCH 2103":["景观",4,"Studio 3:Landscape"],"ARCH 2104":["城市建筑",6,"Studio 4:Urban Building"],"ARCH 2203":["20世纪及21世纪建筑史",3,"History 3: 20 and 21 c. Architecture"],"ARCH 2204":["Architecture 古典及理性建筑史",3,"History 4:Classical and Rational"],"ARCH 2303":["Skills 手绘技能及数字技术",3,"Representation 3:Hand and Digital"],"ARCH 2304":["Digital Skills 手绘技能及数字技术",3,"Representation 4:Hand and"],"ARCH 2603":["Ethics of Architecture 生态、环境与建筑伦理",3,"Ecology, the Environment, and the"],"ARCH 3105":["综合项目 I",6,"Studio 5:Complex Program I"],"ARCH 3106":["游学",6,"Studio 6:Travel: Rome and Union"],"ARCH 3205":["古典与理性",3,"History 5: Classical and Rational"],"ARCH 3206":["Architecture 文艺复兴及巴洛克建筑史",3,"History 6: Renaissance and Baroque"],"ARCH 3401":["结构 1",3,"Structures 1"],"ARCH 4107":["Housing 设计、规划与住房",6,"Studio 7:Urban Design, Planning,"],"ARCH 4108":["Topics 个人自选主题工作室课程",6,"Studio 8:Optional Studio: Individual"],"ARCH 4207":["城市及景观形态史",3,"History 7: Urban and Landscape Forms"],"ARCH 4208":["建筑史及理论研讨",3,"History 8: History/Theory Seminar"],"ARCH 4402":["结构 2",3,"Structures 2"],"ARCH 4403":["建筑系统",3,"Building Systems 1"],"BCHM 4115L":["",1,"Biochemistry Lab"],"BCHM 4115":["",3,"Biochemistry Lecture"],"BIO 4316L":["",1,"Immunology Lab"],"BIO 3315L":["",1,"Microbiology Lab"],"BIO 1000":["",4,""],"BIO 1300":["",4,"General Biology I"],"BIO 1400":["",4,"General Biology II"],"BIO 2910":["",3,"Essentials of Bioformatics"],"BIO 3315":["",3,"Microbiology Lecture"],"BIO 3709":["",4,"Principles of Genetics"],"BIO 4316":["",3,"Immunology Lecture"],"BIO 4970":["",3,"Seminar in Integrative Biology"],"BLAW 2051":["国际商法",3,"Business Law I"],"CHEM 2581L":["",1,"Organic Chemistry Lab"],"CHEM 2582L":["",1,"Organic Chemistry II Lab"],"CHEM 1083":["",4,"Chemistry I"],"CHEM 1084":["",4,"Chemistry II"],"CHEM 2283":["",4,"Quantitative Analysis"],"CHEM 2491":["",3,"Inorganic Chemistry"],"CHEM 2581":["",3,"Organic Chemistry I Lecture"],"CHEM 2582":["",3,"Organic Chemistry II Lecture"],"CHEM 3284":["",4,"Instrumental Method of Analysis"],"CHEM 3381":["",3,"Physical Chemistry I"],"CHEM 3382":["",3,"Physical Chemistry II"],"CHEM 3383":["",2,"Physical Chem Lab and Rec I"],"CHEM 3384":["",2,"Physical Chem Lab & Rec II"],"CHEM 4182":["",3,"Advanced Organic Preparations"],"CHEM 4481":["",3,"Advanced Inorganic Chem"],"CHEM 4483":["",3,"Inorganic Chemistry Lab (3000/4000)"],"CHEM 4908":["",3,"Seminar in Chemistry"],"COMM 1402":["口语交流",3,"Speech and Communication"],"COMM 2403":["",3,"Digital Video Production or COMM 3533 Social Media"],"COMM 2425":["",3,"Lower Free Elective*:  Interpersonal Comm"],"COMM 2503":["大众传媒",null,"Mass Media"],"COMM 2920":["",3,"Lower Free Elective*:  Intro to Journalism"],"COMM 3510":["",3,"Upper Free Elective*:  Persuasion"],"COMM 3530":["跨文化交流",null,"Communication Across Cultures"],"COMM 3590":["商业与职业沟通",3,"Bus & Professional Communication"],"COMM 3660":["公共关系",3,"Intro to Public Relations"],"COMM 3720":["传播和媒体理论",3,"Comm & Media Theory"],"COMM 3820":["",3,"News Literacy or COMM 4660 Crisis Comm"],"COMM 3960":["",3,"Issues in Communication"],"COMM 4620":["公共关系写作",3,"Public Relations Writing"],"COMM 4630":["",3,"PR Campaigns"],"COMM 4962":["",3,"Senior Research Seminar"],"CPS 1032":["计算机应用",3,"Microcomputer Applications"],"CPS 1231":["",4,"Fundamentals of Computer Science"],"CPS 2231":["",4,"Computer Programming"],"CPS 2232":["",4,"Data Structures"],"CPS 2390":["",3,"Computer Organization and Architecture"],"CPS 3250":["",3,"Computer Operating Systems"],"CPS 3440":["",3,"Analysis of Algorithms"],"CPS 3962":["",3,"Object Oriented Analysis and Design"],"CPS 4150":["",4,"Computer Architecture"],"CPS 4222":["",3,"Principles of Networking"],"CPS 4951":["",3,"Senior Capstone"],"DSN 1100":["",3,"Intro to Design & Vis Culture Design Foundation"],"DSN 1101":["",3,"Visual Form I Design Foundation"],"DSN 1102":["",3,"Visual Form II"],"DSN 1103":["",3,"Visual Techniques I Design Foundation"],"DSN 1104":["",3,"Visual Techniques II"],"DSN 1200":["",3,""],"DSN 1300":["",3,""],"DSN 2200":["",3,"Sustainable Design II Additional required"],"DSN 4000":["",3,"Critical Perspectives in Design"],"DSN 4006":["",3,"ST: Production Methods II"],"DSN 4007":["",3,"3D or Immersive or Creative Coding"],"ECON 1020":["经济学原理",3,"/ 1021 Principles of EconomicsI/II I/II"],"ECON 3000":["贫困经济学",3,"Challenges of Global Poverty （or ECON 3300 Money and Banking ）"],"ECON 3020":["中级宏观经济学",3,"Intermediate Macroeconomics"],"ECON 3021":["中级微观经济学",3,"Intermediate Microeconomics"],"ECON 3200":["经济学计量方法",3,"Quantitative Methods in Economics"],"ECON 3400":["国际经济学",3,"International Economics"],"ECON 4200":["计量经济学导论",3,"Introduction to Econometrics"],"ECON 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"ENG 1030":["",3,""],"ENG 1300":["非母语学生英语作文",6,"College Composition for Non-Native Students I (counts as 6-credit free electives) I"],"ENG 1430":["非母语学生英语作文",6,"College Composition for Non-Native Students II (counts as 1030 and a 3-credit FE) II"],"ENG 2021":["写作过程",3,"Writing Process"],"ENG 2101":["英语起源及结构",3,"Structure&Origins of English"],"ENG 2403":["世界文学",3,"World Literature"],"ENG 3021":["文化修辞",3,"Cultural Rhetoric I"],"ENG 3029":["语言及文学研究",3,"Research in Language &Literature"],"ENG 3080":["网络写作",3,"Writing for Digital Spaces"],"ENG 3090":["商务与专业写作",3,"Bus & Pro Writing"],"ENG 3091":["",3,"Technical Writing"],"ENG 3101":["语言学导论",3,"Introduction to Linguistics"],"ENG 4817":["高阶研讨会写作",3,"Senior Seminar Writing"],"ENV 1100":["",4,"Foundations of Env Sci"],"ENV 2100":["",4,"Ecosystem Sci"],"ENV 3051":["",4,"Field Biology: Terrestrial System"],"ENV 3100":["",4,"Principles of Env Soil Science"],"ES 1101":["",4,"Intro to Earth Geog. Syst."],"ES 1200":["",4,"Introduction to Geology2"],"ES 1300":["",4,"Intro to Meteorology"],"ES 2101":["",4,"GeoHydro System"],"ES 2400":["",4,"Intro to Oceanography"],"ES 3101":["",4,"Atmospheric systems2"],"ESL 0303":["学术口语演讲",3,"Academic Oral Discourse I"],"ESL 0305":["学术书面用语",3,"Academic Written Discourse I"],"ESL 0403":["学术口语演讲",3,"Academic Oral Discourse II"],"ESL 0405":["学术书面用语",3,"Academic Written Discourse II"],"FA 2277":["",3,"Sculpture, Modeling & Casting"],"FA 2288":["",3,"Furniture Making I"],"FIN 3310":["基础金融",3,"Corporate Finance I"],"FIN 3311":["基础金融",3,"Corporate Finance II II (blanket waiver of ACCT3280 Government and Fund Accounting)"],"FIN 3320":["财务报表分析",3,"Financial Statement Analysis"],"FIN 3345":["创业金融",3,"Entrepreneurial Finance"],"FIN 3350":["国际商务金融",3,"International Business Finance"],"FIN 3380":["金融衍生品",3,"Derivatives"],"FIN 4300":["投资与投资组合管理",3,"Investments & Portfolio Management"],"FIN 4310":["金融机构与市场",3,"Financial Institutions & Markets"],"FIN 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"GBUS 4320":["可持续性全球商业",3,"Sustainable Global Business & Technology"],"GBUS 4330":["商业创新",3,"Innovation & Entrepreneurship"],"GBUS 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"GD 1000":["",3,"Computers in Graphic Design"],"GD 1050":["",3,"Digital Design Foundations Major Required Course 1"],"GD 2005":["",3,"Studio Skills Major Required Course 2"],"GD 2010":["",3,"Typography I Major Required Course 5"],"GD 3010":["",3,"Typography II Major Required Course 8"],"GD 3014":["",3,"GD Design I Major Required Course 3"],"GD 3015":["",3,"GD Design II Major Required Course 6"],"GD 3030":["",3,""],"GD 3050":["",3,"Advanced Digital Design Major Required Course 10（多编号二选一）"],"GD 3100":["",3,"Branding I"],"GD 3220":["",3,"Advertising I Major Required Course 9"],"GD 3224":["",3,""],"GD 3320":["",3,"Web & Interactive Design I Major Required Course 7"],"GD 3321":["",3,"Motion I Major Required Course 4"],"GD 4007":["",3,"3D or Immersive or Creative Coding"],"GD 4099":["",3,"Graphic Portfolio I（多编号二选一）"],"GD 4101":["",3,"Advanced Digital Design Major Required Course 10（多编号二选一）"],"GD 4225":["",3,""],"GD 4300":["",3,"Graphic Portfolio I（多编号二选一）"],"GD 4310":["",3,"Graphic Portfolio II Major Required Course 12 Exhibition"],"GD 4321":["",3,""],"GE 1000":["过渡到肯恩",1,"Transition to Kean"],"GE 2021":["研究与技术",3,"Research and Technology"],"GE 2023":["研究与技术",3,"Research and Technology"],"GE 2024":["",3,"Research and Technology"],"GE 2025":["研究与技术",3,"Research & Technology"],"HIST 1062":["世界历史",3,"Worlds of History"],"ID 1350":["",3,"Intro to ENV Ethics2"],"ID 2415":["",null,"Critical & Creative Thinking Course:  Small Group Comm"],"IND 1300":["",3,"Drafting & CAD in Industrial Design"],"IND 1308":["",3,"Intro to Industrial Design"],"IND 1310":["",3,"History of Industrial Design"],"IND 2300":["",3,"Industrial Design Fundamentals"],"IND 2301":["",3,"Model Design"],"IND 2302":["",3,"Design Delineation"],"IND 2303":["",3,"Digital Visualization Techniques"],"IND 2308":["",3,"Industrial Design Studio I"],"IND 2330":["",3,"CAD & 3D Modeling"],"IND 2350":["",3,"Production Methods"],"IND 3308":["",3,"Industrial Design Studio II"],"IND 3330":["",3,"Advanced CAD Systems"],"IND 4308":["",3,"Industrial Design Studio III"],"IND 4310":["",3,"Portfolio in Industrial Design"],"INTD 1102":["",3,"INTD Introductory Studio"],"INTD 1103":["",3,"INTD Drafting Studio"],"INTD 1105":["",3,"INTD Elements & Principles Studio"],"INTD 1106":["",3,"INTD Building Fundamentals Studio"],"INTD 2101":["",3,"INTD Studio I: Residential"],"INTD 2110":["",3,"Coputer-Aied Drafting"],"INTD 2111":["",1,"Digital Representaion Registar them all (each course lasts 5 weeks"],"INTD 2131":["",3,"Architectural Lighting Design Lecture course（多编号二选一）"],"INTD 2132":["",3,"Design + Built Environment Lecture course"],"INTD 2134":["",3,"Building Const. Studio"],"INTD 2201":["",3,"Interior Design Survey I (Lecture"],"INTD 2301":["",3,"Interior Design Survey II Lecture course"],"INTD 2500":["",1,"Internship Preparation"],"INTD 3100":["",3,"INTD Studio I"],"INTD 3110":["",3,"INTD Studio II: Commercial"],"INTD 3111":["",3,"INTD Studio III: Healthcare"],"INTD 3131":["",3,"Architectural Lighting Design Lecture course（多编号二选一）"],"INTD 3134":["",3,"Materials & Finishes Lecture course"],"INTD 3136":["",3,"Life Safety Codes for Interiors Lecture course"],"INTD 3150":["",3,"INTD Research Methods Thesis"],"INTD 4110":["",3,"INTD Studio IV"],"INTD 4111":["",3,"INTD Studio III"],"INTD 4113":["",3,"INTD Studio V: Portfolio or Grad Design"],"INTD 4122":["",3,"Construction Documents"],"INTD 4140":["",3,"Business Practices"],"MATH 1016":["统计学",3,"Statistics"],"MATH 2110":["",3,"Discrete Structures"],"MATH 2400":["商业及经济学微积分",3,"Calculus for Business & Economics (or 2415 Calculus I; in place of Math 1044)"],"MATH 2415":["商业及经济学微积分",4,"Calculus I (in place of MATH 1044/1054)"],"MATH 2416":["微积分或者自由选修",4,"Calculus II (or other 3000/4000 level free electives) II ( )"],"MATH 2526":["",3,"Applied Statistics I"],"MATH 2995":["",3,"Matrix & Linear Algebra"],"MATH 3415":["",4,"Calculus III"],"MATH 3544":["",3,"Prob. and Stats"],"MATH 3700":["",3,"Big Data Computing"],"MATH 3710":["",3,"Found of Data Analytics"],"MATH 3802":["",2,"Independent Study in Math"],"MATH 4710":["",3,"Data Visualization"],"MATH 4720":["",3,"Stat Data Mining"],"MATH 4890":["",3,"Senior Seminar"],"MGS 2030":["管理学原理",3,"Principles of Management"],"MGS 2150":["商业统计及应用",4,"Business Statistics"],"MGS 3001":["商业编程或者自由选修",3,"Python Programming for Business (or other 3000/4000 free electives) Python ( )"],"MGS 3013":["创业学",3,"Entrepreneurship"],"MGS 3025":["国际经济与贸易",3,"International Business & Trade"],"MGS 3030":["人力资源管理",3,"HR Management*"],"MGS 3032":["组织行为学",3,"Organizational Behavior"],"MGS 3035":["国际管理学",3,"International Management"],"MGS 3040":["管理信息系统",3,"Management Info Systems"],"MGS 3041":["高阶管理信息系统",3,"Advanced MIS"],"MGS 3050":["谈判策略",3,"Negotiation Strategies*"],"MGS 3100":["运营管理",3,"(old MGS4010) Operations Management"],"MGS 3101":["商业分析基础或商业数据挖掘或统计数据挖掘",3,"Foundations of Business Analytics, or MGS 3701 Data Mining in Business (or MATH 4720 Statistical Data Mining) ， （ ）"],"MGS 3150":["供应链管理基础",3,"(old MGS4120) Intro to Supply Chain Management"],"MGS 3360":["社会创业",3,"Social Entrepreneurship"],"MGS 3501":["商业数据库管理或其他专业选修",3,"Database Management in Business (or other Major elective*) （ *）"],"MGS 3520":["商业道德与公司责任",3,"Bus Ethics & Corp Responsibility"],"MGS 3701":["商业数据挖掘",3,"/MKT 3950 Data Mining in Business"],"MGS 4701":["商业分析综合应用",3,"Integrative Applications of Business Analytics"],"MGS 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"MGS 4999":["综合商务战略",3,"Integrative Business Strategy"],"MKT 2500":["营销学原理",3,"Principles of Marketing"],"MKT 3490":["网络营销",3,"Internet Marketing"],"MKT 3510":["消费者行为学",3,"Consumer Behavior"],"MKT 3550":["市场研究",3,"Marketing Research"],"MKT 3650":["营销渠道",3,"Marketing Channels (blanket approved GBUS Elective)"],"MKT 3720":["物流及运输",3,"Logistics and Transportation*"],"MKT 4220":["国际市场营销",3,"International Marketing"],"MKT 4300":["新产品开发",3,"New Product Development"],"MKT 4500":["营销战略研讨",3,"Seminar in Marketing Strategy"],"MKT 4998":["毕业论文",3,"Senior Thesis (Major Elective)"],"PHY 2091":["",4,"/2095 or CHEM*1083"],"PHYS 2091":["",4,"General Physics I"],"PHYS 2092":["",4,"General Physics I"],"PHYS 2095":["",4,"Physics I"],"PHYS 2196":["",4,"Physics II"],"PHYS 2197":["",4,"Physics III"],"PSY 1000":["心理学通识",3,"General Psychology"],"PSY 2000":["专业心理学",3,"Professional Psychology"],"PSY 3200":["心理统计学",3,"Psychological Statistics"],"PSY 4200":["测试与评估",3,"Tests and Measurements"],"PSY 4230":["实验心理学",4,"Experimental Psychology"],"PSY 4940":["当代心理问题",3,"Seminar: Issues in Contemporary Psychology"],"SUST 1000":["",3,"Intro to Sust Sci"],"SUST 4300":["",3,"Independent Practicum"],"TECH 2920":["",3,"Computer Systems"]};
+const courseCatalog = {
+  "ACCT 2200": ["会计学原理 I", 3, "Principles of Accounting I"],
+  "ACCT 2210": ["会计学原理 II", 3, "Principles of Accounting II"],
+  "ACCT 3210": ["中级会计 I", 3, "Intermediate Accounting I"],
+  "ACCT 3220": ["中级会计 II", 3, "Intermediate Accounting II"],
+  "ACCT 3230": ["联邦所得税 I", 3, "Federal Income Tax I"],
+  "ACCT 3231": ["联邦所得税 II", 3, "Federal Income Tax II"],
+  "ACCT 3240": ["成本会计", 3, "Cost Accounting"],
+  "ACCT 4210": ["高级会计", 3, "Advanced Accounting"],
+  "ACCT 4245": ["会计信息系统", 3, "Accounting Information System （blan ket waiver of ACCT2232"],
+  "ACCT 4990": ["审计学", 3, "Auditing"],
+  "ACCT 4998": ["毕业论文", 3, "Senior Thesis (Major Elective)"],
+  "AD 4121": ["推广设计", 3, "Promotional Design"],
+  "AH 1700": ["艺术史：史前至中世纪", 3, "Art History: Middle Ages Humanities"],
+  "AH 1701": ["艺术史：文艺复兴至现代", 3, "Art History: Renaissance to Modern or"],
+  "AH 3740": ["现代艺术史", 3, "Art History - Modern Art"],
+  "ARCH 1000": ["建筑简介", 3, "Intro to Architecture"],
+  "ARCH 1101": ["城市规划与建筑", 4, "Studio 1:Urbanism and Architecture"],
+  "ARCH 1102": ["建设与建筑", 4, "Studio 2:Construction and Architecture"],
+  "ARCH 1201": ["建筑史", 3, "Architectural History"],
+  "ARCH 1301": ["手绘技能 I", 3, "Representation 1:Hand Skills"],
+  "ARCH 1302": ["手绘技能 II", 3, "Representation 2:Hand Skills"],
+  "ARCH 1601": ["城市设计", 3, "Elements and Principles 1:Urban Design"],
+  "ARCH 1602": ["形式理论", 3, "Elements and Principles 2: Formal"],
+  "ARCH 2103": ["景观设计", 4, "Studio 3:Landscape"],
+  "ARCH 2104": ["城市建筑", 6, "Studio 4:Urban Building"],
+  "ARCH 2203": ["20 世纪及 21 世纪建筑史", 3, "History 3: 20 and 21 c. Architecture"],
+  "ARCH 2204": ["古典及理性建筑史", 3, "History 4:Classical and Rational"],
+  "ARCH 2303": ["手绘技能及数字技术 I", 3, "Representation 3:Hand and Digital"],
+  "ARCH 2304": ["手绘技能及数字技术 II", 3, "Representation 4:Hand and"],
+  "ARCH 2603": ["生态、环境与建筑伦理", 3, "Ecology, the Environment, and the"],
+  "ARCH 3105": ["综合项目 I", 6, "Studio 5:Complex Program I"],
+  "ARCH 3106": ["建筑游学", 6, "Studio 6:Travel: Rome and Union"],
+  "ARCH 3205": ["古典与理性", 3, "History 5: Classical and Rational"],
+  "ARCH 3206": ["文艺复兴及巴洛克建筑史", 3, "History 6: Renaissance and Baroque"],
+  "ARCH 3401": ["结构 I", 3, "Structures 1"],
+  "ARCH 4107": ["城市设计、规划与住房", 6, "Studio 7:Urban Design, Planning,"],
+  "ARCH 4108": ["个人自选主题工作室课程", 6, "Studio 8:Optional Studio: Individual"],
+  "ARCH 4207": ["城市及景观形态史", 3, "History 7: Urban and Landscape Forms"],
+  "ARCH 4208": ["建筑史及理论研讨", 3, "History 8: History/Theory Seminar"],
+  "ARCH 4402": ["结构 II", 3, "Structures 2"],
+  "ARCH 4403": ["建筑系统", 3, "Building Systems 1"],
+  "BCHM 4115": ["生物化学", 3, "Biochemistry Lecture"],
+  "BCHM 4115L": ["生物化学实验", 1, "Biochemistry Lab"],
+  "BIO 1000": ["生物学原理（实验科学）", 4, ""],
+  "BIO 1300": ["普通生物学 I", 4, "General Biology I"],
+  "BIO 1400": ["普通生物学 II：进化、生物多样性与生态学", 4, "General Biology II"],
+  "BIO 2910": ["生物信息学基础", 3, "Essentials of Bioformatics"],
+  "BIO 3315": ["微生物学", 3, "Microbiology Lecture"],
+  "BIO 3315L": ["微生物学实验", 1, "Microbiology Lab"],
+  "BIO 3709": ["遗传学", 4, "Principles of Genetics"],
+  "BIO 4316": ["免疫学", 3, "Immunology Lecture"],
+  "BIO 4316L": ["免疫学实验", 1, "Immunology Lab"],
+  "BIO 4970": ["综合生物学研讨课", 3, "Seminar in Integrative Biology"],
+  "BLAW 2051": ["国际商法 I", 3, "Business Law I"],
+  "CHEM 1083": ["普通化学 I", 4, "Chemistry I"],
+  "CHEM 1084": ["普通化学 II", 4, "Chemistry II"],
+  "CHEM 2283": ["定量分析", 4, "Quantitative Analysis"],
+  "CHEM 2491": ["无机化学", 3, "Inorganic Chemistry"],
+  "CHEM 2581": ["有机化学 I（讲授）", 3, "Organic Chemistry I Lecture"],
+  "CHEM 2581L": ["有机化学实验 I", 1, "Organic Chemistry Lab"],
+  "CHEM 2582": ["有机化学 II", 3, "Organic Chemistry II Lecture"],
+  "CHEM 2582L": ["有机化学实验 II", 1, "Organic Chemistry II Lab"],
+  "CHEM 3284": ["仪器分析", 4, "Instrumental Method of Analysis"],
+  "CHEM 3381": ["物理化学 I", 3, "Physical Chemistry I"],
+  "CHEM 3382": ["物理化学 II", 3, "Physical Chemistry II"],
+  "CHEM 3383": ["物理化学实验与习题课 I", 2, "Physical Chem Lab and Rec I"],
+  "CHEM 3384": ["物理化学实验与习题课 II", 2, "Physical Chem Lab & Rec II"],
+  "CHEM 4182": ["高级有机化学制备", 3, "Advanced Organic Preparations"],
+  "CHEM 4481": ["高级无机化学", 3, "Advanced Inorganic Chem"],
+  "CHEM 4483": ["无机化学实验", 3, "Inorganic Chemistry Lab (3000/4000)"],
+  "CHEM 4908": ["化学研讨课", 3, "Seminar in Chemistry"],
+  "COMM 1402": ["口语交流", 3, "Speech and Communication"],
+  "COMM 2403": ["数字视频制作", 3, "Digital Video Production or COMM 3533 Social Media"],
+  "COMM 2425": ["人际传播", 3, "Lower Free Elective*:  Interpersonal Comm"],
+  "COMM 2503": ["大众传媒", null, "Mass Media"],
+  "COMM 2920": ["新闻学导论", 3, "Lower Free Elective*:  Intro to Journalism"],
+  "COMM 3510": ["说服传播", 3, "Upper Free Elective*:  Persuasion"],
+  "COMM 3530": ["跨文化交流", null, "Communication Across Cultures"],
+  "COMM 3590": ["商业与职业沟通", 3, "Bus & Professional Communication"],
+  "COMM 3660": ["公共关系导论", 3, "Intro to Public Relations"],
+  "COMM 3720": ["传播与媒体理论", 3, "Comm & Media Theory"],
+  "COMM 3820": ["新闻素养", 3, "News Literacy or COMM 4660 Crisis Comm"],
+  "COMM 3960": ["传播学议题", 3, "Issues in Communication"],
+  "COMM 4620": ["公共关系写作", 3, "Public Relations Writing"],
+  "COMM 4630": ["公共关系活动策划", 3, "PR Campaigns"],
+  "COMM 4962": ["高年级研究研讨", 3, "Senior Research Seminar"],
+  "CPS 1032": ["计算机应用", 3, "Microcomputer Applications"],
+  "CPS 1231": ["计算机科学基础", 4, "Fundamentals of Computer Science"],
+  "CPS 2231": ["计算机编程", 4, "Computer Programming"],
+  "CPS 2232": ["数据结构", 4, "Data Structures"],
+  "CPS 2390": ["计算机组成与体系结构", 3, "Computer Organization and Architecture"],
+  "CPS 3250": ["计算机操作系统", 3, "Computer Operating Systems"],
+  "CPS 3440": ["算法分析", 3, "Analysis of Algorithms"],
+  "CPS 3962": ["面向对象分析与设计", 3, "Object Oriented Analysis and Design"],
+  "CPS 4150": ["计算机架构", 4, "Computer Architecture"],
+  "CPS 4222": ["网络原理", 3, "Principles of Networking"],
+  "CPS 4951": ["高级项目", 3, "Senior Capstone"],
+  "DSN 1100": ["设计与视觉文化导论", 3, "Intro to Design & Vis Culture Design Foundation"],
+  "DSN 1101": ["视觉形式 I", 3, "Visual Form I Design Foundation"],
+  "DSN 1102": ["视觉形式 II", 3, "Visual Form II"],
+  "DSN 1103": ["视觉技法 I", 3, "Visual Techniques I Design Foundation"],
+  "DSN 1104": ["视觉技法 II", 3, "Visual Techniques II"],
+  "DSN 1200": ["世界设计 I", 3, ""],
+  "DSN 1300": ["世界设计 II", 3, ""],
+  "DSN 2200": ["可持续设计 II", 3, "Sustainable Design II Additional required"],
+  "DSN 4000": ["设计批判视角", 3, "Critical Perspectives in Design"],
+  "DSN 4006": ["设计专题：生产方法 II", 3, "ST: Production Methods II"],
+  "DSN 4007": ["设计专题", 3, "3D or Immersive or Creative Coding"],
+  "ECON 1020": ["经济学原理 I", 3, "Principles of Economics I"],
+  "ECON 1021": ["经济学原理 II", 3, "Principles of Economics II"],
+  "ECON 3000": ["贫困经济学", 3, "Challenges of Global Poverty （or ECON 3300 Money and Banking ）"],
+  "ECON 3020": ["中级宏观经济学", 3, "Intermediate Macroeconomics"],
+  "ECON 3021": ["中级微观经济学", 3, "Intermediate Microeconomics"],
+  "ECON 3200": ["经济学计量方法", 3, "Quantitative Methods in Economics"],
+  "ECON 3400": ["国际经济学", 3, "International Economics"],
+  "ECON 4200": ["计量经济学导论", 3, "Introduction to Econometrics"],
+  "ECON 4998": ["毕业论文", 3, "Senior Thesis (Major Elective)"],
+  "ENG 1030": ["大学写作", 3, ""],
+  "ENG 1300": ["非母语学生英文作文 I", 6, "College Composition for Non-Native Students I (counts as 6-credit free electives) I"],
+  "ENG 1430": ["非母语学生英文作文 II", 6, "College Composition for Non-Native Students II (counts as 1030 and a 3-credit FE) II"],
+  "ENG 2021": ["写作过程", 3, "Writing Process"],
+  "ENG 2101": ["英语起源及结构", 3, "Structure&Origins of English"],
+  "ENG 2403": ["世界文学", 3, "World Literature"],
+  "ENG 3021": ["文化修辞 I", 3, "Cultural Rhetoric I"],
+  "ENG 3029": ["语言及文学研究", 3, "Research in Language &Literature"],
+  "ENG 3080": ["网络写作", 3, "Writing for Digital Spaces"],
+  "ENG 3090": ["商务与专业写作", 3, "Bus & Pro Writing"],
+  "ENG 3091": ["技术写作", 3, "Technical Writing"],
+  "ENG 3101": ["语言学导论", 3, "Introduction to Linguistics"],
+  "ENG 4817": ["高阶研讨会写作", 3, "Senior Seminar Writing"],
+  "ENV 1100": ["环境科学基础", 4, "Foundations of Env Sci"],
+  "ENV 2100": ["生态系统科学", 4, "Ecosystem Sci"],
+  "ENV 3051": ["野外生物学：陆地系统", 4, "Field Biology: Terrestrial System"],
+  "ENV 3100": ["环境土壤科学原理", 4, "Principles of Env Soil Science"],
+  "ES 1101": ["地球地理系统导论", 4, "Intro to Earth Geog. Syst."],
+  "ES 1200": ["地质学导论", 4, "Introduction to Geology2"],
+  "ES 1300": ["气象学导论", 4, "Intro to Meteorology"],
+  "ES 2101": ["地质水文系统", 4, "GeoHydro System"],
+  "ES 2400": ["海洋学导论", 4, "Intro to Oceanography"],
+  "ES 3101": ["大气系统", 4, "Atmospheric systems2"],
+  "ESL 0303": ["学术口语演讲 I", 3, "Academic Oral Discourse I"],
+  "ESL 0305": ["学术书面用语 I", 3, "Academic Written Discourse I"],
+  "ESL 0403": ["学术口语演讲 II", 3, "Academic Oral Discourse II"],
+  "ESL 0405": ["学术书面用语 II", 3, "Academic Written Discourse II"],
+  "FA 2277": ["雕塑、造型与铸造", 3, "Sculpture, Modeling & Casting"],
+  "FA 2288": ["家具制作 I", 3, "Furniture Making I"],
+  "FIN 3310": ["基础金融 I", 3, "Corporate Finance I"],
+  "FIN 3311": ["基础金融 II", 3, "Corporate Finance II II (blanket waiver of ACCT3280 Government and Fund Accounting)"],
+  "FIN 3320": ["财务报表分析", 3, "Financial Statement Analysis"],
+  "FIN 3345": ["创业金融", 3, "Entrepreneurial Finance"],
+  "FIN 3350": ["国际商务金融", 3, "International Business Finance"],
+  "FIN 3380": ["金融衍生品", 3, "Derivatives"],
+  "FIN 4300": ["投资与投资组合管理", 3, "Investments & Portfolio Management"],
+  "FIN 4310": ["金融机构与市场", 3, "Financial Institutions & Markets"],
+  "FIN 4998": ["毕业论文", 3, "Senior Thesis (Major Elective)"],
+  "GBUS 4320": ["可持续性全球商业", 3, "Sustainable Global Business & Technology"],
+  "GBUS 4330": ["商业创新", 3, "Innovation & Entrepreneurship"],
+  "GBUS 4998": ["毕业论文", 3, "Senior Thesis (Major Elective)"],
+  "GD 1000": ["视觉传达设计中的计算机应用", 3, "Computers in Graphic Design"],
+  "GD 1050": ["数字设计基础", 3, "Digital Design Foundations Major Required Course 1"],
+  "GD 2005": ["工作室技能", 3, "Studio Skills Major Required Course 2"],
+  "GD 2010": ["字体设计 I", 3, "Typography I Major Required Course 5"],
+  "GD 3010": ["字体设计 II", 3, "Typography II Major Required Course 8"],
+  "GD 3014": ["视觉传达设计 I", 3, "GD Design I Major Required Course 3"],
+  "GD 3015": ["视觉传达设计 II", 3, "GD Design II Major Required Course 6"],
+  "GD 3030": ["视觉传达史", 3, ""],
+  "GD 3050": ["高级数字设计", 3, "Advanced Digital Design Major Required Course 10（多编号二选一）"],
+  "GD 3100": ["品牌设计 I", 3, "Branding I"],
+  "GD 3220": ["广告设计 I", 3, "Advertising I Major Required Course 9"],
+  "GD 3224": ["界面与用户体验设计 I", 3, ""],
+  "GD 3320": ["网页与交互设计 I", 3, "Web & Interactive Design I Major Required Course 7"],
+  "GD 3321": ["动态设计 I", 3, "Motion I Major Required Course 4"],
+  "GD 4007": ["设计专题（三维、沉浸式设计或创意编程）", 3, "3D or Immersive or Creative Coding"],
+  "GD 4099": ["视觉传达作品集 I", 3, "Graphic Portfolio I（多编号二选一）"],
+  "GD 4101": ["从构思到印刷", 3, "Advanced Digital Design Major Required Course 10（多编号二选一）"],
+  "GD 4225": ["界面与用户体验设计 II", 3, ""],
+  "GD 4300": ["视觉传达作品集 I", 3, "Graphic Portfolio I（多编号二选一）"],
+  "GD 4310": ["视觉传达作品集 II", 3, "Graphic Portfolio II Major Required Course 12 Exhibition"],
+  "GD 4321": ["动态设计 II", 3, ""],
+  "GE 1000": ["过渡到肯恩", 1, "Transition to Kean"],
+  "GE 2021": ["研究与技术", 3, "Research and Technology"],
+  "GE 2023": ["研究与科技", 3, "Research and Technology"],
+  "GE 2024": ["研究与技术", 3, "Research and Technology"],
+  "GE 2025": ["研究与技术", 3, "Research & Technology"],
+  "HIST 1062": ["世界历史", 3, "Worlds of History"],
+  "ID 1350": ["环境伦理学导论", 3, "Intro to ENV Ethics2"],
+  "ID 2415": ["小组沟通", null, "Critical & Creative Thinking Course:  Small Group Comm"],
+  "IND 1300": ["产品设计制图与计算机辅助设计", 3, "Drafting & CAD in Industrial Design"],
+  "IND 1308": ["产品设计导论", 3, "Intro to Industrial Design"],
+  "IND 1310": ["产品设计史", 3, "History of Industrial Design"],
+  "IND 2300": ["产品设计基础", 3, "Industrial Design Fundamentals"],
+  "IND 2301": ["模型设计", 3, "Model Design"],
+  "IND 2302": ["设计表现", 3, "Design Delineation"],
+  "IND 2303": ["数字可视化技术", 3, "Digital Visualization Techniques"],
+  "IND 2308": ["产品设计工作室 I", 3, "Industrial Design Studio I"],
+  "IND 2330": ["计算机辅助设计与三维建模", 3, "CAD & 3D Modeling"],
+  "IND 2350": ["生产方法", 3, "Production Methods"],
+  "IND 3308": ["产品设计工作室 II", 3, "Industrial Design Studio II"],
+  "IND 3330": ["高级计算机辅助设计系统", 3, "Advanced CAD Systems"],
+  "IND 4308": ["产品设计工作室 III", 3, "Industrial Design Studio III"],
+  "IND 4310": ["产品设计作品集", 3, "Portfolio in Industrial Design"],
+  "INTD 1102": ["室内设计入门工作室", 3, "INTD Introductory Studio"],
+  "INTD 1103": ["室内设计制图工作室", 3, "INTD Drafting Studio"],
+  "INTD 1105": ["室内设计元素与原理工作室", 3, "INTD Elements & Principles Studio"],
+  "INTD 1106": ["室内建筑基础工作室", 3, "INTD Building Fundamentals Studio"],
+  "INTD 2101": ["室内设计工作室 I：住宅", 3, "INTD Studio I: Residential"],
+  "INTD 2110": ["计算机辅助制图", 3, "Coputer-Aied Drafting"],
+  "INTD 2111": ["数字表现 I", 1, "Digital Representaion Registar them all (each course lasts 5 weeks"],
+  "INTD 2131": ["建筑照明设计", 3, "Architectural Lighting Design Lecture course（多编号二选一）"],
+  "INTD 2132": ["设计与建成环境", 3, "Design + Built Environment Lecture course"],
+  "INTD 2134": ["建筑构造工作室", 3, "Building Const. Studio"],
+  "INTD 2201": ["室内设计概论 I", 3, "Interior Design Survey I (Lecture"],
+  "INTD 2301": ["室内设计概论 II", 3, "Interior Design Survey II Lecture course"],
+  "INTD 2500": ["实习准备", 1, "Internship Preparation"],
+  "INTD 3100": ["室内设计工作室 I：住宅", 3, "INTD Studio I"],
+  "INTD 3110": ["室内设计工作室 II：商业空间", 3, "INTD Studio II: Commercial"],
+  "INTD 3111": ["室内设计工作室 III（医疗空间）", 3, "INTD Studio III: Healthcare"],
+  "INTD 3131": ["建筑照明设计", 3, "Architectural Lighting Design Lecture course（多编号二选一）"],
+  "INTD 3134": ["设计材料与饰面", 3, "Materials & Finishes Lecture course"],
+  "INTD 3136": ["室内消防与生命安全规范", 3, "Life Safety Codes for Interiors Lecture course"],
+  "INTD 3150": ["室内设计研究方法", 3, "INTD Research Methods Thesis"],
+  "INTD 4110": ["室内设计工作室 IV", 3, "INTD Studio IV"],
+  "INTD 4111": ["室内设计工作室 III", 3, "INTD Studio III"],
+  "INTD 4113": ["室内设计工作室 V：作品集或毕业设计", 3, "INTD Studio V: Portfolio or Grad Design"],
+  "INTD 4122": ["施工文件", 3, "Construction Documents"],
+  "INTD 4140": ["设计商业实务", 3, "Business Practices"],
+  "MATH 1016": ["统计学", 3, "Statistics"],
+  "MATH 2110": ["离散结构", 3, "Discrete Structures"],
+  "MATH 2400": ["商业及经济学微积分", 3, "Calculus for Business & Economics (or 2415 Calculus I; in place of Math 1044)"],
+  "MATH 2415": ["微积分 I", 4, "Calculus I (in place of MATH 1044/1054)"],
+  "MATH 2416": ["微积分 II", 4, "Calculus II (or other 3000/4000 level free electives) II ( )"],
+  "MATH 2526": ["应用统计学", 3, "Applied Statistics I"],
+  "MATH 2995": ["矩阵与线性代数", 3, "Matrix & Linear Algebra"],
+  "MATH 3415": ["微积分 III", 4, "Calculus III"],
+  "MATH 3544": ["概率与统计", 3, "Prob. and Stats"],
+  "MATH 3700": ["大数据计算", 3, "Big Data Computing"],
+  "MATH 3710": ["数据分析基础", 3, "Found of Data Analytics"],
+  "MATH 3802": ["数学独立研究", 2, "Independent Study in Math"],
+  "MATH 4710": ["数据可视化", 3, "Data Visualization"],
+  "MATH 4720": ["统计数据挖掘", 3, "Stat Data Mining"],
+  "MATH 4890": ["高年级数学研讨", 3, "Senior Seminar"],
+  "MGS 2030": ["管理学原理", 3, "Principles of Management"],
+  "MGS 2150": ["商业统计及应用", 4, "Business Statistics"],
+  "MGS 3001": ["商业编程", 3, "Python Programming for Business (or other 3000/4000 free electives) Python ( )"],
+  "MGS 3013": ["创业学", 3, "Entrepreneurship"],
+  "MGS 3025": ["国际经济与贸易", 3, "International Business & Trade"],
+  "MGS 3030": ["人力资源管理", 3, "HR Management*"],
+  "MGS 3032": ["组织行为学", 3, "Organizational Behavior"],
+  "MGS 3035": ["国际管理", 3, "International Management"],
+  "MGS 3040": ["管理信息系统", 3, "Management Info Systems"],
+  "MGS 3041": ["高阶管理信息系统", 3, "Advanced MIS"],
+  "MGS 3050": ["谈判策略", 3, "Negotiation Strategies*"],
+  "MGS 3100": ["运营管理", 3, "(old MGS4010) Operations Management"],
+  "MGS 3101": ["商业分析基础", 3, "Foundations of Business Analytics, or MGS 3701 Data Mining in Business (or MATH 4720 Statistical Data Mining) ， （ ）"],
+  "MGS 3150": ["供应链管理基础", 3, "(old MGS4120) Intro to Supply Chain Management"],
+  "MGS 3360": ["社会创业", 3, "Social Entrepreneurship"],
+  "MGS 3501": ["商业数据库管理", 3, "Database Management in Business (or other Major elective*) （ *）"],
+  "MGS 3520": ["商业道德与公司责任", 3, "Bus Ethics & Corp Responsibility"],
+  "MGS 3701": ["商业数据挖掘", 3, "/MKT 3950 Data Mining in Business"],
+  "MGS 4701": ["商业分析综合应用", 3, "Integrative Applications of Business Analytics"],
+  "MGS 4998": ["毕业论文", 3, "Senior Thesis (Major Elective)"],
+  "MGS 4999": ["综合商务战略", 3, "Integrative Business Strategy"],
+  "MKT 2500": ["营销学原理", 3, "Principles of Marketing"],
+  "MKT 3490": ["网络营销", 3, "Internet Marketing"],
+  "MKT 3510": ["消费者行为学", 3, "Consumer Behavior"],
+  "MKT 3550": ["市场研究", 3, "Marketing Research"],
+  "MKT 3650": ["营销渠道", 3, "Marketing Channels (blanket approved GBUS Elective)"],
+  "MKT 3720": ["物流与运输", 3, "Logistics and Transportation*"],
+  "MKT 4220": ["国际市场营销", 3, "International Marketing"],
+  "MKT 4300": ["新产品开发", 3, "New Product Development"],
+  "MKT 4500": ["营销战略研讨", 3, "Seminar in Marketing Strategy"],
+  "MKT 4998": ["毕业论文", 3, "Senior Thesis (Major Elective)"],
+  "PHY 2091": ["普通物理学 I", 4, "General Physics I"],
+  "PHYS 2091": ["普通物理学 I", 4, "General Physics I"],
+  "PHYS 2092": ["普通物理学 II", 4, "General Physics II"],
+  "PHYS 2095": ["物理学 I", 4, "Physics I"],
+  "PHYS 2196": ["物理学 II", 4, "Physics II"],
+  "PHYS 2197": ["物理学 III", 4, "Physics III"],
+  "PSY 1000": ["心理学通识", 3, "General Psychology"],
+  "PSY 2000": ["专业心理学", 3, "Professional Psychology"],
+  "PSY 3200": ["心理统计学", 3, "Psychological Statistics"],
+  "PSY 4200": ["测试与评估", 3, "Tests and Measurements"],
+  "PSY 4230": ["实验心理学", 4, "Experimental Psychology"],
+  "PSY 4940": ["当代心理问题", 3, "Seminar: Issues in Contemporary Psychology"],
+  "SUST 1000": ["可持续性科学导论", 3, "Intro to Sust Sci"],
+  "SUST 4300": ["独立实践", 3, "Independent Practicum"],
+  "TECH 2920": ["计算机系统", 3, "Computer Systems"]
+}
 
 const Core = (() => {
   const plan = (() => {
@@ -690,9 +978,13 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     { name: '小学期', seasons: ['冬季', '夏季'] }
   ]
   const normalizeCode = value => String(value || '').toUpperCase().replace(/\s+/g, '')
-  const catalogByCode = new Map(Object.entries(courseCatalog).map(([code, entry]) => [normalizeCode(code), entry]))
+  const courseKey = code => normalizeCode(code).replace(/^ECO(?=\d)/, 'ECON')
+  const catalogByCode = new Map(Object.entries(courseCatalog).map(([code, entry]) => [courseKey(code), entry]))
+  const majorCourseByCode = new Map(Object.values(GPAwayMajors).flatMap(major =>
+    Object.values(major.terms || {}).flat().filter(([code]) => /^[A-Z]+ \d{4}[A-Z]?$/.test(code))
+      .map(([code, name]) => [courseKey(code), name])))
   const minorCourseByCode = new Map(minorPlans.flatMap(minor => minor.groups.flatMap(group =>
-    (group.courses || []).map(([code, name, credits]) => [normalizeCode(code), [name, credits]]))))
+    (group.courses || []).map(([code, name, credits]) => [courseKey(code), [name, credits]]))))
   const referenceScoreRules = Core.parseRules(Core.referenceRules.US)
   const $ = id => document.getElementById(id)
   const currentSearch = () => $(system === 'China' ? 'china-course-search' : 'course-search')
@@ -1073,8 +1365,16 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     $('getting-started').hidden = waiting !== 55
   }
 
+  function officialCourseTitle(code) {
+    const key = courseKey(code)
+    if (!key) return undefined
+    const formatted = key.replace(/^([A-Z]+)(\d{3,4}[A-Z]?)$/, '$1 $2')
+    return catalogByCode.get(key)?.[0] || GPAwayMajorOptions[formatted] ||
+      GPAwayGE.find(formatted)?.title || minorCourseByCode.get(key)?.[0] || majorCourseByCode.get(key)
+  }
+
   function alternativeTitle(code) {
-    return GPAwayMajorOptions[code] || GPAwayGE.find(code)?.title || code
+    return GPAwayMajorOptions[code] || officialCourseTitle(code) || '选修课程'
   }
 
   function courseIdentity(course, record) {
@@ -1083,11 +1383,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return { name: code ? alternativeTitle(code) : course.name, code: code || '' }
     }
     if (!canEditCourseIdentity(course)) return { name: course.name, code: course.code }
-    const name = (record.courseName || course.name).replace(/^(体育|艺术)\s*[：·]\s*/, '')
-    return {
-      name: /^第\s*\d+\s*门$/.test(name) ? '待注册' : name,
-      code: record.courseCode ?? (course.geGroup && !course.slotId ? '' : course.code)
-    }
+    const code = record.courseCode ?? (course.geGroup && !course.slotId ? '' : course.code)
+    const officialName = course.system === 'US' && officialCourseTitle(record.courseCode)
+    const name = (officialName || record.courseName || course.name).replace(/^(体育|艺术)\s*[：·]\s*/, '')
+    return { name: /^第\s*\d+\s*门$/.test(name) ? '待注册' : name, code }
   }
 
   function courseCreditNote(course) {
@@ -1830,7 +2129,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const searchable = [...entries.values()].map(entry => {
       const { course } = entry
       const { name, code } = courseIdentity(course, course)
-      return { ...entry, terms: [normalizeCode(name), normalizeCode(code), ...(course.alternatives || []).map(normalizeCode)] }
+      const english = catalogByCode.get(courseKey(code))?.[2]
+      return { ...entry, terms: [name, code, english, course.courseName, ...(course.alternatives || [])].map(normalizeCode) }
     })
     searchIndex = { data, system, entries: searchable }
     return searchable
@@ -1970,7 +2270,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const credits = activeCourse.geGroup ? registrationCourse(id).credits :
       activeCourse.fixedCredits ? activeCourse.credits : record.courseCredits ?? activeCourse.credits
     $('edit-course-identity').hidden = !canEditCourseIdentity(activeCourse) || !!activeCourse.geGroup
-    $('edit-course-name').value = activeCourse.minorElective ? record.courseName || '' : name
+    $('edit-course-name').value = activeCourse.minorElective && !record.courseName && !record.courseCode ? '' : name
     $('edit-course-code').value = code || ''
     $('edit-course-credits-field').hidden = !canEditCourseIdentity(activeCourse) || isPlannedElective(activeCourse)
     $('edit-course-credits').readOnly = Boolean(activeCourse.fixedCredits)
@@ -2173,11 +2473,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 
   $('course-form').addEventListener('input', event => {
     if (event.target.id === 'edit-course-code') {
-      const key = normalizeCode(event.target.value)
-      const [name, credits, english] = catalogByCode.get(key) || []
-      const [minorName, minorCredits] = minorCourseByCode.get(key) || []
-      const planned = [...plan.US, ...plan.China].find(course => normalizeCode(course.code) === key && key)
-      const courseName = name || minorName || planned?.name || english
+      const key = courseKey(event.target.value)
+      const [, credits] = catalogByCode.get(key) || []
+      const [, minorCredits] = minorCourseByCode.get(key) || []
+      const courses = activeCourse.system === 'China' ? plan.China : plan.US
+      const planned = key && courses.find(course => courseKey(course.code) === key)
+      const courseName = activeCourse.system === 'China' ? planned?.name : officialCourseTitle(key)
       const courseCredits = credits ?? minorCredits ?? planned?.credits
       if (courseName) $('edit-course-name').value = courseName
       if (!activeCourse.fixedCredits && Number.isFinite(courseCredits)) $('edit-course-credits').value = courseCredits
