@@ -187,7 +187,7 @@ const terms = [
     ['GE 2021', '研究与技术', 3],
     ['COMM 1402', '口语交流', 3],
     ['ECON 1020', '经济学原理 I', 3],
-    ['GE Humanities Elective', '通识人文选修', 3, '通识选修']
+    ['GE Humanities Elective', '通识人文选修', 3, '通识选修', 'humanities']
   ],
   [
     ['ACCT 2210', '会计学原理 II', 3],
@@ -202,8 +202,8 @@ const terms = [
     ['FIN 3380', '金融衍生品', 3],
     ['ECON 3021', '中级微观经济学', 3],
     ['HIST 1062', '世界历史', 3],
-    ['GE Laboratory Science', '通识实验科学选修', 4, '通识选修'],
-    ['GE Social Science Elective', '通识社会科学选修', 3, '通识选修']
+    ['GE Laboratory Science', '通识实验科学选修', 4, '通识选修', 'lab-science'],
+    ['GE Social Science Elective', '通识社会科学选修', 3, '通识选修', 'social-science']
   ],
   [
     ['FIN 4300', '投资与投资组合管理', 3],
@@ -255,9 +255,10 @@ const semesters = terms.map((rows, index) => ({
   season: index % 2 ? '春季学期' : '秋季学期',
   credits: rows.reduce((total, row) => total + row[2], 0)
 }))
-const US = [].concat(...terms.map((rows, index) => rows.map(([code, name, credits, category]) => ({
+const US = [].concat(...terms.map((rows, index) => rows.map(([code, name, credits, category, geGroup]) => ({
   id: code, code, name, credits, category: category || '', system: 'US',
   plannedElective: category === '通识选修' || category === '自由选修',
+  geGroup,
   countsGpa: code !== 'ENG 1300',
   term: index, year: semesters[index].year, semester: semesters[index].season
 }))))
@@ -1077,7 +1078,7 @@ module.exports = { courseViews, courseResult, summarize }
     const name = (record.courseName || course.name).replace(/^(体育|艺术)\s*[：·]\s*/, '')
     return {
       name: /^第\s*\d+\s*门$/.test(name) ? '待注册' : name,
-      code: record.courseCode ?? course.code
+      code: record.courseCode ?? (course.geGroup ? '' : course.code)
     }
   }
 
@@ -1780,6 +1781,28 @@ module.exports = { courseViews, courseResult, summarize }
     if (!activeCourse) return
     const fromPlan = key === 'US' && usView === 'planned' && searchMinor === undefined
     if (fromPlan && !isPlannedElective(activeCourse)) return
+    if (fromPlan && activeCourse.geGroup) {
+      const group = activeCourse.geGroup
+      GPAwayGE.openPicker(group, getRecord(data, key, id).courseCode, async ({ code, title }, dialog) => {
+        updateData(next => {
+          const record = getRecord(next, key, id)
+          const normalized = value => normalizeCode(value).replace(/^ECO(?=\d)/, 'ECON')
+          if (normalized(record.courseCode) !== normalized(code) && Core.hasCourseGrade(record)) {
+            throw new Error('此计划课程已有成绩。请先在注册课程中处理原成绩。')
+          }
+          const duplicate = plan.US.some(course => course.id !== id &&
+            normalized(courseIdentity(course, getRecord(next, key, course.id)).code) === normalized(code))
+          if (duplicate) throw new Error('该课程已在计划中，请选择其他课程。')
+          next.US.records[id] = { ...record, courseCode: code, courseName: title }
+        })
+        await closeDialog(dialog)
+        rememberGroups()
+        renderCourses(true)
+        Array.from($('course-list').querySelectorAll('button[data-course]')).find(button => button.dataset.course === id)?.focus()
+        announce('通识选修已更新')
+      })
+      return
+    }
     identityOnly = fromPlan || (searchMinor === '' && isPlannedElective(activeCourse) &&
       !Object.values(registrationData()).some(ids => ids.includes(id)))
     $('edit-course-grades').hidden = identityOnly

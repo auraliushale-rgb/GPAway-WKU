@@ -1,9 +1,9 @@
-(() => {
+const GPAwayGE = (() => {
   'use strict'
 
   // Kean's approved GE distribution list, updated September 2019.
   const groups = [
-    ['GEHU', '人文学科', `
+    ['humanities', '人文学科', `
 AH 1700|艺术史：史前至中世纪
 AH 1701|艺术史：文艺复兴至现代
 ASL 1102*|美国手语 II
@@ -45,7 +45,7 @@ SPAN 2102*|中级西班牙语 II
 THE 1100|表演 I
 THE 1000|戏剧导论
     `],
-    ['GESS', '社会科学', `
+    ['social-science', '社会科学', `
 ANTH 1800|文化人类学
 ANTH 1900|考古学导论
 ANTH 2805|电影中的非洲世界经验
@@ -69,7 +69,7 @@ SOC 2100|家庭社会学
 SOC 2300|美国种族与族群
 SOC 2500|全球研究导论
     `],
-    ['GESM', '数学与计算机科学', `
+    ['math', '数学与计算机科学', `
 CPS 1032|微型计算机应用
 CPS 1231|计算机科学基础
 MATH 1010|数学基础
@@ -77,10 +77,10 @@ MATH 1016|统计学
 MATH 1030|问题求解
 MATH 1054|预备微积分
     `],
-    ['GESM', '四学分实验科学', `
+    ['lab-science', '实验科学', `
 BIO 1000|生物学原理
 BIO 2402|人体生理学与解剖学
-CHEM 1030|化学基础（与下列实验配套）
+CHEM 1030|化学基础
 CHEM 1030L|化学基础实验
 CHEM 1010|化学预备课程
 CHEM 1083|化学 I
@@ -94,7 +94,7 @@ PHYS 2092|普通物理学 II
 PHYS 2095|物理学 I
 PHYS 2096|物理学 II
     `],
-    ['GESM', '三学分非实验科学', `
+    ['non-lab-science', '非实验科学', `
 BIO 1200|生物学与社会
 CHEM 1200|生活中的化学
 ES 1000|观测地球
@@ -105,26 +105,90 @@ SUST 1000|可持续性科学导论
     `]
   ]
 
-  const dialog = document.getElementById('ge-catalog-dialog')
+  const catalog = new Map(groups.map(([key, name, rows]) => [key, {
+    name,
+    courses: rows.trim().split('\n').map(row => {
+      const [number, title] = row.split('|')
+      const required = number.endsWith('**')
+      const language = !required && number.endsWith('*')
+      const code = number.replace(/\*+$/, '')
+      // The reference lists chemistry and its lab together for four credits.
+      const pairedChemistry = code === 'CHEM 1030' || code === 'CHEM 1030L'
+      const credits = key === 'lab-science' || code === 'CPS 1231' ? 4 : 3
+      return { code, title, required, language, credits, pairedChemistry }
+    })
+  }]))
+
+  function courseText({ code, title, required, language, credits, pairedChemistry }, choosing = false) {
+    const note = required ? '通识必修' : language ? '修完第二学期方计通识学分' : ''
+    const number = choosing && pairedChemistry ? code + ' / CHEM 1030L' : code
+    const creditText = (pairedChemistry ? '配套合计 ' : '') + credits + ' 学分'
+    return `<strong>${title}</strong><span>${number} · ${creditText}</span>${note ? `<small>${note}</small>` : ''}`
+  }
+
+  function open(dialog, list, selector) {
+    window.__gpawayOpenDialog(dialog)
+    dialog.querySelector('.dialog-body').scrollTop = 0
+    GPAwayMotion.stagger(list, selector)
+  }
+
+  const reference = document.getElementById('ge-catalog-dialog')
   const list = document.getElementById('ge-catalog-groups')
   document.getElementById('ge-catalog-open').addEventListener('click', () => {
-    if (dialog.open) return
+    if (reference.open) return
     if (!list.firstElementChild) {
-      list.innerHTML = groups.map(([code, label, courses], index) => `
-        <section class="ge-group" aria-labelledby="ge-group-${index}">
-          <h3 id="ge-group-${index}">${label} <span>${code}</span></h3>
+      list.innerHTML = Array.from(catalog, ([key, { name, courses }]) => `
+        <section class="ge-group" aria-labelledby="ge-group-${key}">
+          <h3 id="ge-group-${key}">${name}</h3>
           <ul class="ge-grid" role="list">
-            ${courses.trim().split('\n').map(row => {
-              const [number, title] = row.split('|')
-              return `<li><strong>${title}</strong><span>${number}</span></li>`
-            }).join('')}
+            ${courses.map(course => `<li>${courseText(course)}</li>`).join('')}
           </ul>
         </section>
       `).join('')
     }
-    const body = dialog.querySelector('.dialog-body')
-    window.__gpawayOpenDialog(dialog)
-    body.scrollTop = 0
-    GPAwayMotion.stagger(list, '.ge-grid > li')
+    open(reference, list, '.ge-grid > li')
   })
+
+  const picker = document.getElementById('ge-picker-dialog')
+  const form = document.getElementById('ge-picker-form')
+  const options = document.getElementById('ge-picker-options')
+  const submit = document.getElementById('ge-picker-submit')
+  const error = document.getElementById('ge-picker-error')
+  let eligible = []
+  let saveChoice
+
+  function openPicker(group, currentCode, save) {
+    if (picker.open) return
+    const { name, courses } = catalog.get(group)
+    eligible = courses.filter(course => !course.required && course.code !== 'CHEM 1030L')
+    saveChoice = save
+    document.getElementById('ge-picker-title').textContent = '选择' + name + '选修课'
+    options.innerHTML = eligible.map(course => `<li><label>
+      <input type="radio" name="ge-course" value="${course.code}" ${course.code === currentCode ? 'checked' : ''}>
+      ${courseText(course, true)}
+    </label></li>`).join('')
+    submit.disabled = !form.elements['ge-course'].value
+    error.hidden = true
+    open(picker, options, 'li')
+  }
+
+  form.addEventListener('change', () => {
+    submit.disabled = !form.elements['ge-course'].value
+    error.hidden = true
+  })
+  form.addEventListener('submit', async event => {
+    event.preventDefault()
+    if (submit.disabled || picker.dataset.closing) return
+    const selected = eligible.find(course => course.code === form.elements['ge-course'].value)
+    if (!selected) return
+    submit.disabled = true
+    try {
+      await saveChoice(selected, picker)
+    } catch (failure) {
+      error.textContent = failure.message
+      error.hidden = false
+      submit.disabled = false
+    }
+  })
+  return { openPicker }
 })()
