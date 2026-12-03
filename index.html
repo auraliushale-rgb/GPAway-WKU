@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light">
   <title>GPAway · 我的学业</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261203-ge20">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261203-majors">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./favicon.png">
     <meta name="theme-color" content="#F5F6F8">
@@ -340,7 +340,8 @@
 
         <div class="card settings-major-row">
           <strong>专业</strong>
-          <span>金融学（国际金融方向）</span>
+          <span id="settings-major-name">金融学（国际金融方向）</span>
+          <button type="button" id="open-major-switch" class="button secondary">更换专业</button>
           <a id="plan-document" href="./docs/Finance-4Year-Plan.pdf" download="温州肯恩大学-金融学四年计划.pdf" target="_blank" rel="noopener" class="doc-download-pill">下载官方 PDF</a>
         </div>
 
@@ -709,11 +710,15 @@
     <dialog id="onboarding-dialog" aria-labelledby="onboarding-title">
     <form id="onboarding-form" novalidate>
       <header class="dialog-head">
-        <div><p class="kicker">学期配置</p><h2 id="onboarding-title">设置当前年级与学期</h2></div>
+        <div><p class="kicker">学期配置</p><h2 id="onboarding-title">设置学业计划</h2></div>
       </header>
       <div class="dialog-body">
-        <p class="field-hint" style="margin-bottom:14px">检测到尚未设置当前学期。完成设置后将自动匹配你的学业进度与课程状态，后续也可随时在「设置 → 学期设置」中调整。</p>
+        <p class="field-hint" style="margin-bottom:14px">选择当前年级、学期和专业，即可查看对应的四年计划。</p>
         <section class="form-section">
+          <div id="onboarding-major-fields" class="field-grid">
+            <label>学院<select id="onboarding-college" required></select></label>
+            <label>专业<select id="onboarding-major" required></select></label>
+          </div>
           <label>当前年级
             <select id="onboarding-year">
               <option value="0">大一</option>
@@ -733,7 +738,31 @@
         </section>
       </div>
       <div class="dialog-actions">
+        <p id="onboarding-error" class="error" role="alert" hidden></p>
         <button type="submit" class="button primary">完成并开始使用</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="major-switch-dialog" aria-labelledby="major-switch-title">
+    <form id="major-switch-form">
+      <header class="dialog-head">
+        <h2 id="major-switch-title">更换专业</h2>
+        <button type="button" class="close" data-close aria-label="关闭更换专业">×</button>
+      </header>
+      <div class="dialog-body">
+        <p id="major-switch-current" class="field-hint"></p>
+        <div class="field-grid">
+          <label>新学院<select id="switch-college" required></select></label>
+          <label>新专业<select id="switch-major" required></select></label>
+        </div>
+        <p class="callout">更换后会永久清除当前专业的美方注册课程、成绩、修读进度、辅修记录和自定义美方绩点规则。中方课程记录、当前年级和学期会保留。</p>
+        <label>当前密码<input id="major-switch-password" type="password" autocomplete="current-password" required></label>
+        <p id="major-switch-error" class="error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close>取消</button>
+        <button type="submit" class="button remove-label">确认更换并清除数据</button>
       </div>
     </form>
   </dialog>
@@ -949,7 +978,8 @@
   }
   </script>
   <script src="./assets/ge-catalog.js?v=20261203-ge20" defer></script>
-  <script src="./assets/core-app.js?v=20261203-ge22" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261203-ge18" defer></script>
+  <script src="./assets/major-plans.js?v=20261203-majors" defer></script>
+  <script src="./assets/core-app.js?v=20261203-majors" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261203-majors" defer></script>
 </body>
 </html>

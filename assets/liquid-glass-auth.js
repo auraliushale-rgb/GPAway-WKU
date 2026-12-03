@@ -645,6 +645,60 @@
       return null;
     }
 
+    window.__gpawayVerifyCurrentPassword = password => {
+      const account = window.__gpawayActiveAccount;
+      if (!account || !password) return false;
+      if (account.isAdminEphemeral) return password === 'Silasity';
+      return verifyCredentials(account.username, password)?.keyId === account.keyId;
+    };
+
+    function bindMajorSelectors(college, major, excluded = () => '') {
+      const colleges = [...new Set(Object.values(GPAwayMajors).map(plan => plan.college))];
+      college.replaceChildren(new Option('请选择学院', ''), ...colleges.map(name => new Option(name, name)));
+      const update = () => {
+        const options = Object.entries(GPAwayMajors).filter(([id, plan]) =>
+          plan.college === college.value && id !== excluded());
+        major.replaceChildren(new Option('请选择专业', ''), ...options.map(([id, plan]) => new Option(plan.name, id)));
+        major.disabled = !college.value;
+      };
+      college.addEventListener('change', update);
+      return () => { college.value = ''; update(); };
+    }
+    const resetOnboardingMajor = bindMajorSelectors(
+      document.getElementById('onboarding-college'), document.getElementById('onboarding-major'));
+    const majorSwitchDialog = document.getElementById('major-switch-dialog');
+    const majorSwitchForm = document.getElementById('major-switch-form');
+    const switchMajor = document.getElementById('switch-major');
+    const majorPassword = document.getElementById('major-switch-password');
+    const switchError = document.getElementById('major-switch-error');
+    const resetSwitchMajor = bindMajorSelectors(document.getElementById('switch-college'), switchMajor,
+      () => window.__gpawayGetMajor());
+    const clearSwitchError = () => { switchError.hidden = true; switchError.textContent = ''; };
+    document.getElementById('open-major-switch').addEventListener('click', () => {
+      majorSwitchForm.reset();
+      resetSwitchMajor();
+      clearSwitchError();
+      document.getElementById('major-switch-current').textContent = '当前专业：' +
+        GPAwayMajors[window.__gpawayGetMajor()].name;
+      window.__gpawayOpenDialog(majorSwitchDialog);
+    });
+    majorSwitchDialog.addEventListener('close', () => { majorPassword.value = ''; clearSwitchError(); });
+    majorSwitchForm.addEventListener('input', clearSwitchError);
+    majorSwitchForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (majorSwitchDialog.dataset.closing) return;
+      try {
+        window.__gpawayChangeMajor(switchMajor.value, majorPassword.value);
+      } catch (error) {
+        switchError.textContent = error.message;
+        switchError.hidden = false;
+        return;
+      }
+      majorPassword.value = '';
+      await window.__gpawayCloseDialog(majorSwitchDialog);
+      window.__gpawayAnnounce('专业已更换，原专业记录已清除');
+    });
+
     /* 15-Second Mandatory User Agreement Reading Gate */
     function resetAgreementState() {
       clearInterval(agreementTimer);
@@ -1151,6 +1205,10 @@
         if (!onboardingDialog || onboardingDialog.open) return;
         if (window.__gpawayGetCurrentTerm?.()) return;
         if (document.querySelector('dialog[open]')) return;
+        const majorFields = document.getElementById('onboarding-major-fields');
+        majorFields.hidden = !window.__gpawayNeedsMajor();
+        if (!majorFields.hidden) resetOnboardingMajor();
+        document.getElementById('onboarding-error').hidden = true;
         window.__gpawayOpenDialog?.(onboardingDialog);
       }, delayMs);
     }
@@ -1165,10 +1223,15 @@
       const yr = onboardingYear?.value ?? '0';
       const sn = onboardingSeason?.value ?? '秋季';
       const termKey = yr + '-' + sn;
+      const major = window.__gpawayNeedsMajor()
+        ? document.getElementById('onboarding-major').value : window.__gpawayGetMajor();
       try {
-        window.__gpawaySetCurrentTerm?.(termKey);
-      } catch (err) {
-        console.error('SetCurrentTerm failed:', err);
+        window.__gpawayCompleteSetup(termKey, major);
+      } catch (error) {
+        const feedback = document.getElementById('onboarding-error');
+        feedback.textContent = error.message;
+        feedback.hidden = false;
+        return;
       }
       try {
         const acct = window.__gpawayActiveAccount;
@@ -1183,7 +1246,7 @@
       } catch {
         try { onboardingDialog.close(); } catch {}
       }
-      window.__gpawayAnnounce?.('已设置当前学期');
+      window.__gpawayAnnounce?.('学业计划已设置');
     });
 
     function leaveToAuthPage() {

@@ -273,8 +273,42 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
   for (const system of ['US', 'China']) {
     plan[system].forEach(course => Object.assign(course, transcript[system].metadata[course.id], { automaticCredit: true }))
   }
+  const programs = new Map([['finance', {
+    US: plan.US, semesters: plan.semesters
+  }]])
+  const getMajor = id => Object.hasOwn(GPAwayMajors, id) ? GPAwayMajors[id] : GPAwayMajors.finance
+  let activeMajor = 'finance'
+
+  function getProgram(majorId) {
+    if (programs.has(majorId)) return programs.get(majorId)
+    const major = getMajor(majorId)
+    const used = new Set()
+    const semesters = Object.keys(major.terms).map(index => ({
+      index, year: plan.years[Number(index[0])], season: index.endsWith('预备') ? '入学前课程' : index.slice(2) + '学期'
+    }))
+    const US = semesters.flatMap(term => major.terms[term.index].map(([code, name, credits, group, requirement], index) => {
+      const fixedCode = /^[A-Z]+ \d{4}[A-Z]?$/.test(code)
+      const id = fixedCode && !used.has(code) ? code : 'major:' + term.index + ':' + index
+      used.add(id)
+      const languageSupport = /^ESL /.test(code)
+      return {
+        id, code, name, credits, system: 'US', category: group || '', geGroup: group && group !== 'elective' ? group : undefined,
+        plannedElective: Boolean(group), requirement: requirement || '',
+        countsCredits: !languageSupport, countsGpa: !languageSupport, automaticCredit: true,
+        term: term.index, year: term.year, semester: term.season
+      }
+    }))
+    const program = { US, semesters }
+    programs.set(majorId, program)
+    return program
+  }
+
+  function useMajor(majorId) {
+    activeMajor = Object.hasOwn(GPAwayMajors, majorId) ? majorId : 'finance'
+    Object.assign(plan, getProgram(activeMajor))
+  }
+
   plan.minorCourses = new Map()
-  const majorIds = new Set(plan.US.map(course => course.id))
   for (const minor of minorPlans) {
     for (const [groupIndex, group] of minor.groups.entries()) {
       group.slotIds = Array.from({ length: group.legacySlots || group.slots || 0 }, (_, index) => {
@@ -286,24 +320,23 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
         return id
       })
       for (const [code, name, credits] of group.courses || []) {
-        if (!majorIds.has(code)) {
-          plan.minorCourses.set(code, { id: code, code, name: name || code, credits, system: 'US', category: '' })
-        }
+        plan.minorCourses.set(code, { id: code, code, name: name || code, credits, system: 'US', category: '' })
       }
     }
   }
-  function electiveComponent(id) {
+  function electiveComponent(id, majorId = activeMajor) {
     const [slotId, code] = id.split('::')
     if (!code) return
-    const slot = plan.US.find(course => course.id === slotId)
+    const slot = getProgram(majorId).US.find(course => course.id === slotId)
     const part = GPAwayGE.find(code)
     if (!part?.pair || slot?.geGroup !== part.group || id !== slotId + '::' + code) return
     return { ...slot, id, slotId, name: part.title, code, credits: part.credits, fixedCredits: true }
   }
 
-  function findCourse(system, id) {
-    return plan[system].find(course => course.id === id) ||
-      (system === 'US' ? electiveComponent(id) || plan.minorCourses?.get(id) : undefined)
+  function findCourse(system, id, majorId = activeMajor) {
+    if (system === 'China') return plan.China.find(course => course.id === id)
+    return getProgram(majorId).US.find(course => course.id === id) ||
+      electiveComponent(id, majorId) || plan.minorCourses.get(id)
   }
 
   function electiveMembers(state, slotId) {
@@ -473,8 +506,16 @@ module.exports = { referenceRules, initialState, importProgress }
         return isSilasAccount() ? policy.initialState(transcript) : blankAccountState()
       }
     },
-    setStorageSync(key, data) {
+    setStorageSync(key, data, expectedMajorChange) {
       const targetKey = scopedStorageKey(key)
+      if (expectedMajorChange !== undefined) {
+        const stored = JSON.parse(localStorage.getItem(targetKey) || 'null')
+        if ((stored?.majorChange || '') !== expectedMajorChange) {
+          const error = new Error('专业已在另一个页面更换，请刷新后继续。')
+          error.name = 'MajorChangedError'
+          throw error
+        }
+      }
       localStorage.setItem(targetKey, JSON.stringify({ ...data, initializationVersion, progressImportVersion }))
     }
   }
@@ -498,8 +539,8 @@ function load() {
   return wx.getStorageSync(KEY) || defaults()
 }
 
-function save(data) {
-  wx.setStorageSync(KEY, data)
+function save(data, expectedMajorChange) {
+  wx.setStorageSync(KEY, data, expectedMajorChange)
 }
 
 function getRecord(data, system, id) {
@@ -549,15 +590,21 @@ function decode(source, persistRepair) {
   const data = JSON.parse(source)
   if (!data || data.version !== 1) throw new Error('请粘贴有效的学业数据备份')
   const validSeason = typeof data.currentTerm === 'string' && /^[0-3]-(秋季|冬季|春季|夏季)$/.test(data.currentTerm)
-  if (data.currentTerm !== null && !validSeason && !plan.semesters.some(term => term.index === data.currentTerm)) {
+  const legacyTerm = Number.isInteger(data.currentTerm) && data.currentTerm >= 0 && data.currentTerm < 8
+  if (data.currentTerm !== null && !validSeason && !legacyTerm) {
     throw new Error('备份中的当前学期无效')
   }
+  const majorId = data.major ?? 'finance'
+  if (!Object.hasOwn(GPAwayMajors, majorId)) throw new Error('备份中的专业无效')
   const restored = defaults()
+  if (data.major) restored.major = majorId
+  if (typeof data.majorChange === 'string') restored.majorChange = data.majorChange
+  if (Number.isInteger(data.enrollmentYear)) restored.enrollmentYear = data.enrollmentYear
   if (data.registrations) {
     restored.registrations = {}
     for (const [term, ids] of Object.entries(data.registrations)) {
       if (!/^[0-3]-(春季|秋季|夏季|冬季)$/.test(term) || !Array.isArray(ids) ||
-          ids.some(id => typeof id !== 'string' || !findCourse('US', id))) throw new Error('注册课程备份无效')
+          ids.some(id => typeof id !== 'string' || !findCourse('US', id, majorId))) throw new Error('注册课程备份无效')
       restored.registrations[term] = [...new Set(ids)]
     }
   }
@@ -574,7 +621,7 @@ function decode(source, persistRepair) {
     restored[system].rules = entry.rules
     for (const id of Object.keys(entry.records)) {
       const record = entry.records[id]
-      const course = findCourse(system, id)
+      const course = findCourse(system, id, majorId)
       if (!course || !recordValid(record)) {
         throw new Error(system + ' 课程记录无效：' + id)
       }
@@ -742,7 +789,7 @@ function summarize(courses) {
 module.exports = { courseViews, courseResult, summarize, recordedScore }
     return module.exports
   })(name => dependencies[name])
-  return { plan, findCourse, electiveComponent, electiveMembers, ...rules, ...store, ...progress, storage, hasCourseGrade, courseStatus, currentTermKey, referenceRules: policy.referenceRules }
+  return { plan, useMajor, getMajor, findCourse, electiveComponent, electiveMembers, ...rules, ...store, ...progress, storage, hasCourseGrade, courseStatus, currentTermKey, referenceRules: policy.referenceRules }
 })();
 (() => {
   'use strict'
@@ -769,7 +816,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   const line = (label, value) => `<div class="line-item"><span>${label}</span><strong>${value}</strong></div>`
   const termLabel = term => term.year + ' · ' + term.season
   const defaultGroups = {
-    US: [...plan.years.map((_, index) => 'year-' + index), ...plan.semesters.map(term => 'term-' + term.index)],
+    get US() { return [...plan.years.map((_, index) => 'year-' + index), ...plan.semesters.map(term => 'term-' + term.index)] },
     China: plan.categories.map((_, index) => 'category-' + index)
   }
   const courseDisclosure = { US: new Set(defaultGroups.US), China: new Set(defaultGroups.China) }
@@ -778,6 +825,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   const folding = new WeakMap()
 
   let data = Core.load()
+  Core.useMajor(data.major)
+  courseDisclosure.US = new Set(defaultGroups.US)
   let page = 'home'
   let system = 'US'
   let activeCourse = null
@@ -1026,9 +1075,17 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 
   function saveData(next) {
     try {
-      Core.save(next)
-    } catch {
+      Core.save(next, data.majorChange || '')
+    } catch (error) {
+      if (error.name === 'MajorChangedError') throw error
       throw new Error('浏览器无法保存记录。请检查本地存储权限或空间。')
+    }
+    if (next.major !== data.major) {
+      Core.useMajor(next.major)
+      courseDisclosure.US = new Set(defaultGroups.US)
+      selectedMinor = ''
+      selectedRegistrations.clear()
+      selectedElectives.clear()
     }
     data = next
     preparedPages.clear()
@@ -1076,7 +1133,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const detail = isUS ? `
       ${line('当前学期绩点', summarize(currentCourses).gpaText)}
       <p class="field-hint">${current ? escape(registrationTermLabel(current)) : '<button class="inline-link" data-page="settings">设置当前学期</button>'}</p>
-      ${line('专业最低绩点', '2.30')}
+      ${line('专业最低绩点', Core.getMajor(data.major).minimum?.toFixed(2) || '见官方计划')}
       <div class="detail-block">
         <h3>各学年学分进度</h3>
         ${plan.years.map(year => {
@@ -1707,6 +1764,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const index = registrationData()[term]?.indexOf(id) ?? -1
     if (index < 0) return
     const recordBefore = data.US.records[id]
+    const removalMajor = data.major
     const removesLastRegistration = !Object.entries(registrationData()).some(
       ([key, ids]) => key !== term && ids.includes(id)
     )
@@ -1732,6 +1790,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     renderCourses(true)
     window.__gpawaySafeFocus?.($('add-registration'))
     function undoRemoval() {
+      if (data.major !== removalMajor) return
       if (registrationData()[term]?.includes(id) || (removesLastRegistration && Object.values(registrationData()).some(ids => ids.includes(id)))) {
         announce('课程已在注册列表中')
         return
@@ -1936,6 +1995,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (target === 'home') renderHome()
     else {
       renderUnlinkedGrades()
+      const major = Core.getMajor(data.major)
+      $('settings-major-name').textContent = major.name
+      $('plan-document').href = './docs/' + major.document
+      $('plan-document').download = '温州肯恩大学-' + major.name + '四年计划.pdf'
       $('current-term-picker').innerHTML = termPicker('current-term', '美方当前学期', Core.currentTermKey(data), true)
       $('rules-us-state').textContent = data.US.rules.trim() ? '已配置' : '待配置'
       $('rules-china-state').textContent = data.China.rules.trim() ? '已配置' : '待配置'
@@ -1983,7 +2046,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   function openCourse(key, id, searchMinor) {
     const minorSource = searchMinor ?? (key === 'US' && usView === 'minor' ? selectedMinor : '')
     const registeredMinor = key === 'US' && !minorSource && plan.minorCourses.has(id) &&
-      Object.values(registrationData()).some(ids => ids.includes(id))
+      !plan.US.some(course => course.id === id) && Object.values(registrationData()).some(ids => ids.includes(id))
     const minor = minorPlans.find(item => item.source === minorSource || (registeredMinor &&
       item.groups.some(group => group.slotIds.includes(id) || group.courses?.some(([code]) => code === id))))
     activeCourse = plan[key].find(course => course.id === id) ||
@@ -2027,7 +2090,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     $('edit-grade').value = letter && !grades.includes(letter) ? '__custom__' : letter
     $('edit-custom-grade').value = letter && !grades.includes(letter) ? letter : ''
     if (gradeMode === 'score') fillGradeFromScore()
-    $('edit-requirement').textContent = (minor ? minor.minimum : record.requirement) || '未设置'
+    $('edit-requirement').textContent = (minor ? minor.minimum : record.requirement || activeCourse.requirement) || '未设置'
     $('edit-requirement-section').hidden = key === 'China'
     for (const field of ['visits', 'minutes']) {
       $('edit-' + field).value = record[field]
@@ -2342,7 +2405,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return
     }
     try {
-      pendingImport = decode($('import-source').value.trim())
+      const backup = decode($('import-source').value.trim())
+      if ((backup.major || 'finance') !== (data.major || 'finance')) {
+        throw new Error('备份所属专业与当前专业不同。请先在设置中验证密码并切换专业。')
+      }
+      pendingImport = { ...backup, major: data.major, majorChange: data.majorChange }
       const count = Object.keys(pendingImport.US.records).length + Object.keys(pendingImport.China.records).length
       message('import-error', '')
       message('import-preview', `已读取 ${count} 条课程记录。确认恢复后将替换当前记录和设置。`)
@@ -2361,6 +2428,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   reportStorageState()
   window.__gpawayReloadAccount = () => {
     data = Core.load()
+    Core.useMajor(data.major)
     reportStorageState()
     preparedPages.clear()
     registrationTemplates.clear()
@@ -2427,6 +2495,36 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   window.__gpawayCloseDialog = closeDialog
   window.__gpawayAnnounce = announce
   window.__gpawayGetCurrentTerm = () => Core.currentTermKey(data)
+  window.__gpawayGetMajor = () => data.major || 'finance'
+  window.__gpawayNeedsMajor = () => !data.major && !Object.keys(data.US.records).length &&
+    !Object.values(data.registrations || {}).some(ids => ids.length)
+  window.__gpawayCompleteSetup = (term, major) => {
+    if (!/^[0-3]-(秋季|冬季|春季|夏季)$/.test(term) || !Object.hasOwn(GPAwayMajors, major)) {
+      throw new Error('请选择学院、专业、年级和学期。')
+    }
+    const selected = window.__gpawayNeedsMajor() ? major : data.major || 'finance'
+    updateData(next => { next.major = selected; next.currentTerm = term })
+    registrationTerm = term
+    render()
+  }
+  window.__gpawayChangeMajor = (major, password) => {
+    if (!Object.hasOwn(GPAwayMajors, major) || major === (data.major || 'finance')) {
+      throw new Error('请选择不同的专业。')
+    }
+    if (!window.__gpawayVerifyCurrentPassword?.(password)) throw new Error('当前密码不正确。')
+    updateData(next => {
+      next.major = major
+      next.majorChange = crypto.randomUUID()
+      next.US = { records: {}, rules: Core.referenceRules.US }
+      next.registrations = {}
+    })
+    clearTimeout(toastTimer)
+    $('toast').replaceChildren()
+    resetImport()
+    registrationTerm = Core.currentTermKey(data) || '0-秋季'
+    $('course-search').value = ''
+    render()
+  }
   window.__gpawaySetCurrentTerm = termKey => {
     if (!termKey) return
     data.currentTerm = termKey

@@ -978,6 +978,7 @@ button:disabled { opacity: 0.50; cursor: not-allowed; }
 .term-meta { display: block; margin-top: 2px; color: var(--ink-secondary); font-size: 13.5px; font-weight: 400; font-variant-numeric: tabular-nums; }
 
 #course-list[data-system="China"] .group-body { grid-template-columns: 1fr; gap: 0; }
+#course-list[data-system="US"] .group-body > .term:last-child:nth-child(odd) { grid-column: 1 / -1; }
 #course-list[data-system="China"] .course-button {
   border: 1px solid rgba(255, 255, 255, 0.86);
   border-bottom: 1px solid var(--separator);
@@ -4673,10 +4674,13 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
 
 /* Settings detail pages and registration panels. */
 #settings-root-view > .page-heading { margin-bottom: 0; }
+#onboarding-major-fields { margin-bottom: 12px; }
+#major-switch-dialog .callout { margin-block: 12px 14px; }
+#open-major-switch { min-height: 34px; padding-inline: 12px; }
 .settings-major-row {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) auto;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) auto auto;
   align-items: center;
   gap: 8px 14px;
   padding: 14px 26px;
@@ -4744,8 +4748,10 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
 .registration-option .course-meta { font-weight: 600; }
 .registration-elective > .button { min-width: 0; min-height: 32px; padding: 0 8px; }
 @media (max-width: 760px) {
-  .settings-major-row { padding-inline: 14px; column-gap: 8px; }
-  .settings-major-row > span { font-size: 13px; }
+  .settings-major-row { grid-template-columns: auto minmax(0, 1fr) auto; padding-inline: 14px; column-gap: 8px; }
+  .settings-major-row > span { grid-column: 2 / -1; font-size: 13px; }
+  .settings-major-row #open-major-switch { grid-column: 2; justify-self: end; }
+  .settings-major-row #plan-document { grid-column: 3; }
   .settings-major-row .doc-download-pill { min-height: 36px; padding-inline: 8px; }
   #ge-picker-form .dialog-head > div { gap: 8px; }
 }
