@@ -1365,7 +1365,6 @@
     const mobileAuthLayout = window.matchMedia('(max-width: 760px)');
     const mOpenLoginBtn = document.getElementById('m-open-login');
     const mOpenRegisterBtn = document.getElementById('m-open-register');
-    const mOpenTermsBtn = document.getElementById('m-open-terms');
     const mAuthCloseBtn = document.getElementById('mobile-auth-close');
 
     function currentAuthRoute() {
@@ -1425,7 +1424,9 @@
     mobileAuthLayout.addEventListener('change', () => syncMobileAuthRoute());
     mOpenLoginBtn.addEventListener('click', () => openMobileAuthPage('login'));
     mOpenRegisterBtn.addEventListener('click', () => openMobileAuthPage('register'));
-    mOpenTermsBtn.addEventListener('click', () => openAgreementModal('public-view'));
+    document.querySelectorAll('[data-open-public-terms]').forEach(button => {
+      button.addEventListener('click', () => openAgreementModal('public-view'));
+    });
     mAuthCloseBtn.addEventListener('click', returnToWelcome);
 
     /* Inline → button inside Username advances smoothly to Password without any error */

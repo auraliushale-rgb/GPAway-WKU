@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light">
   <title>GPAway · 我的学业</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261203-dialog-motion">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261203-auth-terms">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./favicon.png">
     <meta name="theme-color" content="#F5F6F8">
@@ -100,7 +100,7 @@
       <div class="mobile-auth-cta" id="mobile-auth-cta">
         <button type="button" class="m-cta-btn m-cta-primary" id="m-open-login">登录账号以继续</button>
         <button type="button" class="m-cta-btn m-cta-secondary" id="m-open-register">创建账号</button>
-        <p class="m-cta-terms">继续即表示您同意 GPAway 的<button type="button" id="m-open-terms" class="m-cta-terms-link">《用户协议与免责声明》</button>。</p>
+        <p class="m-cta-terms">继续即表示您同意 GPAway 的<button type="button" id="m-open-terms" class="auth-terms-link" data-open-public-terms aria-haspopup="dialog" aria-controls="agreement-dialog">《用户协议与免责声明》</button>。</p>
       </div>
 
       <form id="auth-form" class="auth-card" novalidate autocomplete="off">
@@ -171,6 +171,7 @@
 
         <p id="auth-error" class="auth-error" role="alert" aria-live="polite"></p>
         <button type="submit" id="auth-submit" class="button primary auth-submit">登录</button>
+        <p class="auth-footnote">继续即表示您同意 GPAway 的<button type="button" class="auth-terms-link" data-open-public-terms aria-haspopup="dialog" aria-controls="agreement-dialog">《用户协议与免责声明》</button>。</p>
       </form>
     </div>
   </section>
@@ -981,6 +982,6 @@
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/core-app.js?v=20261203-dialog-motion" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261203-dialog-motion" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261203-auth-terms" defer></script>
 </body>
 </html>
