@@ -735,7 +735,29 @@
     });
 
     /* Native Settings Subpage Push/Pop Navigation (NOT popups!) */
+    const settingsPageEl = document.getElementById('settings-page');
+    settingsRootView.prepend(settingsPageHead);
     const settingsPanels = [settingsRootView, ...settingsSubpages];
+    const settingsDetails = new Map();
+    for (const [id, parent] of [
+      ['rules-dialog', 'rules'], ['export-dialog', 'backup'], ['import-dialog', 'backup'],
+      ['keanwise-dialog', 'sync'], ['plugin-download-dialog', 'sync'], ['change-password-dialog', 'profile']
+    ]) {
+      const dialog = document.getElementById(id);
+      const panel = document.createElement('section');
+      panel.className = 'settings-subpage settings-detail-page';
+      panel.hidden = true;
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'settings-back-btn';
+      back.textContent = '‹ 返回';
+      back.addEventListener('click', () => window.__gpawayCloseDialog(dialog));
+      panel.append(back, dialog);
+      settingsPageEl.append(panel);
+      settingsPanels.push(panel);
+      settingsDetails.set(dialog, { panel, parent, back });
+    }
+    let activeDetail;
     let activeSettingsPanel = settingsRootView;
     let panelAnimations = [];
     function switchSettingsPanel(next, forward) {
@@ -750,27 +772,60 @@
         panel.hidden = panel !== next && !(moving && panel === previous);
         panel.inert = panel !== next;
       }
-      settingsPageHead.hidden = next !== settingsRootView;
       window.scrollTo(0, 0);
-      if (!moving) return;
+      if (!moving) return Promise.resolve();
       previous.style.setProperty('--outgoing-top', previousTop + 'px');
       previous.classList.add('settings-departing');
-      const distance = window.matchMedia('(max-width:760px)').matches ? 82 : 45;
-      const dx = forward ? distance : -distance;
-      const timing = { duration: forward ? 265 : 225, easing: 'cubic-bezier(.19,.78,.24,1)' };
-      const departure = previous.animate([{transform:'translateX(0)', opacity:1},
-        {transform:`translateX(${-dx * .55}px)`, opacity:0}], {...timing, fill:'both'});
-      const arrival = next.animate([{transform:`translateX(${dx}px)`, opacity:.25},
-        {transform:'translateX(0)', opacity:1}], timing);
-      panelAnimations = [departure, arrival];
-      departure.onfinish = () => {
-        if (activeSettingsPanel === previous) return;
+      const phone = window.matchMedia('(max-width: 760px)').matches;
+      panelAnimations = GPAwayMotion.slidePanels(previous, next, forward, phone ? 66 : 48);
+      const [departure] = panelAnimations;
+      return departure.finished.catch(() => {}).then(() => {
+        if (activeSettingsPanel === previous || !previous.classList.contains('settings-departing') ||
+            !panelAnimations.includes(departure)) return;
         previous.hidden = true;
         previous.classList.remove('settings-departing');
         departure.cancel();
-      };
+      });
     }
+    window.__gpawayOpenSettingsDetail = dialog => {
+      const detail = settingsDetails.get(dialog);
+      if (!detail || settingsPageEl.hidden || activeSettingsPanel.id !== 'settings-sub-' + detail.parent) return false;
+      if (activeDetail?.closing) activeDetail.dialog.close();
+      if (dialog.open) return true;
+      activeDetail = { dialog, previous: activeSettingsPanel, trigger: document.activeElement, scroll: window.scrollY };
+      detail.panel.hidden = false;
+      detail.panel.inert = false;
+      dialog.show();
+      switchSettingsPanel(detail.panel, true);
+      detail.back.focus({ preventScroll: true });
+      return true;
+    };
+    window.__gpawayCloseSettingsDetail = dialog => {
+      if (activeDetail?.dialog !== dialog) return;
+      if (activeDetail.closing) return activeDetail.closing;
+      const detail = activeDetail;
+      detail.closing = switchSettingsPanel(detail.previous, false).then(() => {
+        if (activeDetail !== detail) return;
+        activeDetail = undefined;
+        dialog.close();
+        if (!settingsPageEl.hidden && activeSettingsPanel === detail.previous) {
+          window.scrollTo(0, detail.scroll);
+          detail.trigger?.focus({ preventScroll: true });
+        }
+      });
+      return detail.closing;
+    };
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !activeDetail || document.querySelector('dialog:modal')) return;
+      event.preventDefault();
+      window.__gpawayCloseSettingsDetail(activeDetail.dialog);
+    });
+
     function showSettingsRoot() {
+      if (activeDetail) {
+        activeDetail.dialog.close();
+        activeDetail = undefined;
+      }
       const returnTarget = activeSettingsPanel.id.replace('settings-sub-', '');
       switchSettingsPanel(settingsRootView, false);
       if (!settingsPageEl.hidden) settingsRootView.querySelector(`[data-settings-open="${returnTarget}"]`)?.focus({preventScroll:true});
@@ -815,7 +870,6 @@
         setTimeout(() => openSettingsSubpage('term'), 30);
       }
     });
-    const settingsPageEl = document.getElementById('settings-page');
     if (settingsPageEl) {
       new MutationObserver(() => {
         if (settingsPageEl.hidden) showSettingsRoot();

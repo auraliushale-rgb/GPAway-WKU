@@ -839,19 +839,6 @@ button:disabled { opacity: 0.50; cursor: not-allowed; }
    COURSES PAGE — PIXEL-ALIGNED HEADER, SEARCH & COURSE LISTS
    ============================================================================ */
 #courses-page .page-heading { margin-bottom: 18px; }
-#plan-major {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  margin-top: 10px;
-  padding: 4px 13px;
-  border-radius: var(--radius-capsule);
-  background: var(--glass-control);
-  box-shadow: var(--rim-control);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-}
 
 .course-search {
   position: relative;
@@ -1187,14 +1174,6 @@ button:disabled { opacity: 0.50; cursor: not-allowed; }
 .minor-overview { padding: 16px var(--panel-padding); }
 .minor-credit-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
 .minor-credit-title { display: inline-flex; align-items: baseline; gap: 10px; }
-.plan-major-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-}
-.plan-major-bar[hidden] { display: none !important; }
 .doc-download-pill {
   display: inline-flex;
   align-items: center;
@@ -2231,7 +2210,7 @@ dialog {
   overflow: hidden;
 }
 #course-dialog { width: min(calc(100% - 40px), 740px); }
-#registration-dialog { --dialog-height: min(86dvh, 760px); width: min(calc(100% - 32px), 660px); }
+#registration-dialog { height: min(760px, var(--dialog-height)); width: min(calc(100% - 32px), 740px); }
 #logout-dialog { width: min(calc(100% - 32px), 420px); }
 
 dialog::backdrop {
@@ -2387,19 +2366,17 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .remove-rule:hover { background: rgba(46, 48, 54, 0.08); color: var(--ink-strong); }
 
 #registration-dialog { --registration-inset: 22px; }
-#registration-dialog .dialog-head { padding: 12px var(--registration-inset) 8px; }
 #registration-count { margin-inline-end: auto; color: var(--ink-secondary); }
 #registration-count:empty { display: none; }
-#registration-options { padding: 8px var(--registration-inset) 12px; background: transparent; }
 #registration-options .registration-option { padding-block: 9px; }
-.registration-option-group { border: 1px solid rgba(255, 255, 255, 0.88); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.64); overflow: hidden; }
+.registration-option-group { border: 1px solid var(--separator); border-radius: var(--radius-md); overflow: hidden; }
 .registration-option-group + .registration-option-group { margin-top: 12px; }
-.registration-option-group h3, .registration-option-group > summary { padding: 10px 14px; background: rgba(255, 255, 255, 0.66); color: var(--ink-strong); font-size: 14.5px; font-weight: 700; }
+.registration-option-group h3, .registration-option-group > summary { padding: 10px 14px; background: rgb(255 255 255 / 28%); color: var(--ink-strong); font-size: 14.5px; font-weight: 700; }
 .registration-option-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.registration-option { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: rgba(255, 255, 255, 0.72); cursor: pointer; box-shadow: inset 3px 0 transparent; transition: background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+.registration-option { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--glass-control); cursor: pointer; box-shadow: inset 3px 0 transparent; transition: background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
 .registration-option + .registration-option { margin: 0; border-top: 1px solid var(--separator); }
 .registration-option:hover { background: rgba(255, 255, 255, 0.94); }
-.registration-option:has(input:checked) { background: rgba(255, 255, 255, 0.96); box-shadow: inset 3px 0 #50545E; }
+.registration-option:is(:has(input:checked), [data-selected]) { background: rgb(255 255 255 / 72%); box-shadow: inset 2px 0 #626975; }
 .registration-option input { width: 17px; height: 17px; margin: 0; flex-shrink: 0; accent-color: #4A4E57; }
 #registration-error { margin: 0 auto 0 0; }
 
@@ -3624,7 +3601,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     min-height: 100svh;
     min-height: 100dvh;
   }
-  body:has(dialog[open]),
+  body:has(dialog:modal),
   body:has(#auth-page:not([hidden], [data-mobile-route])) {
     overflow: hidden;
     overscroll-behavior: none;
@@ -4295,21 +4272,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     overflow: visible;
     text-overflow: clip;
   }
-  #plan-major {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    min-height: 42px;
-    padding: 4px 6px 4px 12px;
-    font-size: 14px;
-    line-height: 1.35;
-  }
-  #plan-major .doc-download-pill {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
   .doc-download-pill {
     height: 30px;
     padding: 0 11px;
@@ -4668,8 +4630,6 @@ dialog :is(.dialog-head, .dialog-actions) { background: rgb(255 255 255 / 7%); }
     --registration-inset: 13px;
     height: min(660px, var(--dialog-height));
   }
-  #registration-dialog form { height: 100%; }
-  #registration-options { contain: strict; }
   .registration-source > .button { min-height: 44px; }
   #registration-options .registration-option { min-height: 48px; }
   #course-list > .group, #course-list .term {
@@ -4810,6 +4770,60 @@ dialog .dialog-head button { cursor: pointer; }
 @keyframes year-value-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @keyframes file-highlight { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 
+/* Settings detail pages and the registration dialog use the same layered navigation. */
+#settings-root-view > .page-heading { margin-bottom: 0; }
+.settings-major-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 14px 26px;
+}
+.settings-major-row > span { color: var(--ink-secondary); text-align: end; }
+.settings-detail-page > .settings-back-btn { margin: 24px 0 14px; }
+.settings-detail-page > dialog[open]:not(:modal) {
+  position: static;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  background: var(--glass-sheet);
+}
+.settings-detail-page > dialog[open]:not(:modal) :is(form, .dialog-body) { max-height: none; overflow: visible; }
+.settings-detail-page > dialog:not(:modal) .dialog-head { touch-action: auto; cursor: default; }
+.settings-detail-page > dialog:not(:modal) .dialog-head .close { display: none; }
+
+.registration-layers { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.registration-layers > form { height: 100%; }
+.registration-layers > .registration-departing { position: absolute; inset: 0; pointer-events: none; }
+#ge-picker-form .dialog-head > div { display: flex; align-items: center; gap: 12px; }
+.registration-elective { gap: 0; cursor: default; }
+#registration-options .registration-elective { padding: 0 6px 0 0; }
+.registration-elective-choice {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 9px 8px 9px 14px;
+  text-align: start;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.registration-elective-choice .link-meta { white-space: nowrap; }
+.registration-elective > .button { min-width: 0; min-height: 32px; padding: 0 8px; }
+@media (max-width: 760px) {
+  .settings-major-row { padding-inline: 14px; column-gap: 8px; }
+  .settings-major-row > span { font-size: 13px; }
+  .settings-major-row .doc-download-pill { min-height: 36px; padding-inline: 8px; }
+  #ge-picker-form .dialog-head > div { gap: 8px; }
+}
+
 /* General education reference, shared with the course header and dialog controls. */
 .course-plan-tools {
   display: flex;
@@ -4818,10 +4832,9 @@ dialog .dialog-head button { cursor: pointer; }
   gap: 8px 14px;
   margin-top: 10px;
 }
-.course-plan-tools #plan-major { margin-top: 0; }
 .course-plan-tools:not(:has(> :not([hidden]))) { display: none; }
 #ge-catalog-open { min-height: 36px; cursor: pointer; }
-:is(#ge-catalog-dialog, #ge-picker-dialog) { width: min(calc(100% - 32px), 880px); }
+#ge-catalog-dialog { width: min(calc(100% - 32px), 880px); }
 .ge-catalog-body { overflow-x: hidden; }
 .ge-group + .ge-group { margin-top: 16px; }
 .ge-group h3 { margin: 0 0 7px; font-size: 16px; }
@@ -4876,7 +4889,7 @@ dialog .dialog-head button { cursor: pointer; }
 @media (max-width: 760px) {
   .course-plan-tools { justify-content: flex-end; }
   #ge-catalog-open { min-height: 44px; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  :is(#ge-catalog-dialog, #ge-picker-dialog) { width: calc(100% - 20px); }
+  #ge-catalog-dialog { width: calc(100% - 20px); }
   .ge-catalog-body { padding-inline: 10px; }
   .ge-grid { gap: 4px; }
   .ge-entry { padding: 6px; font-size: 13px; }

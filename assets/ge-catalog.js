@@ -176,8 +176,11 @@ SUST 1000|可持续性科学导论
     }
 
     const hasSpecialCourses = series.size || lab.length || required.length
+    const sequences = [...series.values()]
+    const hasNotes = card => card.some(course => course.language || course.companion)
     return renderSection('regular', hasSpecialCourses ? '其他课程' : '', regular) +
-      renderSection('series', '系列课程', [...series.values()]) +
+      renderSection('series', '系列课程', sequences.filter(card => !hasNotes(card))) +
+      renderSection('language', '外语系列课程', sequences.filter(hasNotes)) +
       renderSection('lab', '配套实验', lab.length ? [lab] : []) +
       renderSection('required', '通识必修', required)
   }
@@ -203,44 +206,86 @@ SUST 1000|可持续性科学导论
     open(reference, list, '.ge-grid > li')
   })
 
-  const picker = document.getElementById('ge-picker-dialog')
+  const picker = document.getElementById('registration-dialog')
+  const primary = document.getElementById('registration-form')
   const form = document.getElementById('ge-picker-form')
   const options = document.getElementById('ge-picker-options')
   const submit = document.getElementById('ge-picker-submit')
   const error = document.getElementById('ge-picker-error')
   let eligible = []
   let saveChoice
+  let returnFocus
+  let animations = []
 
-  function openPicker(group, currentCode, save) {
-    if (picker.open) return
+  function showPanel(next, animate = true) {
+    animations.forEach(animation => animation.cancel())
+    const previous = next === form ? primary : form
+    previous.classList.remove('registration-departing')
+    next.classList.remove('registration-departing')
+    next.hidden = false
+    next.inert = false
+    previous.inert = true
+    previous.classList.remove('registration-departing')
+    next.classList.remove('registration-departing')
+    picker.setAttribute('aria-labelledby', next === form ? 'ge-picker-title' : 'registration-title')
+    animations = animate ? GPAwayMotion.slidePanels(previous, next, next === form, 58) : []
+    previous.hidden = !animations.length
+    if (animations.length) {
+      previous.classList.add('registration-departing')
+      const [departure] = animations
+      departure.onfinish = () => {
+        previous.hidden = true
+        previous.classList.remove('registration-departing')
+        departure.cancel()
+      }
+    }
+  }
+
+  function back() {
+    if (form.inert || form.hidden || picker.dataset.closing) return false
+    showPanel(primary)
+    if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true })
+    return true
+  }
+
+  function openPicker(group, currentCode, trigger, save) {
+    if (!picker.open || primary.inert || picker.dataset.closing) return
     const { name, courses } = catalog.get(group)
     const visible = courses.filter(course => !course.required && course.code !== 'CHEM 1030L')
     eligible = visible.filter(course => !course.companion)
     saveChoice = save
+    returnFocus = trigger
     document.getElementById('ge-picker-title').textContent = '选择' + name + '选修课'
     options.innerHTML = renderCourses('ge-picker', visible, currentCode, true)
     submit.disabled = !form.elements['ge-course'].value
     error.hidden = true
-    open(picker, options, 'li')
+    showPanel(form)
+    form.querySelector('.dialog-body').scrollTop = 0
+    form.querySelector('[data-ge-back]').focus({ preventScroll: true })
+    GPAwayMotion.stagger(options, 'li')
   }
 
   form.addEventListener('change', () => {
     submit.disabled = !form.elements['ge-course'].value
     error.hidden = true
   })
-  form.addEventListener('submit', async event => {
+  form.addEventListener('submit', event => {
     event.preventDefault()
     if (submit.disabled || picker.dataset.closing) return
     const selected = eligible.find(course => course.code === form.elements['ge-course'].value)
     if (!selected) return
     submit.disabled = true
     try {
-      await saveChoice(selected, picker)
+      saveChoice(selected)
+      back()
     } catch (failure) {
       error.textContent = failure.message
       error.hidden = false
       submit.disabled = false
     }
   })
-  return { openPicker }
+  form.querySelectorAll('[data-ge-back]').forEach(button => button.addEventListener('click', back))
+  const resetPicker = () => showPanel(primary, false)
+  picker.addEventListener('close', resetPicker)
+  return { openPicker, back, resetPicker }
 })()

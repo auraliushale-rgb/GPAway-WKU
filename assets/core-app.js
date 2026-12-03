@@ -736,6 +736,7 @@ module.exports = { courseViews, courseResult, summarize }
   let selectedMinor = ''
   let pendingRemoval
   const selectedRegistrations = new Set()
+  const selectedElectives = new Map()
   const removalWords = ['amber', 'breeze', 'cedar', 'coral', 'fern', 'harbor', 'maple', 'pearl', 'river', 'willow']
   let toastTimer
   const revealing = new WeakMap()
@@ -779,6 +780,8 @@ module.exports = { courseViews, courseResult, summarize }
 
   function closeDialog(dialog) {
     if (!dialog?.open) return
+    const settingsTransition = window.__gpawayCloseSettingsDetail?.(dialog)
+    if (settingsTransition) return settingsTransition
     if (closing.has(dialog)) return closing.get(dialog)
     if (reducedMotion.matches) {
       revealing.get(dialog)?.cancel()
@@ -1114,7 +1117,7 @@ module.exports = { courseViews, courseResult, summarize }
     const status = `<span class="badge${badge}">${course.statusText}</span>`
     const attributes = `data-course="${escape(course.id)}" data-curriculum="${course.system}"`
     if (readOnly) {
-      const edit = isPlannedElective(course) ? `<button class="edit-label minor-edit" ${attributes}>编辑</button>` : ''
+      const edit = isPlannedElective(course) && !course.geGroup ? `<button class="edit-label minor-edit" ${attributes}>编辑</button>` : ''
       return `<div class="course-button planned-course" ${attributes}>${content}<span class="course-actions">${edit}${status}</span></div>`
     }
     if (course.system === 'US') {
@@ -1181,7 +1184,6 @@ module.exports = { courseViews, courseResult, summarize }
     }
     const activeView = navigation.querySelector('[aria-current="page"]')
     $('courses-title').textContent = activeView.querySelector('.full-nav-label')?.textContent || activeView.textContent
-    $('plan-major').hidden = system !== 'US'
     $('ge-catalog-open').hidden = system !== 'US' || usView !== 'planned'
     if (showingMinor) {
       list.innerHTML = `
@@ -1429,8 +1431,27 @@ module.exports = { courseViews, courseResult, summarize }
       enter($('remove-dialog'))
     }
     if (b.dataset.registrationSource) renderRegistrationOptions(b.dataset.registrationSource)
+    if (b.dataset.geSelect) {
+      const id = b.dataset.geSelect
+      const course = registrationCourse(id)
+      if (!course?.geGroup) return
+      GPAwayGE.openPicker(course.geGroup, selectedElectives.get(id)?.code || course.courseCode, b, choice => {
+        validateElective(data, id, choice)
+        selectedElectives.set(id, choice)
+        selectedRegistrations.add(id)
+        syncRegistrationSelection()
+        message('registration-error', '')
+      })
+    }
+    if (b.dataset.geClear) {
+      selectedElectives.delete(b.dataset.geClear)
+      selectedRegistrations.delete(b.dataset.geClear)
+      syncRegistrationSelection()
+    }
     if (b.id === 'add-registration') {
       selectedRegistrations.clear()
+      selectedElectives.clear()
+      GPAwayGE.resetPicker()
       renderRegistrationOptions('plan')
       const picker = $('registration-dialog')
       const prioritizeVisible = phoneLayout.matches && !reducedMotion.matches
@@ -1449,7 +1470,12 @@ module.exports = { courseViews, courseResult, summarize }
     const registered = new Set(Object.values(registrationData()).flat())
     const optionsFor = ids => [...new Set(ids)].filter(id => !registered.has(id)).map(registrationCourse)
       .filter(course => course && (!course.minorElective || course.courseName || course.courseCode))
-      .map(course => `<label class="registration-option">
+      .map(course => course.geGroup ? `<div class="registration-option registration-elective">
+        <button type="button" class="registration-elective-choice" data-ge-select="${escape(course.id)}" aria-haspopup="dialog">
+          <span data-elective-summary>${courseSummary(course)}</span><span class="link-meta" data-elective-action>选择</span>
+        </button>
+        <button type="button" class="button secondary" data-ge-clear="${escape(course.id)}" hidden>取消选择</button>
+      </div>` : `<label class="registration-option">
         <input type="checkbox" name="registration-course" value="${escape(course.id)}">
         ${courseSummary(course)}
       </label>`).join('')
@@ -1511,6 +1537,17 @@ module.exports = { courseViews, courseResult, summarize }
     for (const option of $('registration-options').querySelectorAll('input[name="registration-course"]')) {
       const checked = selectedRegistrations.has(option.value)
       if (option.checked !== checked) option.checked = checked
+    }
+    for (const button of $('registration-options').querySelectorAll('[data-ge-select]')) {
+      const id = button.dataset.geSelect
+      const choice = selectedElectives.get(id)
+      const row = button.closest('.registration-elective')
+      row.toggleAttribute('data-selected', Boolean(choice))
+      row.querySelector('[data-elective-summary]').innerHTML = courseSummary({
+        ...registrationCourse(id), ...(choice && { courseName: choice.title, courseCode: choice.code })
+      })
+      button.querySelector('[data-elective-action]').textContent = choice ? '更改' : '选择'
+      row.querySelector('[data-ge-clear]').hidden = !choice
     }
     const count = selectedRegistrations.size
     $('registration-count').textContent = count ? `已选 ${count} 门` : ''
@@ -1585,6 +1622,21 @@ module.exports = { courseViews, courseResult, summarize }
     }
     announce('已移除注册课程', undoRemoval)
   })
+  function validateElective(state, id, { code }) {
+    const record = getRecord(state, 'US', id)
+    const normalized = value => normalizeCode(value).replace(/^ECO(?=\d)/, 'ECON')
+    if (normalized(record.courseCode) !== normalized(code) && Core.hasCourseGrade(record)) {
+      throw new Error('该课程已有成绩，请先处理原成绩。')
+    }
+    const duplicate = plan.US.some(course => {
+      if (course.id === id) return false
+      const existing = selectedElectives.get(course.id)?.code ||
+        courseIdentity(course, getRecord(state, 'US', course.id)).code
+      return normalized(existing) === normalized(code)
+    })
+    if (duplicate) throw new Error('该课程已在计划中，请选择其他课程。')
+  }
+
   $('registration-form').addEventListener('submit', async event => {
     event.preventDefault()
     const dialog = $('registration-dialog')
@@ -1593,7 +1645,10 @@ module.exports = { courseViews, courseResult, summarize }
     const ids = [...selectedRegistrations].filter(id => !registered.has(id) && registrationCourse(id))
     if (ids.length !== selectedRegistrations.size) {
       for (const id of selectedRegistrations) {
-        if (!ids.includes(id)) selectedRegistrations.delete(id)
+        if (!ids.includes(id)) {
+          selectedRegistrations.delete(id)
+          selectedElectives.delete(id)
+        }
       }
       syncRegistrationSelection()
       message('registration-error', '部分课程已注册或不可用，请核对后再添加。')
@@ -1601,12 +1656,24 @@ module.exports = { courseViews, courseResult, summarize }
     }
     const term = registrationTerm
     try {
-      updateData(next => { (next.registrations[term] ||= []).push(...ids) })
+      updateData(next => {
+        for (const id of ids) {
+          const choice = selectedElectives.get(id)
+          if (!choice) continue
+          validateElective(next, id, choice)
+          next.US.records[id] = {
+            ...getRecord(next, 'US', id), courseCode: choice.code, courseName: choice.title
+          }
+        }
+        const termIds = next.registrations[term] ||= []
+        termIds.push(...ids)
+      })
     } catch (error) {
       message('registration-error', error.message)
       return
     }
     selectedRegistrations.clear()
+    selectedElectives.clear()
     const submit = $('registration-submit')
     const defaultLabel = submit.textContent
     submit.disabled = true
@@ -1629,7 +1696,7 @@ module.exports = { courseViews, courseResult, summarize }
       if (isPlannedElective(course) && !course.courseName && !course.courseCode && !registered.has(course.id)) continue
       const sources = system === 'China' ? ['中方课程'] : ['计划课程']
       if (system === 'US' && registered.has(course.id)) sources.unshift('注册课程')
-      entries.set(course.id, { course, sources, editable: system === 'China' || registered.has(course.id) || isPlannedElective(course) })
+      entries.set(course.id, { course, sources, editable: system === 'China' || registered.has(course.id) || (isPlannedElective(course) && !course.geGroup) })
     }
     for (const minor of system === 'US' ? minorPlans : []) {
       for (const group of minor.groups) {
@@ -1781,28 +1848,7 @@ module.exports = { courseViews, courseResult, summarize }
     if (!activeCourse) return
     const fromPlan = key === 'US' && usView === 'planned' && searchMinor === undefined
     if (fromPlan && !isPlannedElective(activeCourse)) return
-    if (fromPlan && activeCourse.geGroup) {
-      const group = activeCourse.geGroup
-      GPAwayGE.openPicker(group, getRecord(data, key, id).courseCode, async ({ code, title }, dialog) => {
-        updateData(next => {
-          const record = getRecord(next, key, id)
-          const normalized = value => normalizeCode(value).replace(/^ECO(?=\d)/, 'ECON')
-          if (normalized(record.courseCode) !== normalized(code) && Core.hasCourseGrade(record)) {
-            throw new Error('此计划课程已有成绩。请先在注册课程中处理原成绩。')
-          }
-          const duplicate = plan.US.some(course => course.id !== id &&
-            normalized(courseIdentity(course, getRecord(next, key, course.id)).code) === normalized(code))
-          if (duplicate) throw new Error('该课程已在计划中，请选择其他课程。')
-          next.US.records[id] = { ...record, courseCode: code, courseName: title }
-        })
-        await closeDialog(dialog)
-        rememberGroups()
-        renderCourses(true)
-        Array.from($('course-list').querySelectorAll('button[data-course]')).find(button => button.dataset.course === id)?.focus()
-        announce('通识选修已更新')
-      })
-      return
-    }
+    if (activeCourse.geGroup && (fromPlan || !Object.values(registrationData()).some(ids => ids.includes(id)))) return
     identityOnly = fromPlan || (searchMinor === '' && isPlannedElective(activeCourse) &&
       !Object.values(registrationData()).some(ids => ids.includes(id)))
     $('edit-course-grades').hidden = identityOnly
@@ -1817,7 +1863,7 @@ module.exports = { courseViews, courseResult, summarize }
     }
     const { name, code } = courseIdentity(activeCourse, record)
     const credits = activeCourse.fixedCredits ? activeCourse.credits : record.courseCredits ?? activeCourse.credits
-    $('edit-course-identity').hidden = !canEditCourseIdentity(activeCourse)
+    $('edit-course-identity').hidden = !canEditCourseIdentity(activeCourse) || !!activeCourse.geGroup
     $('edit-course-name').value = activeCourse.minorElective ? record.courseName || '' : name
     $('edit-course-code').value = code || ''
     $('edit-course-credits-field').hidden = !canEditCourseIdentity(activeCourse) || isPlannedElective(activeCourse)
@@ -1853,7 +1899,7 @@ module.exports = { courseViews, courseResult, summarize }
 
   function courseDraft() {
     const record = getRecord(data, activeCourse.system, activeCourse.id)
-    if (canEditCourseIdentity(activeCourse)) {
+    if (canEditCourseIdentity(activeCourse) && !activeCourse.geGroup) {
       record.courseName = $('edit-course-name').value.trim()
       record.courseCode = $('edit-course-code').value.trim()
     }
@@ -1921,8 +1967,7 @@ module.exports = { courseViews, courseResult, summarize }
     $('rules-title').textContent = systems[key] + '绩点规则'
     renderRuleRows(data[key].rules)
     message('rules-error', '')
-    $('rules-dialog').showModal()
-    enter($('rules-dialog'))
+    window.__gpawayOpenDialog($('rules-dialog'))
   }
 
   function addRuleRow(grade = '', point = '', credit = '是') {
@@ -1967,8 +2012,7 @@ module.exports = { courseViews, courseResult, summarize }
     $('import-form').reset()
     resetImport()
     $('import-submit').disabled = false
-    $('import-dialog').showModal()
-    enter($('import-dialog'))
+    window.__gpawayOpenDialog($('import-dialog'))
   }
 
   document.addEventListener('click', event => {
@@ -2000,7 +2044,11 @@ module.exports = { courseViews, courseResult, summarize }
   })
 
   for (const dialog of document.querySelectorAll('dialog')) {
-    dialog.addEventListener('cancel', event => { event.preventDefault(); closeDialog(dialog) })
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault()
+      if (dialog.id === 'registration-dialog' && GPAwayGE.back()) return
+      closeDialog(dialog)
+    })
   }
   for (const id of ['course-search', 'china-course-search']) {
     $(id).addEventListener('input', () => filterCourses())
@@ -2093,8 +2141,7 @@ module.exports = { courseViews, courseResult, summarize }
     $('download-backup').href = 'data:application/json;charset=utf-8,' + encodeURIComponent(backup)
     $('copy-backup').textContent = '复制文本'
     $('export-message').textContent = '下载文件，或把完整文本保存到你选择的位置。'
-    $('export-dialog').showModal()
-    enter($('export-dialog'))
+    window.__gpawayOpenDialog($('export-dialog'))
   })
 
   $('copy-backup').addEventListener('click', async () => {
@@ -2219,7 +2266,7 @@ module.exports = { courseViews, courseResult, summarize }
     HTMLDialogElement.prototype.__gpawayPatched = true
   }
   window.__gpawayOpenDialog = dlg => {
-    if (!dlg || dlg.open) return
+    if (!dlg || dlg.open || window.__gpawayOpenSettingsDetail?.(dlg)) return
     dlg.showModal()
     if (window.__gpawayIsMobile() && document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
       document.activeElement.blur()

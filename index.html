@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light">
   <title>GPAway · 我的学业</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261203-ge15">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261203-ge16">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./favicon.png">
     <meta name="theme-color" content="#F5F6F8">
@@ -297,10 +297,6 @@
           </div>
         </div>
         <div class="course-plan-tools">
-          <div id="plan-major" class="lede plan-major-bar" hidden>
-            <span>金融学（国际金融方向）</span>
-            <a id="plan-document" href="./docs/Finance-4Year-Plan.pdf" download="温州肯恩大学-金融学四年计划.pdf" target="_blank" rel="noopener" class="doc-download-pill">下载官方PDF</a>
-          </div>
           <button type="button" id="ge-catalog-open" class="doc-download-pill" aria-haspopup="dialog" aria-controls="ge-catalog-dialog" hidden>通识教育课程清单</button>
         </div>
       </header>
@@ -341,6 +337,12 @@
           </div>
           <span class="link-meta">编辑</span>
         </button>
+
+        <div class="card settings-major-row">
+          <strong>专业</strong>
+          <span>金融学（国际金融方向）</span>
+          <a id="plan-document" href="./docs/Finance-4Year-Plan.pdf" download="温州肯恩大学-金融学四年计划.pdf" target="_blank" rel="noopener" class="doc-download-pill">下载官方 PDF</a>
+        </div>
 
         <section class="card settings-group-card" aria-label="功能设置分区">
           <button type="button" class="settings-group-row" data-settings-open="sync">
@@ -675,37 +677,37 @@
     <div class="dialog-body ge-catalog-body" id="ge-catalog-groups" tabindex="0" role="region" aria-label="通识教育课程"></div>
   </dialog>
 
-  <dialog id="ge-picker-dialog" aria-labelledby="ge-picker-title">
-    <form id="ge-picker-form">
-      <header class="dialog-head">
-        <h2 id="ge-picker-title"></h2>
-        <button type="button" class="close" data-close aria-label="关闭选课" autofocus>×</button>
-      </header>
-      <div class="dialog-body ge-catalog-body">
-        <div id="ge-picker-options"></div>
-      </div>
-      <div class="dialog-actions">
-        <p id="ge-picker-error" class="error" role="alert" hidden></p>
-        <button type="button" class="button secondary" data-close>取消</button>
-        <button id="ge-picker-submit" class="button primary" disabled>保存选择</button>
-      </div>
-    </form>
-  </dialog>
-
   <dialog id="registration-dialog" aria-labelledby="registration-title">
-    <form id="registration-form">
-      <header class="dialog-head"><h2 id="registration-title">添加注册课程</h2><button type="button" class="close" data-close aria-label="关闭选课">×</button></header>
-      <div class="actions registration-source" role="group" aria-label="选课来源">
-        <button type="button" class="button" data-registration-source="plan">计划课程</button>
-        <button type="button" class="button" data-registration-source="minor">辅修课程</button>
-      </div>
-      <div class="dialog-body" id="registration-options"></div>
-      <div class="dialog-actions">
-        <p id="registration-error" class="error" role="alert" hidden></p>
-        <span id="registration-count" role="status"></span>
-        <button class="button primary" id="registration-submit" disabled>添加到本学期</button>
-      </div>
-    </form>
+    <div class="registration-layers">
+      <form id="registration-form">
+        <header class="dialog-head"><h2 id="registration-title">添加注册课程</h2><button type="button" class="close" data-close aria-label="关闭选课">×</button></header>
+        <div class="actions registration-source" role="group" aria-label="选课来源">
+          <button type="button" class="button" data-registration-source="plan">计划课程</button>
+          <button type="button" class="button" data-registration-source="minor">辅修课程</button>
+        </div>
+        <div class="dialog-body" id="registration-options"></div>
+        <div class="dialog-actions">
+          <p id="registration-error" class="error" role="alert" hidden></p>
+          <span id="registration-count" role="status"></span>
+          <button type="button" class="button secondary" data-close>取消</button>
+          <button class="button primary" id="registration-submit" disabled>添加到本学期</button>
+        </div>
+      </form>
+      <form id="ge-picker-form" hidden>
+        <header class="dialog-head">
+          <div><button type="button" class="settings-back-btn" data-ge-back>‹ 返回</button><h2 id="ge-picker-title"></h2></div>
+          <button type="button" class="close" data-close aria-label="关闭选课">×</button>
+        </header>
+        <div class="dialog-body ge-catalog-body">
+          <div id="ge-picker-options"></div>
+        </div>
+        <div class="dialog-actions">
+          <p id="ge-picker-error" class="error" role="alert" hidden></p>
+          <button type="button" class="button secondary" data-ge-back>取消</button>
+          <button id="ge-picker-submit" class="button primary" disabled>确定选择</button>
+        </div>
+      </form>
+    </div>
   </dialog>
     <dialog id="onboarding-dialog" aria-labelledby="onboarding-title">
     <form id="onboarding-form" novalidate>
@@ -949,9 +951,9 @@
     document.getElementById('auth-page').hidden = false;
   }
   </script>
-  <script src="./assets/ui-motion.js?v=20261203-ge14" defer></script>
-  <script src="./assets/core-app.js?v=20261203-ge14" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261203-ge14" defer></script>
-  <script src="./assets/ge-catalog.js?v=20261203-ge15" defer></script>
+  <script src="./assets/ui-motion.js?v=20261203-ge16" defer></script>
+  <script src="./assets/core-app.js?v=20261203-ge16" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261203-ge16" defer></script>
+  <script src="./assets/ge-catalog.js?v=20261203-ge16" defer></script>
 </body>
 </html>

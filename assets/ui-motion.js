@@ -150,5 +150,21 @@ const GPAwayMotion = (() => {
   labelObserver.observe(coursePage, { attributes: true, attributeFilter: ['hidden'] })
   phone.addEventListener('change', updateLabel)
 
-  return { stagger, changeText }
+  function slidePanels(previous, next, forward, distance) {
+    if (reduced.matches) return []
+    const shift = forward ? distance : -distance
+    const timing = { duration: forward ? 270 : 230, easing: ease }
+    return [
+      previous.animate([
+        { transform: 'translateX(0)', opacity: 1 },
+        { transform: `translateX(${-shift * .48}px)`, opacity: 0 }
+      ], { ...timing, fill: 'forwards' }),
+      next.animate([
+        { transform: `translateX(${shift}px)`, opacity: .64 },
+        { transform: 'translateX(0)', opacity: 1 }
+      ], timing)
+    ]
+  }
+
+  return { stagger, changeText, slidePanels }
 })()
