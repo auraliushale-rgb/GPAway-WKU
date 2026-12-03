@@ -1133,15 +1133,16 @@ module.exports = { courseViews, courseResult, summarize }
     return course.countsGpa === false ? '不计入绩点' : ''
   }
 
-  function courseSummary(course, showGrade = false) {
+  function courseSummary(course, showGrade = false, showCodeBlocks = false) {
     const { name, code } = courseIdentity(course, course)
     const creditNote = courseCreditNote(course)
     const credits = Number.isFinite(course.credits) ? course.credits + ' 学分' : ''
-    const paired = Boolean(course.courseCodes?.length)
-    const meta = paired
-      ? course.courseCodes.map(number => `<span class="course-code-block">${escape(number)}</span>`).join(' ') +
+    const codes = course.courseCodes || [code !== name ? code : ''].filter(Boolean)
+    const boxed = showCodeBlocks && codes.length > 0
+    const meta = boxed
+      ? codes.map(number => `<span class="course-code-block">${escape(number)}</span>`).join(' ') +
         (credits ? ` <span class="course-pair-credits">${escape(credits)}</span>` : '')
-      : escape([code !== name ? code : '', credits].filter(Boolean).join(' · '))
+      : escape([codes.join(' / '), credits].filter(Boolean).join(' · '))
     let gradeLine = ''
     if (showGrade && (course.grade || course.score || course.letterGrade)) {
       const raw = course.grade || ''
@@ -1155,7 +1156,7 @@ module.exports = { courseViews, courseResult, summarize }
       const displayedPoint = creditNote ? 'P' : point == null ? '—' : point.toFixed(2)
       gradeLine = `<span class="course-grade-summary">成绩 ${escape(score || '—')} · 等第 ${escape(letter || '—')} · 绩点 ${displayedPoint}</span>`
     }
-    return `<span><span class="course-title">${escape(name).replace(/([（(][^）)]*学分[^）)]*[）)])/g, '<span class="credit-paren">$1</span>')}</span><span class="course-meta${paired ? ' course-meta-paired' : ''}">${meta}
+    return `<span><span class="course-title">${escape(name).replace(/([（(][^）)]*学分[^）)]*[）)])/g, '<span class="credit-paren">$1</span>')}</span><span class="course-meta${boxed ? ' course-meta-paired' : ''}">${meta}
       ${creditNote ? `<span class="course-credit-note">${creditNote}</span>` : ''}</span>${gradeLine}</span>`
   }
 
@@ -1543,12 +1544,12 @@ module.exports = { courseViews, courseResult, summarize }
       .map(course => course.geGroup ? `<div class="registration-option registration-elective">
         <button type="button" class="registration-elective-choice" data-ge-select="${escape(course.id)}" aria-haspopup="dialog">
           <span class="registration-elective-mark" aria-hidden="true"></span>
-          <span data-elective-summary>${courseSummary(course)}</span><span class="link-meta" data-elective-action>选择</span>
+          <span data-elective-summary>${courseSummary(course, false, true)}</span><span class="link-meta" data-elective-action>选择</span>
         </button>
         <button type="button" class="button secondary" data-ge-clear="${escape(course.id)}" hidden>取消选择</button>
       </div>` : `<label class="registration-option">
         <input type="checkbox" name="registration-course" value="${escape(course.id)}">
-        ${courseSummary(course)}
+        ${courseSummary(course, false, true)}
       </label>`).join('')
     let groups
     if (source === 'minor') {
@@ -1624,7 +1625,7 @@ module.exports = { courseViews, courseResult, summarize }
       } : pending.length ? {
         ...base, courseName: pending[0][1].title, courseCode: pending[0][1].code
       } : base
-      row.querySelector('[data-elective-summary]').innerHTML = courseSummary(summary)
+      row.querySelector('[data-elective-summary]').innerHTML = courseSummary(summary, false, true)
       button.disabled = !!pair && codes.length >= pair.courses.length
       button.querySelector('[data-elective-action]').textContent = pair && codes.length ?
         (button.disabled ? '已选齐' : '选择另一门') : pending.length ? '更改' : '选择'

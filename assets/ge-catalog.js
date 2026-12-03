@@ -150,52 +150,50 @@ SUST 1000|可持续性科学导论
   }
 
   function courseText({ code, title, credits }) {
-    return `<strong>${title}</strong><span>${code} · ${credits} 学分</span>`
+    return `<strong>${title}</strong><span class="ge-course-meta">
+      <span class="course-code-block">${code}</span><span>${credits} 学分</span>
+    </span>`
   }
 
   function renderCourses(key, courses, currentCode, choosing = false, selected = new Set()) {
-    const seriesNames = new Set(courses.filter(course => course.language || course.title.endsWith(' II'))
-      .map(course => course.title.replace(/ II?$/, '')))
+    const seriesNames = new Set(courses.filter(course => course.title.endsWith(' II'))
+      .map(course => course.title.slice(0, -3)))
     const regular = []
-    const series = new Map()
+    const series = []
+    const language = []
     const lab = []
     const required = []
     for (const course of courses) {
-      const name = course.title.replace(/ II?$/, '')
-      if (course.required) required.push([course])
+      if (course.required) required.push(course)
       else if (course.pairedChemistry) lab.push(course)
-      else if (seriesNames.has(name)) {
-        if (!series.has(name)) series.set(name, [])
-        series.get(name).push(course)
-      } else regular.push([course])
+      else if (course.language) language.push(course)
+      else if (seriesNames.has(course.title.replace(/ II?$/, ''))) series.push(course)
+      else regular.push(course)
     }
 
-    function renderSection(id, heading, cards, note = '') {
-      if (!cards.length) return ''
+    function renderSection(id, heading, items, note = '') {
+      if (!items.length) return ''
       const level = choosing ? 'h3' : 'h4'
       return `<section class="ge-section" ${heading ? `aria-labelledby="${key}-${id}"` : ''}>
         ${heading ? `<${level} id="${key}-${id}">${heading}</${level}>` : ''}
         ${note ? `<p class="ge-section-note">${note}</p>` : ''}
-        <ul class="ge-grid${id === 'series' ? ' ge-pair-grid' : ''}" role="list">
-          ${cards.map(card => `<li>${card.map(course => {
-            if (!choosing) return `<div class="ge-entry">${courseText(course)}</div>`
+        <ul class="ge-grid" role="list">
+          ${items.map(course => {
+            if (!choosing) return `<li><div class="ge-entry">${courseText(course)}</div></li>`
             const alreadySelected = selected.has(course.code)
-            return `<label class="ge-entry ge-choice" ${alreadySelected ? 'data-picked' : ''}>
+            return `<li><label class="ge-entry ge-choice" ${alreadySelected ? 'data-picked' : ''}>
               <input type="radio" name="ge-course" value="${course.code}" ${alreadySelected ? 'disabled aria-description="已选"' : course.code === currentCode ? 'checked' : ''}>
               <span class="ge-choice-copy">${courseText(course)}</span>
-            </label>`
-          }).join('')}</li>`).join('')}
+            </label></li>`
+          }).join('')}
         </ul>
       </section>`
     }
 
-    const hasSpecialCourses = series.size || lab.length || required.length
-    const sequences = [...series.values()]
-    const hasNotes = card => card.some(course => course.language)
-    return renderSection('regular', hasSpecialCourses ? '其他课程' : '', regular) +
-      renderSection('series', '系列课程', sequences.filter(card => !hasNotes(card))) +
-      renderSection('language', '外语系列课程', sequences.filter(hasNotes).flat().map(course => [course]), '每个外语系列必须修满两门才计学分。') +
-      renderSection('lab', '配套实验', lab.map(course => [course]), '化学基础和化学基础实验必须修满两门才计学分。') +
+    return renderSection('regular', series.length || language.length || lab.length || required.length ? '其他课程' : '', regular) +
+      renderSection('series', '系列课程', series) +
+      renderSection('language', '外语系列课程', language, '每个外语系列必须修满两门才计学分。') +
+      renderSection('lab', '配套实验', lab, '化学基础和化学基础实验必须修满两门才计学分。') +
       renderSection('required', '通识必修', required)
   }
 
