@@ -182,9 +182,13 @@ async function initialize() {
       });
       if (error) throw error;
     },
-    async verifyEmailCode(email, token) {
+    async sendRecoveryCode(email) {
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: redirect });
+      if (error) throw error;
+    },
+    async verifyEmailCode(email, token, type = 'email') {
       localStorage.setItem(pendingKey, 'true');
-      const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' });
+      const { data, error } = await client.auth.verifyOtp({ email, token, type });
       if (error || !data?.user) {
         localStorage.removeItem(pendingKey);
         throw error || new Error('Missing verified user');

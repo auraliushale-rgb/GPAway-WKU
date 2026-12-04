@@ -1583,7 +1583,11 @@
       setProviderBusy(emailSubmit, verifying ? '正在验证…' : '正在发送…', true);
       try {
         if (!verifying) {
-          await window.__gpawayCloud.sendEmailCode(address, purpose === 'register');
+          if (purpose === 'reset') {
+            await window.__gpawayCloud.sendRecoveryCode(address);
+          } else {
+            await window.__gpawayCloud.sendEmailCode(address, purpose === 'register');
+          }
           if (emailRequest !== request || !emailDialog.open) return;
           sentAddress = address;
           emailCodeFields.hidden = false;
@@ -1593,7 +1597,11 @@
           return;
         }
         if (!pendingResetEmail) {
-          await window.__gpawayCloud.verifyEmailCode(address, token);
+          if (purpose === 'reset') {
+            await window.__gpawayCloud.verifyEmailCode(address, token, 'recovery');
+          } else {
+            await window.__gpawayCloud.verifyEmailCode(address, token);
+          }
           if (emailRequest !== request || !emailDialog.open) {
             await window.__gpawayCloud.discardPending();
             return;
