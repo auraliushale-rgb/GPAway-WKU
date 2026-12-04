@@ -5070,3 +5070,23 @@ button[data-google-spinner]::after {
 #auth-email-password-fields input,
 #cloud-email-change input { display: block; width: 100%; margin-top: 6px; }
 #cloud-email-change { width: min(440px, calc(100% - 32px)); }
+
+.auth-provider-button[hidden] { display: none !important; }
+.auth-google-identity { position: relative; display: grid; justify-content: center; min-height: 40px; }
+.auth-google-identity[aria-busy="true"] > * { visibility: hidden; }
+.auth-google-identity[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  translate: -50% -50%;
+  border: 2px solid rgb(80 85 94 / 22%);
+  border-top-color: #464c58;
+  border-radius: 50%;
+  animation: gpaway-google-spin 700ms linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-google-identity[aria-busy="true"]::after { animation: none; }
+}
