@@ -186,7 +186,7 @@ async function mountGoogleIdentity(clientId) {
         host.replaceChildren();
         identity.renderButton(host, {
           type: 'standard', theme: 'filled_black', size: 'medium', shape: 'pill',
-          text: 'continue_with', locale: 'zh_CN', width
+          text: 'continue_with', logo_alignment: 'center', locale: 'zh_CN', width
         });
         renderedWidth = width;
       } catch {

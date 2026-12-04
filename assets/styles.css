@@ -2581,7 +2581,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   margin: 0 auto auto;
   padding-block: clamp(18px, calc((100dvh - 740px) / 2), 110px) 24px;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(350px, 424px);
+  grid-template-columns: minmax(0, 1.15fr) minmax(350px, 460px);
   align-items: start;
   gap: clamp(36px, 5.5vw, 80px);
 }
@@ -5067,15 +5067,12 @@ button[data-google-spinner]::after {
 #cloud-email-change { width: min(440px, calc(100% - 32px)); }
 
 .auth-provider-button[hidden] { display: none !important; }
-.auth-provider-options:has(.auth-google-slot) {
-  width: min(100%, 400px);
-  margin-inline: auto;
-}
-.auth-google-slot { position: relative; min-width: 0; min-height: 32px; }
-.auth-provider-options:has(.auth-google-slot) > .auth-provider-button,
+/* Keep each provider aligned with the form, including while Google is loading. */
+.auth-google-slot { position: relative; min-width: 0; min-height: 44px; }
+.auth-provider-options > .auth-provider-button,
 .auth-google-slot > .auth-provider-button {
-  min-height: 32px;
-  padding-block: 4px;
+  min-height: 44px;
+  background-color: #202124;
 }
 .auth-google-identity {
   position: absolute;
@@ -5083,11 +5080,12 @@ button[data-google-spinner]::after {
   display: grid;
   place-items: center;
   visibility: hidden;
+  border-radius: var(--radius-capsule);
+  background-color: #202124;
 }
 .auth-google-identity.is-ready { visibility: visible; }
 .auth-google-identity[aria-busy="true"] {
-  border-radius: var(--radius-capsule);
-  background: #17191d;
+  background-color: #202124;
 }
 .auth-google-identity[aria-busy="true"] > * { visibility: hidden; }
 .auth-google-identity[aria-busy="true"]::after {
