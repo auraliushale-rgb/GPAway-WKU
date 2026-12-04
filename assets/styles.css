@@ -4332,17 +4332,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     box-sizing: border-box;
   }
 
-  /* China Courses: compact single-line names except 习概 */
-  #course-list[data-system="China"] .course-button .course-title {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  #course-list[data-system="China"] .course-button[data-course="thought"] .course-title {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-  }
   .doc-download-pill {
     height: 30px;
     padding: 0 11px;
@@ -4909,6 +4898,11 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   .ge-catalog-body { padding-inline: 10px; }
   .ge-grid { gap: 4px; }
   .ge-entry { padding: 6px; font-size: 13px; }
+}
+
+@media (max-width: 360px) {
+  #ge-catalog-dialog .ge-entry { padding-inline: 4px; }
+  #ge-catalog-dialog .ge-course-meta > span { white-space: normal; }
 }
 
 @media (max-width: 540px) {
