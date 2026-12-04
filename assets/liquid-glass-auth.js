@@ -5,56 +5,6 @@
     const SESSION_KEY = 'gpaway.session.v1';
     const ACCOUNTS_KEY = 'gpaway.accounts.v1';
 
-    function sha256(str) {
-      const utf8 = unescape(encodeURIComponent(str));
-      const words = [];
-      for (let i = 0; i < utf8.length; i++) words[i >> 2] |= utf8.charCodeAt(i) << (24 - (i % 4) * 8);
-      const bitLen = utf8.length * 8;
-      words[bitLen >> 5] |= 0x80 << (24 - bitLen % 32);
-      words[((bitLen + 64 >> 9) << 4) + 15] = bitLen;
-      const K = [
-        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
-      ];
-      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-      const W = new Array(64);
-      const rrot = (x, n) => (x >>> n) | (x << (32 - n));
-      for (let i = 0; i < words.length; i += 16) {
-        let [a, b, c, d, e, f, g, h] = H;
-        for (let t = 0; t < 64; t++) {
-          if (t < 16) W[t] = words[i + t] | 0;
-          else {
-            const s0 = rrot(W[t-15], 7) ^ rrot(W[t-15], 18) ^ (W[t-15] >>> 3);
-            const s1 = rrot(W[t-2], 17) ^ rrot(W[t-2], 19) ^ (W[t-2] >>> 10);
-            W[t] = (W[t-16] + s0 + W[t-7] + s1) | 0;
-          }
-          const S1 = rrot(e, 6) ^ rrot(e, 11) ^ rrot(e, 25);
-          const ch = (e & f) ^ (~e & g);
-          const temp1 = (h + S1 + ch + K[t] + W[t]) | 0;
-          const S0 = rrot(a, 2) ^ rrot(a, 13) ^ rrot(a, 22);
-          const maj = (a & b) ^ (a & c) ^ (b & c);
-          const temp2 = (S0 + maj) | 0;
-          h = g; g = f; f = e; e = (d + temp1) | 0;
-          d = c; c = b; b = a; a = (temp1 + temp2) | 0;
-        }
-        H = [(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
-      }
-      return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
-    }
-
-    function randomSalt() {
-      const arr = new Uint8Array(12);
-      if (window.crypto?.getRandomValues) window.crypto.getRandomValues(arr);
-      else for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
-      return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
-    }
-
     function readAccounts() {
       try {
         const raw = localStorage.getItem(ACCOUNTS_KEY);
@@ -592,7 +542,6 @@
 
     let mode = 'login';
     let passStepOpen = false;
-    let lastStepOpenAt = 0;
     let transitioning = false;
     let agreementReadDone = false;
     let agreementTimer = 0;
@@ -611,12 +560,18 @@
     function saveProfile(acct, prof) {
       if (!acct) return;
       try { localStorage.setItem(profileKey(acct), JSON.stringify(prof)); } catch {}
+      if (acct.cloud) window.__gpawayCloud?.saveProfile({
+        displayName: prof.displayName || '', avatar: prof.avatar || ''
+      });
     }
     function renderAvatarCircle(el, avatarUrl) {
       if (!el) return;
-      if (avatarUrl) {
+      if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(avatarUrl)) {
         el.classList.remove('is-default-logo');
-        el.innerHTML = `<img src="${avatarUrl}" alt="头像">`;
+        const image = document.createElement('img');
+        image.alt = '头像';
+        image.src = avatarUrl;
+        el.replaceChildren(image);
       } else {
         el.classList.add('is-default-logo');
         el.innerHTML = DEFAULT_LOGO_URL
@@ -634,24 +589,8 @@
       renderAvatarCircle(settingsAvatarPreview, prof.avatar);
     }
 
-    function verifyCredentials(username, password) {
-      const accounts = readAccounts();
-      const acct = Object.hasOwn(accounts, username) ? accounts[username] : null;
-      if (acct && !acct.deleted) {
-        if (sha256(username + ':' + acct.salt + ':' + password) === acct.hash) {
-          return { username: acct.username, keyId: acct.keyId };
-        }
-      }
-      return null;
-    }
-
-    window.__gpawayVerifyCurrentPassword = password => {
-      const account = window.__gpawayActiveAccount;
-      if (!account || !password) return false;
-      if (account.cloud) return password === '确认更换';
-      if (account.isAdminEphemeral) return password === 'Silasity';
-      return verifyCredentials(account.username, password)?.keyId === account.keyId;
-    };
+    window.__gpawayVerifyCurrentPassword = value =>
+      Boolean(window.__gpawayActiveAccount?.cloud && value === '确认更换');
 
     function bindMajorSelectors(college, major, excluded = () => '') {
       const colleges = [...new Set(Object.values(GPAwayMajors).map(plan => plan.college))];
@@ -915,7 +854,7 @@
         const profileEmailValEl = document.getElementById('profile-email-value');
         const profileEmailInpEl = document.getElementById('profile-email-input');
         const accountsMap = readAccounts();
-        const savedEmail = (prof.email || (acct && accountsMap[acct.username]?.email) || '').trim();
+        const savedEmail = acct?.cloud ? acct.username : (prof.email || (acct && accountsMap[acct.username]?.email) || '').trim();
         if (profileEmailValEl) profileEmailValEl.textContent = savedEmail || '未设置';
         if (profileEmailInpEl) profileEmailInpEl.value = savedEmail;
         if (profileEmailSlotEl) profileEmailSlotEl.classList.remove('is-editing');
@@ -1207,9 +1146,73 @@
         }
       }
     }
+    const emailChangeDialog = document.getElementById('cloud-email-change');
+    const emailChangeForm = document.getElementById('cloud-email-change-form');
+    const emailChangeNew = document.getElementById('cloud-email-new');
+    const emailChangeOldCode = document.getElementById('cloud-email-old-code');
+    const emailChangeNewCode = document.getElementById('cloud-email-new-code');
+    const emailChangeCodes = document.getElementById('cloud-email-change-codes');
+    const emailChangeStatus = document.getElementById('cloud-email-change-status');
+    const emailChangeSubmit = emailChangeForm.querySelector('button[type=submit]');
+    let emailChange;
     profileEditEmailBtn?.addEventListener('click', () => {
-      if (window.__gpawayIsMobile?.()) openProfileFieldModal('email');
-      else setEmailEditing(true);
+      if (!window.__gpawayActiveAccount?.cloud) return;
+      emailChange = { original: window.__gpawayActiveAccount.username, requested: null, oldVerified: false };
+      emailChangeForm.reset();
+      emailChangeNew.readOnly = false;
+      emailChangeOldCode.readOnly = false;
+      emailChangeCodes.hidden = true;
+      emailChangeStatus.textContent = '';
+      emailChangeSubmit.textContent = '发送验证码';
+      window.__gpawayOpenDialog(emailChangeDialog);
+    });
+    emailChangeDialog.addEventListener('close', () => { emailChange = undefined; });
+    emailChangeForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const change = emailChange;
+      if (!change || emailChangeSubmit.disabled) return;
+      emailChangeStatus.textContent = '';
+      emailChangeSubmit.disabled = true;
+      try {
+        if (!change.requested) {
+          const next = emailChangeNew.value.trim();
+          if (!emailChangeNew.validity.valid || next.toLowerCase() === change.original.toLowerCase()) {
+            emailChangeStatus.textContent = '请输入不同于当前邮箱的有效地址。';
+            return;
+          }
+          await window.__gpawayCloud.requestEmailChange(next);
+          if (emailChange !== change) return;
+          change.requested = next;
+          emailChangeNew.readOnly = true;
+          emailChangeCodes.hidden = false;
+          emailChangeSubmit.textContent = '验证并更换';
+          emailChangeStatus.textContent = '请查收原邮箱和新邮箱中的验证码。';
+          return;
+        }
+        const oldCode = emailChangeOldCode.value.trim();
+        const newCode = emailChangeNewCode.value.trim();
+        if ((!change.oldVerified && !/^\d{6,10}$/.test(oldCode)) || !/^\d{6,10}$/.test(newCode)) {
+          emailChangeStatus.textContent = '请输入两个邮箱中的数字验证码。';
+          return;
+        }
+        if (!change.oldVerified) {
+          await window.__gpawayCloud.verifyEmailChange(change.original, oldCode);
+          change.oldVerified = true;
+          emailChangeOldCode.readOnly = true;
+        }
+        await window.__gpawayCloud.verifyEmailChange(change.requested, newCode);
+        const confirmed = await window.__gpawayCloud.currentEmail();
+        if (confirmed?.toLowerCase() !== change.requested.toLowerCase()) throw new Error('Email change is incomplete');
+        window.__gpawayActiveAccount.username = confirmed;
+        if (profileEmailValue) profileEmailValue.textContent = confirmed;
+        syncAccountBadge();
+        if (emailChange === change && emailChangeDialog.open) await window.__gpawayCloseDialog(emailChangeDialog);
+        window.__gpawayAnnounce?.('电子邮件已更换。');
+      } catch {
+        if (emailChange === change) emailChangeStatus.textContent = '验证未完成，请检查两封邮件中的验证码并重试。';
+      } finally {
+        emailChangeSubmit.disabled = false;
+      }
     });
     profileCancelEmailBtn?.addEventListener('click', () => setEmailEditing(false));
     profileEmailInput?.addEventListener('keydown', (e) => {
@@ -1333,25 +1336,27 @@
       if (e.animationName === 'auth-shake') form.classList.remove('is-shaking');
     });
 
+    let verifiedEmail;
     function openPasswordStep() {
-      const u = userInput.value.trim();
-      if (!u) {
-        showError('请先输入用户名。');
+      if (!userInput.validity.valid) {
+        showError('请输入有效的电子邮件地址。');
         userInput.focus();
-        return false;
+        return;
+      }
+      if (mode === 'register' && verifiedEmail !== userInput.value.trim()) {
+        openEmailVerification('register');
+        return;
       }
       showError('');
       passStepOpen = true;
-      lastStepOpenAt = Date.now();
-      setAuthReveal(forgotRow, true);
+      setAuthReveal(forgotRow, mode === 'login');
       setAuthReveal(passReveal, true);
+      setAuthReveal(confirmReveal, mode === 'register');
       stepNextBtn.classList.add('is-done');
       stepNextBtn.tabIndex = -1;
-      cardSubtitle.textContent = '请输入账号 ' + u + ' 的密码。';
-      setTimeout(() => {
-        if (mode === 'login' && passStepOpen) window.__gpawaySafeFocus?.(passInput, { preventScroll: true });
-      }, reduceMotion.matches ? 0 : 90);
-      return true;
+      submitBtn.textContent = mode === 'register' ? '创建账号并登录' : '登录';
+      cardSubtitle.textContent = mode === 'register' ? '邮箱已验证，请设置密码。' : '请输入电子邮件对应的密码。';
+      passInput.focus({ preventScroll: true });
     }
 
     const forgotRow = document.getElementById('auth-forgot-row');
@@ -1374,20 +1379,24 @@
       passInput.value = '';
       confirmInput.value = '';
       resetAgreementState();
-      passStepOpen = registering || mobile;
+      if (verifiedEmail) {
+        verifiedEmail = undefined;
+        void window.__gpawayCloud?.discardPending().catch(() => {});
+      }
+      userInput.readOnly = false;
+      passInput.autocomplete = registering ? 'new-password' : 'current-password';
+      passStepOpen = false;
       userReveal.classList.remove('is-collapsed');
-      setAuthReveal(forgotRow, mobile && !registering);
+      setAuthReveal(forgotRow, false);
       setAuthReveal(passReveal, passStepOpen);
-      setAuthReveal(confirmReveal, registering);
-      setAuthReveal(agreeReveal, registering);
+      setAuthReveal(confirmReveal, false);
+      setAuthReveal(agreeReveal, false);
       setAuthReveal(authTerms, !registering);
       stepNextBtn.classList.toggle('is-done', passStepOpen);
       stepNextBtn.tabIndex = passStepOpen ? -1 : 0;
       cardTitle.textContent = registering ? '创建账号' : '账号登录';
-      cardSubtitle.textContent = registering
-        ? '设置新账号并阅读用户协议。'
-        : (mobile ? '请输入用户名与密码以继续。' : '请输入用户名以继续。');
-      submitBtn.textContent = registering ? '创建账号并登录' : '登录';
+      cardSubtitle.textContent = registering ? '先验证电子邮件，再设置密码。' : '请输入电子邮件地址以继续。';
+      submitBtn.textContent = registering ? '验证电子邮件' : '继续';
       if (!form.contains(document.activeElement)) window.__gpawaySafeFocus?.(userInput, { preventScroll: true });
     }
 
@@ -1480,6 +1489,7 @@
       if (!button || googleButton !== button) return;
       clearTimeout(googleResetTimer);
       setProviderBusy(button, '', false);
+      button.removeAttribute('data-google-spinner');
       googleButton = undefined;
     }
     window.addEventListener('pageshow', () => resetGoogleButton());
@@ -1488,6 +1498,7 @@
       if (googleButton) return;
       googleButton = button;
       setProviderBusy(button, '正在登录…', true);
+      button.setAttribute('data-google-spinner', '');
       googleResetTimer = setTimeout(() => {
         resetGoogleButton(button);
         window.__gpawayAnnounce?.('Google 登录暂未跳转，请重试。');
@@ -1509,16 +1520,40 @@
     const emailCodeHelp = document.getElementById('auth-email-code-help');
     let emailRequest;
     let sentAddress;
+    let emailPurpose = 'login';
+    let pendingResetEmail;
+    const emailTitle = document.getElementById('auth-email-title');
+    const emailPasswordFields = document.getElementById('auth-email-password-fields');
+    const emailNewPassword = document.getElementById('auth-email-new-password');
+    const emailConfirmPassword = document.getElementById('auth-email-confirm-password');
 
     function resetEmailCode() {
       sentAddress = undefined;
       emailCode.value = '';
       emailCodeFields.hidden = true;
+      emailPasswordFields.hidden = true;
+      emailNewPassword.value = '';
+      emailConfirmPassword.value = '';
       emailSubmit.textContent = '发送验证码';
       emailError.hidden = true;
     }
+
+    function openEmailVerification(purpose) {
+      if (!window.__gpawayCloud) {
+        showError('云端账号暂不可用，请刷新后重试。');
+        return;
+      }
+      emailPurpose = purpose;
+      resetEmailCode();
+      emailAddress.value = userInput.value.trim();
+      emailTitle.textContent = { login: '通过电子邮件验证码登录', register: '验证注册邮箱', reset: '通过邮箱找回密码' }[purpose];
+      window.__gpawayOpenDialog(emailDialog);
+    }
+
     emailDialog.addEventListener('close', () => {
       emailRequest = undefined;
+      if (pendingResetEmail) void window.__gpawayCloud.discardPending().catch(() => {});
+      pendingResetEmail = undefined;
       setProviderBusy(emailSubmit, '', false);
       emailAddress.readOnly = false;
       resetEmailCode();
@@ -1528,48 +1563,76 @@
       event.preventDefault();
       if (emailRequest) return;
       emailError.hidden = true;
-      if (!emailAddress.validity.valid) {
-        emailError.textContent = '请输入有效的电子邮件地址。';
-        emailError.hidden = false;
-        emailAddress.focus();
-        return;
-      }
       const address = emailAddress.value.trim();
       const token = emailCode.value.trim();
       const verifying = address === sentAddress;
-      if (verifying && !/^\d{6,10}$/.test(token)) {
-        emailError.textContent = '请输入邮件中的数字验证码。';
+      if (!emailAddress.validity.valid || (verifying && !pendingResetEmail && !/^\d{6,10}$/.test(token))) {
+        emailError.textContent = emailAddress.validity.valid ? '请输入邮件中的数字验证码。' : '请输入有效的电子邮件地址。';
         emailError.hidden = false;
-        emailCode.focus();
+        return;
+      }
+      if (pendingResetEmail && (!emailNewPassword.validity.valid || emailNewPassword.value !== emailConfirmPassword.value)) {
+        emailError.textContent = '新密码至少需要 8 个字符，且两次输入须一致。';
+        emailError.hidden = false;
         return;
       }
       const request = {};
+      const purpose = emailPurpose;
       emailRequest = request;
       emailAddress.readOnly = true;
       setProviderBusy(emailSubmit, verifying ? '正在验证…' : '正在发送…', true);
       try {
-        if (verifying) {
-          await window.__gpawayCloud.verifyEmailCode(address, token);
-          if (emailRequest === request && emailDialog.open) await window.__gpawayCloseDialog(emailDialog);
-        } else {
-          await window.__gpawayCloud.sendEmailCode(address);
+        if (!verifying) {
+          await window.__gpawayCloud.sendEmailCode(address, purpose === 'register');
           if (emailRequest !== request || !emailDialog.open) return;
           sentAddress = address;
           emailCodeFields.hidden = false;
           emailCodeHelp.textContent = '验证码已发送，请查看邮箱。';
-          emailSubmit.textContent = '验证并登录';
+          emailSubmit.textContent = purpose === 'login' ? '验证并登录' : '验证邮箱';
           emailCode.focus();
+          return;
         }
-      } catch {
+        if (!pendingResetEmail) {
+          await window.__gpawayCloud.verifyEmailCode(address, token);
+          if (emailRequest !== request || !emailDialog.open) {
+            await window.__gpawayCloud.discardPending();
+            return;
+          }
+        }
+        if (purpose === 'reset' && !pendingResetEmail) {
+          pendingResetEmail = address;
+          emailCodeFields.hidden = true;
+          emailPasswordFields.hidden = false;
+          emailSubmit.textContent = '保存新密码';
+          emailNewPassword.focus();
+          return;
+        }
+        if (purpose === 'reset') {
+          await window.__gpawayCloud.setVerifiedPassword(emailNewPassword.value);
+          pendingResetEmail = undefined;
+          await window.__gpawayCloud.discardPending();
+          await window.__gpawayCloseDialog(emailDialog);
+          window.__gpawayAnnounce?.('密码已重置，请使用新密码登录。');
+        } else if (purpose === 'register') {
+          verifiedEmail = address;
+          userInput.value = address;
+          userInput.readOnly = true;
+          await window.__gpawayCloseDialog(emailDialog);
+          openPasswordStep();
+        } else {
+          await window.__gpawayCloseDialog(emailDialog);
+          await window.__gpawayCloud.finishEmailLogin();
+        }
+      } catch (error) {
         if (emailRequest !== request || !emailDialog.open) return;
-        emailError.textContent = verifying
-          ? '验证码有误或已过期。请核对，或关闭弹窗后重新获取。'
-          : '验证码发送失败，请稍后重试。';
+        emailError.textContent = error?.status === 429
+          ? '验证码请求过于频繁，请稍等一分钟再试。'
+          : (verifying ? '验证或保存失败。请核对验证码，或重新获取后再试。' : '验证码发送失败，请稍后重试。');
         emailError.hidden = false;
       } finally {
         if (emailRequest === request) {
           emailRequest = undefined;
-          emailAddress.readOnly = false;
+          emailAddress.readOnly = Boolean(pendingResetEmail);
           setProviderBusy(emailSubmit, '', false);
         }
       }
@@ -1577,14 +1640,8 @@
 
     authPage.querySelectorAll('[data-auth-provider]').forEach(button => {
       button.addEventListener('click', () => {
-        if (window.__gpawayCloud) {
-          if (button.classList.contains('auth-provider-email')) {
-            button.setAttribute('aria-controls', emailDialog.id);
-            emailError.hidden = true;
-            window.__gpawayOpenDialog(emailDialog);
-          } else {
-            void loginWithGoogle(button);
-          }
+        if (button.dataset.authProvider === 'google' && window.__gpawayCloud) {
+          void loginWithGoogle(button);
           return;
         }
         if (providerNotice.hasAttribute('data-glisse-ready')) {
@@ -1599,52 +1656,16 @@
     });
     mAuthCloseBtn.addEventListener('click', returnToWelcome);
 
-    /* Inline → button inside Username advances smoothly to Password without any error */
-    stepNextBtn.addEventListener('click', () => {
-      if (mode === 'login') openPasswordStep();
-    });
-
-    /* Enter key progression: Username -> Password -> Confirm Password (NEVER premature password error!) */
-    userInput.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (mode === 'login') {
-        if (!passStepOpen) openPasswordStep();
-        else {
-          if (!userInput.value.trim()) { showError('请先输入用户名。'); return; }
-          showError('');
-          lastStepOpenAt = Date.now();
-          passInput.focus();
-        }
-      } else {
-        if (!userInput.value.trim()) { showError('请先输入用户名。'); return; }
-        showError('');
-        passInput.focus();
-      }
-    });
-    userInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    });
-
-    passInput.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter') return;
-      if (mode === 'register') {
-        e.preventDefault();
-        e.stopPropagation();
-        if (!passInput.value) { showError('请设置密码。'); return; }
-        showError('');
-        confirmInput.focus();
-      }
-    });
-    passInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter' && mode === 'register') {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+    stepNextBtn.addEventListener('click', openPasswordStep);
+    userInput.addEventListener('input', () => {
+      if (!passStepOpen) return;
+      passStepOpen = false;
+      passInput.value = '';
+      setAuthReveal(passReveal, false);
+      setAuthReveal(forgotRow, false);
+      stepNextBtn.classList.remove('is-done');
+      stepNextBtn.tabIndex = 0;
+      submitBtn.textContent = '继续';
     });
 
     /* Anti-Strong-Password masking for iOS Safari (-webkit-text-security: disc on type="text") */
@@ -1658,76 +1679,9 @@
         el.type = masked ? 'password' : 'text';
       }
     }
-    const fpDialog = document.getElementById('forgot-password-dialog');
-    const fpForm = document.getElementById('forgot-password-form');
-    const fpUser = document.getElementById('fp-user');
-    const fpVerify = document.getElementById('fp-verify');
-    const fpNext = document.getElementById('fp-next');
-    const fpConfirm = document.getElementById('fp-confirm');
-    const fpError = document.getElementById('fp-error');
-    const resetSuccess = document.getElementById('password-reset-success');
-    resetSuccess.addEventListener('close', () => window.__gpawaySafeFocus?.(passInput, { preventScroll: true }));
-    const authForgotBtn = document.getElementById('auth-forgot-btn');
-    [passInput, confirmInput, cpCurrent, cpNext, cpConfirm, delAcctPass, fpNext, fpConfirm].forEach(el => setMaskedInput(el, true));
-
-    authForgotBtn?.addEventListener('click', () => {
-      if (fpUser) fpUser.value = (userInput?.value || '').trim();
-      if (fpVerify) fpVerify.value = '';
-      if (fpNext) fpNext.value = '';
-      if (fpConfirm) fpConfirm.value = '';
-      if (fpError) fpError.textContent = '';
-      window.__gpawayOpenDialog?.(fpDialog);
-    });
-    fpDialog?.querySelectorAll('[data-close]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (window.__gpawayCloseDialog) window.__gpawayCloseDialog(fpDialog);
-        else fpDialog.close();
-      });
-    });
-    [fpUser, fpVerify, fpNext, fpConfirm].forEach(el => el?.addEventListener('input', () => { if (fpError) fpError.textContent = ''; }));
-    fpForm?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (fpDialog.dataset.closing) return;
-      const uname = (fpUser?.value || '').trim();
-      const verifyVal = (fpVerify?.value || '').trim();
-      const nextPwd = fpNext?.value || '';
-      const confPwd = fpConfirm?.value || '';
-      if (!uname) { fpError.textContent = '请输入需要重置密码的用户名。'; return; }
-      const accounts = readAccounts();
-      const target = Object.hasOwn(accounts, uname) ? accounts[uname] : null;
-      if (!target || target.deleted) {
-        fpError.textContent = '未找到该用户名，请核对后重试。';
-        return;
-      }
-      if (!verifyVal) {
-        fpError.textContent = '请输入绑定的电子邮件地址或管理员密钥。';
-        return;
-      }
-      const boundEmail = (target.email || readProfile({ username: uname, keyId: target.keyId }).email || '').trim().toLowerCase();
-      const emailMatched = Boolean(boundEmail) && verifyVal.toLowerCase() === boundEmail;
-      const adminMatched = verifyVal === 'Silasity';
-      if (!emailMatched && !adminMatched) {
-        fpError.textContent = boundEmail ? '电子邮件或管理员密钥不匹配，请重新核对。' : '该账号未绑定电子邮件，请输入管理员密钥重置。';
-        return;
-      }
-      if (!nextPwd) { fpError.textContent = '请输入新密码。'; return; }
-      if (nextPwd !== confPwd) { fpError.textContent = '两次输入的新密码不一致。'; return; }
-      const salt = randomSalt();
-      const hash = sha256(uname + ':' + salt + ':' + nextPwd);
-      accounts[uname] = { ...target, salt, hash, updatedAt: Date.now() };
-      try { saveAccounts(accounts); } catch {
-        fpError.textContent = '本地存储不可用，无法保存新密码。';
-        return;
-      }
-      if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(fpDialog);
-      else fpDialog.close();
-      userInput.value = uname;
-      passInput.value = '';
-      fpNext.value = '';
-      fpConfirm.value = '';
-      if (window.__gpawayOpenDialog) window.__gpawayOpenDialog(resetSuccess);
-      else resetSuccess.showModal();
-    });
+    document.getElementById('auth-forgot-btn').addEventListener('click', () => openEmailVerification('reset'));
+    document.getElementById('auth-use-code').addEventListener('click', () => openEmailVerification('login'));
+    [passInput, confirmInput, cpCurrent, cpNext, cpConfirm, delAcctPass].forEach(el => setMaskedInput(el, true));
 
     /* Lock pinch-to-zoom on iOS Safari */
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => {
@@ -1777,111 +1731,45 @@
       }, exitMs);
     }
 
+    window.__gpawayReadCloudAgreement = () => new Promise(resolve => {
+      resetAgreementState();
+      openAgreementModal(false);
+      agreeDialog.addEventListener('close', () => resolve(agreementReadDone && Boolean(agreeCheck.checked)), { once: true });
+    });
     window.__gpawayEnterCloud = enterAppRoute;
 
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (transitioning) return;
-      const u = userInput.value.trim();
-
-      if (mode === 'login') {
-        /* If user clicked "登录" or pressed Enter right after typing username (before entering password),
-           smoothly jump to password step instead of prematurely crying "password wrong"! */
-        if (!passStepOpen) {
-          openPasswordStep();
-          return;
-        }
-        if (Date.now() - lastStepOpenAt < 300) {
-          showError('');
-          passInput.focus();
-          return;
-        }
-        const p = passInput.value;
-        if (!u) {
-          showError('请先输入用户名。');
-          userInput.focus();
-          return;
-        }
-        if (document.activeElement === userInput && !p) {
-          showError('');
-          passInput.focus();
-          return;
-        }
-        if (!p) {
-          showError('请输入密码。');
-          passInput.focus();
-          return;
-        }
-        const verified = verifyCredentials(u, p);
-        if (!verified) {
-          showError('用户名或密码不正确，请重新输入。');
-          triggerShake();
-          passInput.select();
-          return;
-        }
-        enterAppRoute(verified);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (transitioning || submitBtn.disabled) return;
+      if (!passStepOpen) { openPasswordStep(); return; }
+      if (!window.__gpawayCloud || !userInput.validity.valid || !passInput.value) {
+        showError('请输入有效的电子邮件地址和密码。');
         return;
       }
-
-      /* Create Account mode — free registration with mandatory 15s User Agreement */
-      const p = passInput.value;
-      const c = confirmInput.value;
-      /* Admin ephemeral mode: username & password both "Silasity" -> bypass agreement, unlimited creates, auto-delete on logout */
-      if (u === 'Silasity' && p === 'Silasity' && (!c || c === 'Silasity')) {
-        const keyId = 'acct-admin-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-        enterAppRoute({ username: 'Silasity', keyId, isAdminEphemeral: true }, true);
+      if (mode === 'register' && (passInput.value.length < 8 || passInput.value !== confirmInput.value)) {
+        showError('密码至少需要 8 个字符，且两次输入须一致。');
         return;
       }
-      if (!u) { showError('请输入用户名。'); window.__gpawaySafeFocus?.(userInput); return; }
-      if (!p) { showError('请设置密码。'); window.__gpawaySafeFocus?.(passInput); return; }
-      if (!c) { showError('请再次确认密码。'); window.__gpawaySafeFocus?.(confirmInput); return; }
-      if (p !== c) {
-        showError('两次输入的密码不一致，请重新确认。');
+      showError('');
+      submitBtn.disabled = true;
+      try {
+        if (mode === 'register') {
+          if (verifiedEmail !== userInput.value.trim()) return;
+          await window.__gpawayCloud.setVerifiedPassword(passInput.value);
+          verifiedEmail = undefined;
+          await window.__gpawayCloud.finishEmailLogin();
+        } else {
+          await window.__gpawayCloud.passwordLogin(userInput.value.trim(), passInput.value);
+        }
+      } catch {
+        showError(mode === 'register' ? '暂时无法创建账号，请重试。' : '电子邮件或密码不正确，或登录暂不可用。');
         triggerShake();
-        confirmInput.select();
-        return;
+      } finally {
+        if (!transitioning) submitBtn.disabled = false;
       }
-      if (!agreementReadDone || !agreeCheck?.checked) {
-        showError('请先点击阅读并勾选同意《用户协议与免责声明》。');
-        triggerShake();
-        return;
-      }
-      const accounts = readAccounts();
-      const existing = Object.hasOwn(accounts, u) ? accounts[u] : null;
-      if (existing && !existing.deleted) {
-        showError('该用户名已存在，请直接登录或更换用户名。');
-        triggerShake();
-        userInput.select();
-        return;
-      }
-      const salt = randomSalt();
-      const hash = sha256(u + ':' + salt + ':' + p);
-      const keyId = 'acct-' + hash.slice(0, 16);
-      accounts[u] = { username: u, salt, hash, keyId, createdAt: Date.now() };
-      try { saveAccounts(accounts); } catch {
-        showError('本地存储不可用，无法保存账号信息。');
-        triggerShake();
-        return;
-      }
-      enterAppRoute({ username: u, keyId }, true);
     });
 
-    /* Settings -> Logout (ephemeral Silasity admin auto-deletes without prompt) */
-    lockBtn?.addEventListener('click', () => {
-      const acct = window.__gpawayActiveAccount;
-      if (acct?.isAdminEphemeral) {
-        if (transitioning) return;
-        transitioning = true;
-        try {
-          Object.keys(localStorage).forEach((k) => {
-            if (k.includes(acct.keyId)) localStorage.removeItem(k);
-          });
-        } catch {}
-        leaveToAuthPage();
-        return;
-      }
-      window.__gpawayOpenLogoutDialog?.();
-    });
+    lockBtn?.addEventListener('click', () => window.__gpawayOpenLogoutDialog?.());
 
     logoutForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1899,56 +1787,31 @@
       leaveToAuthPage();
     });
 
-    /* Settings -> Change Password */
     openChangePwBtn?.addEventListener('click', () => {
-      if (window.__gpawayActiveAccount?.cloud) {
-        window.__gpawayAnnounce?.('云端账号通过 Google 或邮箱验证码验证。');
-        return;
-      }
-      cpCurrent.value = '';
-      cpNext.value = '';
-      cpConfirm.value = '';
+      cpForm.reset();
       cpError.textContent = '';
       window.__gpawayOpenDialog?.(cpDialog);
-      setTimeout(() => window.__gpawaySafeFocus?.(cpCurrent), 60);
     });
-    [cpCurrent, cpNext, cpConfirm].forEach(el => el?.addEventListener('input', () => { cpError.textContent = ''; }));
-    cpForm?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const acct = window.__gpawayActiveAccount;
-      if (!acct) return;
-      const cur = cpCurrent.value;
-      const next = cpNext.value;
-      const conf = cpConfirm.value;
-      if (!cur) { cpError.textContent = '请输入当前密码或管理员密钥。'; window.__gpawaySafeFocus?.(cpCurrent); return; }
-      if (cur !== 'Silasity' && !verifyCredentials(acct.username, cur)) {
-        cpError.textContent = '当前密码或管理员密钥不正确，请重新输入。';
-        window.__gpawaySafeFocus?.(cpCurrent);
+    cpForm?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const submit = cpForm.querySelector('button[type=submit]');
+      if (submit.disabled) return;
+      if (!cpCurrent.value || cpNext.value.length < 8 || cpNext.value !== cpConfirm.value) {
+        cpError.textContent = '请输入当前密码，并确认两次新密码相同且至少 8 个字符。';
         return;
       }
-      if (!next) { cpError.textContent = '请输入新密码。'; window.__gpawaySafeFocus?.(cpNext); return; }
-      if (next !== conf) {
-        cpError.textContent = '两次输入的新密码不一致。';
-        cpConfirm.select();
-        return;
+      submit.disabled = true;
+      cpError.textContent = '';
+      try {
+        await window.__gpawayCloud.changePassword(cpCurrent.value, cpNext.value);
+        cpForm.reset();
+        await window.__gpawayCloseDialog(cpDialog);
+        window.__gpawayAnnounce?.('密码已更新。');
+      } catch {
+        cpError.textContent = '更改失败，请检查当前密码，或退出后通过邮箱找回密码。';
+      } finally {
+        submit.disabled = false;
       }
-      const accounts = readAccounts();
-      const salt = randomSalt();
-      const hash = sha256(acct.username + ':' + salt + ':' + next);
-      accounts[acct.username] = {
-        username: acct.username,
-        salt,
-        hash,
-        keyId: acct.keyId,
-        updatedAt: Date.now()
-      };
-      try { saveAccounts(accounts); } catch {
-        cpError.textContent = '本地存储不可用，无法保存新密码。';
-        return;
-      }
-      if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(cpDialog);
-      else cpDialog.close();
-      window.__gpawayAnnounce?.('密码已更新');
     });
 
     /* Settings -> Delete Account (password-verified, deletes credentials + scoped data) */
@@ -1965,42 +1828,8 @@
         });
         return;
       }
-      delAcctLabel.textContent = acct.username;
-      delAcctPass.value = '';
-      delAcctError.textContent = '';
-      window.__gpawayOpenDialog?.(delAcctDialog);
-      setTimeout(() => window.__gpawaySafeFocus?.(delAcctPass), 60);
     });
     delAcctPass?.addEventListener('input', () => { delAcctError.textContent = ''; });
-    delAcctForm?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (transitioning) return;
-      const acct = window.__gpawayActiveAccount;
-      if (!acct) return;
-      const pwd = delAcctPass.value;
-      if (!pwd) { delAcctError.textContent = '请输入当前密码或管理员密钥以确认删除。'; window.__gpawaySafeFocus?.(delAcctPass); return; }
-      if (pwd !== 'Silasity' && !verifyCredentials(acct.username, pwd)) {
-        delAcctError.textContent = '密码或管理员密钥不正确，无法删除账号。';
-        window.__gpawaySafeFocus?.(delAcctPass);
-        return;
-      }
-      transitioning = true;
-      try {
-        localStorage.removeItem('gpaway.v1:' + acct.keyId);
-        localStorage.removeItem(profileKey(acct));
-        const accounts = readAccounts();
-        delete accounts[acct.username];
-        saveAccounts(accounts);
-      } catch {
-        transitioning = false;
-        delAcctError.textContent = '删除账号时发生错误，请稍后重试。';
-        return;
-      }
-      if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(delAcctDialog);
-      else delAcctDialog.close();
-      leaveToAuthPage();
-    });
-
     if (window.__gpawayActiveAccount) {
       syncAccountBadge();
       checkCurrentTermPrompt(260);

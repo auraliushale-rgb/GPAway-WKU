@@ -7,7 +7,7 @@
   <title>GPAway · 我的学业</title>
   <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261204-email-code">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261204-cloud-identity">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./favicon.png">
     <meta name="theme-color" content="#F5F6F8">
@@ -15,19 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="GPAway">
   <meta name="format-detection" content="telephone=no">
-  <script>
-  (() => {
-    try {
-      const raw = sessionStorage.getItem('gpaway.session.v1');
-      if (raw) {
-        const sess = JSON.parse(raw);
-        if (sess && typeof sess.username === 'string' && typeof sess.keyId === 'string') {
-          window.__gpawayActiveAccount = sess;
-        }
-      }
-    } catch {}
-  })();
-  </script>
+
 </head>
 <body>
   <div class="lg-ambient-blobs" data-glisse-backdrop aria-hidden="true">
@@ -100,15 +88,21 @@
       </div>
 
       <div class="mobile-auth-cta" id="mobile-auth-cta">
-        <button type="button" class="auth-provider-button auth-password-entry" id="m-open-login">通过密码登录</button>
+        <button type="button" class="auth-provider-button auth-password-entry" id="m-open-login">使用电子邮件</button>
         <section class="auth-provider-section" aria-labelledby="mobile-provider-heading">
           <p id="mobile-provider-heading" class="auth-provider-heading">其他登录方式</p>
           <div class="auth-provider-options">
-            <button class="auth-provider-button" type="button" data-auth-provider aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+            <button class="auth-provider-button" type="button" data-auth-provider="google" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
               <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
               <span class="auth-provider-label"><span>使用</span> <span lang="en">Google</span> <span>继续</span></span>
             </button>
-            <button class="auth-provider-button auth-provider-email" type="button" data-auth-provider aria-haspopup="dialog" aria-controls="auth-provider-unavailable">使用个人电子邮件</button>
+            <button class="auth-provider-button" type="button" data-auth-provider="microsoft" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+              <span class="auth-microsoft-mark" aria-hidden="true"></span><span>使用 <span lang="en">Microsoft</span> 继续</span>
+            </button>
+            <button class="auth-provider-button" type="button" data-auth-provider="apple" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+              <img src="./assets/apple-sign-in.png" width="20" height="20" alt="">
+              <span>使用 <span lang="en">Apple</span> 继续</span>
+            </button>
           </div>
         </section>
         <p class="m-cta-terms">继续即表示您同意 GPAway 的<button type="button" id="m-open-terms" class="auth-terms-link" data-open-public-terms aria-haspopup="dialog" aria-controls="agreement-dialog">《用户协议与免责声明》</button>。</p>
@@ -121,7 +115,7 @@
         <div class="auth-card-head">
           <img class="mobile-auth-logo" src="./assets/gpaway-wordmark.png" width="179" height="50" alt="GPAway">
           <h2 id="auth-card-title">账号登录</h2>
-          <p id="auth-card-subtitle">请输入用户名与密码以继续。</p>
+          <p id="auth-card-subtitle">请输入电子邮件地址以继续。</p>
         </div>
 
         <div class="auth-tabs" id="auth-tabs" role="tablist" aria-label="账号操作" data-mode="login">
@@ -134,10 +128,10 @@
           <div id="auth-user-reveal" class="auth-reveal" style="margin-top:0">
             <div class="auth-reveal-inner">
               <label class="auth-field">
-                <span>用户名</span>
+                <span>电子邮件地址</span>
                 <div class="auth-input-wrap">
-                  <input id="auth-user" type="text" lang="en" inputmode="latin" autocapitalize="none" autocorrect="off" placeholder="请输入用户名" autocomplete="off" data-lpignore="true" spellcheck="false" maxlength="24" required>
-                  <button type="button" id="auth-step-next" class="auth-step-next" aria-label="继续输入密码" title="继续输入密码">→</button>
+                  <input id="auth-user" type="email" inputmode="email" autocapitalize="none" autocorrect="off" placeholder="请输入电子邮件地址" autocomplete="username" required>
+                  <button type="button" id="auth-step-next" class="auth-step-next" aria-label="继续" title="继续">→</button>
                 </div>
               </label>
             </div>
@@ -154,6 +148,7 @@
               </label>
               <div class="auth-forgot-row auth-reveal is-collapsed" id="auth-forgot-row" inert>
                 <div class="auth-reveal-inner">
+                  <button type="button" id="auth-use-code" class="auth-forgot-link">其他验证方式</button>
                   <button type="button" id="auth-forgot-btn" class="auth-forgot-link">忘记密码？</button>
                 </div>
               </div>
@@ -187,11 +182,17 @@
         <section class="auth-provider-section" aria-labelledby="auth-provider-heading">
           <p id="auth-provider-heading" class="auth-provider-heading">其他登录方式</p>
           <div class="auth-provider-options">
-            <button class="auth-provider-button" type="button" data-auth-provider aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+            <button class="auth-provider-button" type="button" data-auth-provider="google" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
               <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
               <span class="auth-provider-label"><span>使用</span> <span lang="en">Google</span> <span>继续</span></span>
             </button>
-            <button class="auth-provider-button auth-provider-email" type="button" data-auth-provider aria-haspopup="dialog" aria-controls="auth-provider-unavailable">使用个人电子邮件</button>
+            <button class="auth-provider-button" type="button" data-auth-provider="microsoft" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+              <span class="auth-microsoft-mark" aria-hidden="true"></span><span>使用 <span lang="en">Microsoft</span> 继续</span>
+            </button>
+            <button class="auth-provider-button" type="button" data-auth-provider="apple" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+              <img src="./assets/apple-sign-in.png" width="20" height="20" alt="">
+              <span>使用 <span lang="en">Apple</span> 继续</span>
+            </button>
           </div>
         </section>
         <div class="auth-footnote-reveal">
@@ -212,8 +213,8 @@
         <ol class="agreement-list">
           <li><strong>服务主体与非官方声明。</strong>本服务是面向温州肯恩大学学生的独立学业管理工具，用于整理选课与修读记录、规划学业进度和估算绩点。本服务与温州肯恩大学或美国肯恩大学无隶属关系，未获校方授权或背书。</li>
           <li><strong>课程数据与资料来源。</strong>站内收录已整理的全部 21 个本科专业及方向的四年培养计划、20 项辅修要求，以及美方和中方课程资料。各专业培养计划和辅修要求均提供学校原版 PDF 下载。原版文件的适用年级、课程要求与审批状态以文件本身为准。</li>
-          <li><strong>账号创建与访问安全。</strong>您可创建本地账号管理学业记录。请妥善保管用户名、密码和备份文件。密码重置依赖当前浏览器中保存的账号与验证信息，云端账号通过 Google 或邮箱验证码验证。</li>
-          <li><strong>学业数据与同步。</strong>课程记录、成绩、个人资料和账号信息保存在当前浏览器的本地存储（<code>localStorage</code>）中。登录云端账号后，学业记录还会同步至 Supabase（东京），供本人在其他设备访问。云端登录会处理电子邮件地址与会话，Google 登录由 Google 验证，邮箱验证码由邮件服务发送。您可在「设置 → 数据备份」中导出或导入记录。</li>
+          <li><strong>账号创建与访问安全。</strong>请使用电子邮件地址或 Google 登录。找回密码或更换电子邮件时需要验证邮箱。</li>
+          <li><strong>学业数据与同步。</strong>学业记录、自定义姓名和头像存储在 Supabase（东京），供本人在其他设备访问。浏览器会保存本机缓存。云端登录会处理电子邮件地址与会话，Google 登录由 Google 验证，邮箱验证码由邮件服务发送。您可在「设置 → 数据备份」中导出或导入记录。</li>
           <li><strong>准确性声明与教务核对义务。</strong>培养方案、先修关系、学分要求及美方和中方绩点规则均可能随官方政策或适用年级变化。<strong>站内课程计划、辅修要求、学分统计及绩点结果仅供参考。</strong>选课、专业变更、学分认定、辅修资格与毕业审核以适用于您的学校教务记录及最新官方文件为准。</li>
           <li><strong>测试版功能与同步插件。</strong>标注为「仍在测试」的课程同步功能及配套浏览器插件属于实验性辅助工具，按「现状」提供，可能随时调整或中断。插件仅在您主动触发时于本地读取当前已登录教务页面的可见课程信息，绝不读取、记录或传输您的学校教务账号凭证；您应对同步导入后的每一条课程与成绩记录进行人工核对。</li>
           <li><strong>合理使用规范。</strong>您仅可将本服务用于个人合法的学业规划用途。您不得对本服务进行恶意攻击、逆向滥用，亦不得借助本服务或配套插件从事任何违反学校规章制度、干扰官方教务系统正常运行或侵犯他人合法权益的活动。</li>
@@ -234,28 +235,6 @@
     </form>
   </dialog>
 
-  <dialog id="forgot-password-dialog" aria-labelledby="forgot-password-title">
-    <form id="forgot-password-form" novalidate>
-      <header class="dialog-head">
-        <div><p class="kicker">账号安全</p><h2 id="forgot-password-title">重置登录密码</h2></div>
-        <button type="button" class="close" data-close aria-label="关闭重置密码">×</button>
-      </header>
-      <div class="dialog-body">
-        <section class="form-section">
-          <label><span>用户名</span><input id="fp-user" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" placeholder="请输入需要重置密码的用户名" maxlength="24"></label>
-          <label><span>身份验证</span><small class="field-subhint">输入已绑定的电子邮箱或管理员密钥即可验证</small><input id="fp-verify" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" placeholder="请输入已绑定的电子邮箱或管理员密钥" maxlength="64"></label>
-          <label><span>新密码</span><input id="fp-next" type="password" autocomplete="off" data-lpignore="true" placeholder="请输入新密码" maxlength="64"></label>
-          <label><span>确认新密码</span><input id="fp-confirm" type="password" autocomplete="off" data-lpignore="true" placeholder="请再次输入新密码" maxlength="64"></label>
-        </section>
-        <p id="fp-error" class="error" role="alert"></p>
-      </div>
-      <div class="dialog-actions">
-        <button type="button" class="button secondary" data-close>取消</button>
-        <button type="submit" class="button primary">确认重置</button>
-      </div>
-    </form>
-  </dialog>
-
   <dialog id="auth-email-dialog" aria-labelledby="auth-email-title">
     <form id="auth-email-form" novalidate>
       <header class="dialog-head">
@@ -270,6 +249,10 @@
           <label for="auth-email-code">邮箱验证码</label>
           <input id="auth-email-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" aria-describedby="auth-email-code-help">
         </div>
+        <div id="auth-email-password-fields" hidden>
+          <label>新密码<input id="auth-email-new-password" type="password" autocomplete="new-password" minlength="8" required></label>
+          <label>确认新密码<input id="auth-email-confirm-password" type="password" autocomplete="new-password" required></label>
+        </div>
         <p id="auth-email-error" class="error" role="alert" hidden></p>
       </div>
       <div class="dialog-actions">
@@ -280,14 +263,23 @@
   </dialog>
 
   <dialog id="auth-provider-unavailable" aria-labelledby="auth-provider-unavailable-title">
-    <header class="dialog-head"><h2 id="auth-provider-unavailable-title">功能尚未推送</h2></header>
+    <header class="dialog-head"><h2 id="auth-provider-unavailable-title">目前仅开放 Google 第三方登录</h2></header>
     <div class="dialog-actions"><button class="button primary" type="button" data-close autofocus>确定</button></div>
   </dialog>
 
-  <dialog id="password-reset-success" aria-labelledby="password-reset-success-title" aria-describedby="password-reset-success-message">
-    <header class="dialog-head"><h2 id="password-reset-success-title">密码重置成功</h2></header>
-    <div class="dialog-body"><p id="password-reset-success-message">请使用新密码登录。</p></div>
-    <div class="dialog-actions"><button type="button" class="button primary" data-close autofocus>返回登录</button></div>
+  <dialog id="cloud-email-change" aria-labelledby="cloud-email-change-title">
+    <form id="cloud-email-change-form" novalidate>
+      <header class="dialog-head"><h2 id="cloud-email-change-title">更换电子邮件</h2><button type="button" class="close" data-close aria-label="关闭">×</button></header>
+      <div class="dialog-body">
+        <label>新电子邮件地址<input id="cloud-email-new" type="email" required autocomplete="email"></label>
+        <div id="cloud-email-change-codes" hidden>
+          <label>原邮箱验证码<input id="cloud-email-old-code" inputmode="numeric" autocomplete="one-time-code"></label>
+          <label>新邮箱验证码<input id="cloud-email-new-code" inputmode="numeric" autocomplete="one-time-code"></label>
+        </div>
+        <p id="cloud-email-change-status" role="alert"></p>
+      </div>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close>取消</button><button type="submit" class="button primary">发送验证码</button></div>
+    </form>
   </dialog>
 
   <div id="app-shell" hidden>
@@ -447,16 +439,16 @@
 
             <div class="profile-detail-row">
               <div class="profile-row-left">
-                <strong>自定义用户名</strong>
+                <strong>自定义姓名</strong>
                 <span>个人资料中显示的自定义名称</span>
               </div>
               <div class="profile-row-right profile-name-slot" id="profile-name-slot">
                 <div class="profile-name-view">
                   <span id="profile-display-value" class="profile-value-text"></span>
-                  <button type="button" id="profile-edit-name-btn" class="profile-icon-btn" aria-label="编辑自定义用户名" title="编辑">✎</button>
+                  <button type="button" id="profile-edit-name-btn" class="profile-icon-btn" aria-label="编辑自定义姓名" title="编辑">✎</button>
                 </div>
                 <form id="profile-form" class="profile-inline-editor" novalidate>
-                  <input id="profile-display-name" type="text" maxlength="24" placeholder="输入自定义用户名">
+                  <input id="profile-display-name" type="text" maxlength="24" placeholder="输入自定义姓名">
                   <button type="submit" class="button primary profile-mini-btn">保存</button>
                   <button type="button" id="profile-cancel-name-btn" class="button secondary profile-mini-btn">取消</button>
                 </form>
@@ -465,18 +457,8 @@
 
             <div class="profile-detail-row">
               <div class="profile-row-left">
-                <strong>ID</strong>
-                <span>账户的唯一登录标识</span>
-              </div>
-              <div class="profile-row-right">
-                <span id="profile-username-label" class="profile-value-text"></span>
-              </div>
-            </div>
-
-            <div class="profile-detail-row">
-              <div class="profile-row-left">
                 <strong>电子邮件</strong>
-                <span>用于忘记密码时验证身份</span>
+                <span>用于登录和身份验证</span>
               </div>
               <div class="profile-row-right profile-name-slot" id="profile-email-slot">
                 <div class="profile-name-view">
@@ -912,7 +894,7 @@
       </header>
       <div class="dialog-body">
         <section class="form-section">
-          <label><span>当前密码</span><small class="field-subhint">忘记密码可输入管理员密钥</small><input id="cp-current" type="password" placeholder="请输入当前密码或管理员密钥" autocomplete="off" data-lpignore="true" maxlength="64"></label>
+          <label><span>当前密码</span><input id="cp-current" type="password" placeholder="请输入当前密码" autocomplete="off" data-lpignore="true" maxlength="64"></label>
           <label>新密码<input id="cp-next" type="password" placeholder="请输入新密码" autocomplete="off" data-lpignore="true" maxlength="64"></label>
           <label>确认新密码<input id="cp-confirm" type="password" placeholder="请再次输入新密码" autocomplete="off" data-lpignore="true" maxlength="64"></label>
           <p id="cp-error" class="dialog-error" role="alert" aria-live="polite"></p>
@@ -935,7 +917,7 @@
         <section class="form-section">
           <p class="muted">确定要永久删除账号 <strong id="delete-account-label"></strong> 吗？</p>
           <p class="field-hint">删除后将清除该账号的登录凭据及对应的全部本地学业记录，且无法撤销。</p>
-          <label style="margin-top:16px"><span>输入当前密码确认删除</span><small class="field-subhint">忘记密码可输入管理员密钥</small><input id="delete-account-pass" type="password" placeholder="请输入当前密码或管理员密钥" autocomplete="off" data-lpignore="true" maxlength="64"></label>
+          <label style="margin-top:16px"><span>输入当前密码确认删除</span><input id="delete-account-pass" type="password" placeholder="请输入当前密码" autocomplete="off" data-lpignore="true" maxlength="64"></label>
           <p id="delete-account-error" class="dialog-error" role="alert" aria-live="polite"></p>
         </section>
       </div>
@@ -1038,9 +1020,9 @@
   <script src="./assets/ge-catalog.js?v=20261203-dialog-motion" defer></script>
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
-  <script src="./assets/core-app.js?v=20261204-email-code" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261204-email-code" defer></script>
-  <script src="./assets/cloud-account.js?v=20261204-email-code" defer></script>
-  <script src="./assets/glisse-ui.js?v=20261204-glass-surfaces" defer></script>
+  <script src="./assets/core-app.js?v=20261204-cloud-identity" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261204-cloud-identity" defer></script>
+  <script src="./assets/cloud-account.js?v=20261204-cloud-identity" defer></script>
+  <script src="./assets/glisse-ui.js?v=20261204-cloud-identity" defer></script>
 </body>
 </html>

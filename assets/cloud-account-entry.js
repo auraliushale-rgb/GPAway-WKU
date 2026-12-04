@@ -5,6 +5,10 @@ let client;
 let active;
 let pushTimer;
 let saveInFlight;
+let pendingUser;
+let profileWrites = Promise.resolve();
+const pendingKey = 'gpaway.pending-email-verification';
+const agreementVersion = '2026-12-04-cloud';
 
 function notify(message) {
   window.__gpawayAnnounce?.(message);
@@ -52,7 +56,23 @@ async function flushSave() {
 
 async function attach(user) {
   if (!user || active?.id === user.id) return;
+  if (user.user_metadata?.gpaway_agreement !== agreementVersion) {
+    if (!await window.__gpawayReadCloudAgreement()) {
+      await client.auth.signOut({ scope: 'local' });
+      return;
+    }
+    const { data, error } = await client.auth.updateUser({ data: { gpaway_agreement: agreementVersion } });
+    if (error) throw error;
+    user = data.user;
+  }
   const keyId = 'cloud-' + user.id;
+  const profileKey = 'gpaway.profile.v1:' + keyId;
+  const metadata = user.user_metadata || {};
+  if ('gpaway_display_name' in metadata || 'gpaway_avatar' in metadata) {
+    localStorage.setItem(profileKey, JSON.stringify({
+      displayName: metadata.gpaway_display_name || '', avatar: metadata.gpaway_avatar || ''
+    }));
+  }
   const storageKey = 'gpaway.v1:' + keyId;
   const syncKey = 'gpaway.synced.v1:' + keyId;
   const local = localStorage.getItem(storageKey);
@@ -69,6 +89,10 @@ async function attach(user) {
     active.synced = remote;
   }
   window.__gpawayEnterCloud({ keyId, username: user.email || '云端账号', cloud: true });
+  if (!('gpaway_display_name' in metadata || 'gpaway_avatar' in metadata)) {
+    const profile = JSON.parse(localStorage.getItem(profileKey) || '{}');
+    if (profile.displayName || profile.avatar) window.__gpawayCloud.saveProfile(profile);
+  }
   if (active.conflict) notify('云端与本机均有更新。已保留本机记录，请先导出备份。');
   else if (dirty) queueSave();
 }
@@ -90,16 +114,77 @@ async function initialize() {
   client = createClient(config.url, config.key, { auth: { flowType: 'pkce' } });
   const redirect = location.origin + location.pathname;
   window.__gpawayCloud = {
-    async sendEmailCode(email) {
+    async sendEmailCode(email, shouldCreateUser) {
       const { error } = await client.auth.signInWithOtp({
-        email, options: { emailRedirectTo: redirect }
+        email, options: { shouldCreateUser, emailRedirectTo: redirect }
       });
       if (error) throw error;
     },
     async verifyEmailCode(email, token) {
+      localStorage.setItem(pendingKey, 'true');
       const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' });
-      if (error || !data?.user) throw error || new Error('Missing verified user');
+      if (error || !data?.user) {
+        localStorage.removeItem(pendingKey);
+        throw error || new Error('Missing verified user');
+      }
+      pendingUser = data.user;
+    },
+    async finishEmailLogin() {
+      const user = pendingUser;
+      if (!user) throw new Error('Missing verified user');
+      await attach(user);
+      pendingUser = undefined;
+      localStorage.removeItem(pendingKey);
+    },
+    async discardPending() {
+      pendingUser = undefined;
+      const { error } = await client.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+      localStorage.removeItem(pendingKey);
+    },
+    async setVerifiedPassword(password) {
+      if (!pendingUser) throw new Error('Missing verified user');
+      const { data, error } = await client.auth.updateUser({ password });
+      if (error) throw error;
+      pendingUser = data.user;
+    },
+    async passwordLogin(email, password) {
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
       await attach(data.user);
+    },
+    saveProfile(profile) {
+      const account = active;
+      profileWrites = profileWrites.then(async () => {
+        if (!account || account !== active) return;
+        const { error } = await client.auth.updateUser({ data: {
+          gpaway_display_name: profile.displayName || '',
+          gpaway_avatar: profile.avatar || ''
+        } });
+        if (error) throw error;
+      }).catch(() => notify('资料尚未同步到云端，请重试保存。'));
+    },
+    async changePassword(currentPassword, password) {
+      const account = active;
+      const email = await this.currentEmail();
+      if (!account || !email) throw new Error('Missing active account');
+      const { data, error } = await client.auth.signInWithPassword({ email, password: currentPassword });
+      if (error || data.user?.id !== account.id) throw error || new Error('Account mismatch');
+      const result = await client.auth.updateUser({ password });
+      if (result.error) throw result.error;
+    },
+    async requestEmailChange(email) {
+      const { error } = await client.auth.updateUser({ email }, { emailRedirectTo: redirect });
+      if (error) throw error;
+    },
+    async verifyEmailChange(email, token) {
+      const { error } = await client.auth.verifyOtp({ email, token, type: 'email_change' });
+      if (error) throw error;
+    },
+    async currentEmail() {
+      const { data, error } = await client.auth.getUser();
+      if (error) throw error;
+      return data.user?.email;
     },
     async googleLoginUrl() {
       const { data, error } = await client.auth.signInWithOAuth({
@@ -132,12 +217,17 @@ async function initialize() {
     async logout() {
       clearTimeout(pushTimer);
       await saveInFlight;
+      await profileWrites;
       await flushSave();
       const { error } = await client.auth.signOut({ scope: 'local' });
       if (error) throw error;
       active = undefined;
     }
   };
+  if (localStorage.getItem(pendingKey)) {
+    await window.__gpawayCloud.discardPending();
+    return;
+  }
   const { data, error } = await client.auth.getUser();
   if (!error && data.user) await attach(data.user);
   window.addEventListener('online', queueSave);

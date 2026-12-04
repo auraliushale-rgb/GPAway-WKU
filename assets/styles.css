@@ -5034,3 +5034,39 @@ button[data-provider-busy]::after {
 #auth-email-code-fields { margin-top: 14px; }
 #auth-email-code-help { margin: 0 0 10px; }
 #auth-email-code { width: 100%; margin-top: 6px; font-size: 16px; }
+
+.auth-forgot-row .auth-reveal-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.auth-provider-button[data-auth-provider] { border: 1px solid var(--separator); background: white; color: var(--ink-strong); }
+@media (hover: hover) and (pointer: fine) {
+  .auth-provider-button[data-auth-provider]:hover { background: #f5f6f8; }
+}
+.auth-microsoft-mark {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  background:
+    linear-gradient(#f25022 0 0) top left / 8px 8px no-repeat,
+    linear-gradient(#7fba00 0 0) top right / 8px 8px no-repeat,
+    linear-gradient(#00a4ef 0 0) bottom left / 8px 8px no-repeat,
+    linear-gradient(#ffb900 0 0) bottom right / 8px 8px no-repeat;
+}
+button[data-google-spinner]::after {
+  content: "";
+  inset: 50% auto auto 50%;
+  width: 20px;
+  height: 20px;
+  translate: -50% -50%;
+  border: 2px solid rgb(80 85 94 / 22%);
+  border-top-color: #464c58;
+  border-radius: 50%;
+  animation: gpaway-google-spin 700ms linear infinite;
+}
+@keyframes gpaway-google-spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  button[data-google-spinner]::after { animation: none !important; }
+}
+#auth-email-password-fields label,
+#cloud-email-change label { display: block; margin-block: 10px; }
+#auth-email-password-fields input,
+#cloud-email-change input { display: block; width: 100%; margin-top: 6px; }
+#cloud-email-change { width: min(440px, calc(100% - 32px)); }

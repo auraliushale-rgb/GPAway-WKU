@@ -99,7 +99,7 @@ function ProviderNotice() {
     notice.dataset.glisseReady = '';
     return () => notice.removeEventListener('gpaway:show', show);
   }, []);
-  return <Dialog id="glisse-provider-notice" title="功能尚未推送" open={open} onOpenChange={setOpen}
+  return <Dialog id="glisse-provider-notice" title="目前仅开放 Google 第三方登录" open={open} onOpenChange={setOpen}
     actions={<Button variant="filled" onClick={() => setOpen(false)}>确定</Button>} />;
 }
 
