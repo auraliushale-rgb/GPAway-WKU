@@ -90,14 +90,18 @@ async function initialize() {
   client = createClient(config.url, config.key, { auth: { flowType: 'pkce' } });
   const redirect = location.origin + location.pathname;
   window.__gpawayCloud = {
-    async provider(emailLogin) {
-      const email = emailLogin ? window.prompt('请输入登录或注册使用的电子邮件')?.trim() : null;
-      if (emailLogin && !email) return;
-      const { error } = emailLogin
-        ? await client.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } })
-        : await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirect } });
+    async sendEmailLink(email) {
+      const { error } = await client.auth.signInWithOtp({
+        email, options: { emailRedirectTo: redirect }
+      });
       if (error) throw error;
-      if (emailLogin) notify('请在邮箱中打开 GPAway 登录链接。');
+    },
+    async googleLoginUrl() {
+      const { data, error } = await client.auth.signInWithOAuth({
+        provider: 'google', options: { redirectTo: redirect, skipBrowserRedirect: true }
+      });
+      if (error || !data?.url) throw error || new Error('Missing Google login URL');
+      return data.url;
     },
     save: queueSave,
     async verifyActiveAccount() {

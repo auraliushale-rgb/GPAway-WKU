@@ -5009,3 +5009,24 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   box-shadow: none;
   border-color: transparent;
 }
+
+#auth-email-dialog { width: min(420px, calc(100% - 32px)); }
+#auth-email-address { width: 100%; margin-top: 6px; }
+@media (max-width: 760px) {
+  #auth-email-address { font-size: 16px; }
+}
+button[data-provider-busy] {
+  position: relative;
+  color: transparent !important;
+  opacity: 1;
+  cursor: wait;
+}
+button[data-provider-busy] > * { visibility: hidden; }
+button[data-provider-busy]::after {
+  content: attr(data-busy-label);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}

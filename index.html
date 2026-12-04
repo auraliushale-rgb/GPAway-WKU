@@ -7,7 +7,7 @@
   <title>GPAway · 我的学业</title>
   <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261204-clear-auth-track">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261204-provider-dialog">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./favicon.png">
     <meta name="theme-color" content="#F5F6F8">
@@ -252,6 +252,24 @@
       <div class="dialog-actions">
         <button type="button" class="button secondary" data-close>取消</button>
         <button type="submit" class="button primary">确认重置</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="auth-email-dialog" aria-labelledby="auth-email-title">
+    <form id="auth-email-form" novalidate>
+      <header class="dialog-head">
+        <h2 id="auth-email-title">使用个人电子邮件</h2>
+        <button type="button" class="close" data-close aria-label="关闭">×</button>
+      </header>
+      <div class="dialog-body">
+        <label for="auth-email-address">电子邮件地址</label>
+        <input id="auth-email-address" type="email" inputmode="email" autocomplete="email" required>
+        <p id="auth-email-error" class="error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close>取消</button>
+        <button type="submit" class="button primary" id="auth-email-submit">发送登录链接</button>
       </div>
     </form>
   </dialog>
@@ -1015,9 +1033,9 @@
   <script src="./assets/ge-catalog.js?v=20261203-dialog-motion" defer></script>
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
-  <script src="./assets/core-app.js?v=20261204-cloud-launch" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261204-cloud-launch" defer></script>
-  <script src="./assets/cloud-account.js?v=20261204-launch" defer></script>
+  <script src="./assets/core-app.js?v=20261204-provider-dialog" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261204-provider-dialog" defer></script>
+  <script src="./assets/cloud-account.js?v=20261204-provider-dialog" defer></script>
   <script src="./assets/glisse-ui.js?v=20261204-glass-surfaces" defer></script>
 </body>
 </html>

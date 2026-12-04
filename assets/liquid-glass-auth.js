@@ -1454,11 +1454,101 @@
     mobileAuthLayout.addEventListener('change', () => syncMobileAuthRoute());
     mOpenLoginBtn.addEventListener('click', openMobilePasswordPage);
     const providerNotice = document.getElementById('auth-provider-unavailable');
+    const emailDialog = document.getElementById('auth-email-dialog');
+    const emailForm = document.getElementById('auth-email-form');
+    const emailAddress = document.getElementById('auth-email-address');
+    const emailError = document.getElementById('auth-email-error');
+    const emailSubmit = document.getElementById('auth-email-submit');
+
+    function setProviderBusy(button, label, busy) {
+      button.disabled = busy;
+      button.toggleAttribute('data-provider-busy', busy);
+      if (busy) {
+        button.setAttribute('aria-busy', 'true');
+        button.setAttribute('aria-label', label);
+        button.dataset.busyLabel = label;
+      } else {
+        button.removeAttribute('aria-busy');
+        button.removeAttribute('aria-label');
+        delete button.dataset.busyLabel;
+      }
+    }
+
+    let googleButton;
+    let googleResetTimer;
+    function resetGoogleButton(button = googleButton) {
+      if (!button || googleButton !== button) return;
+      clearTimeout(googleResetTimer);
+      setProviderBusy(button, '', false);
+      googleButton = undefined;
+    }
+    window.addEventListener('pageshow', () => resetGoogleButton());
+
+    async function loginWithGoogle(button) {
+      if (googleButton) return;
+      googleButton = button;
+      setProviderBusy(button, '正在登录…', true);
+      googleResetTimer = setTimeout(() => {
+        resetGoogleButton(button);
+        window.__gpawayAnnounce?.('Google 登录暂未跳转，请重试。');
+      }, 15000);
+      try {
+        const url = await window.__gpawayCloud.googleLoginUrl();
+        // Let the busy state paint even when the SDK returns immediately.
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        if (googleButton === button) location.assign(url);
+      } catch {
+        if (googleButton !== button) return;
+        resetGoogleButton(button);
+        window.__gpawayAnnounce?.('登录暂未完成，请稍后重试。');
+      }
+    }
+
+    let emailRequest;
+    emailDialog.addEventListener('close', () => {
+      emailRequest = undefined;
+      setProviderBusy(emailSubmit, '', false);
+    });
+    emailForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (emailRequest) return;
+      emailError.hidden = true;
+      if (!emailAddress.validity.valid) {
+        emailError.textContent = '请输入有效的电子邮件地址。';
+        emailError.hidden = false;
+        emailAddress.focus();
+        return;
+      }
+      const request = {};
+      emailRequest = request;
+      setProviderBusy(emailSubmit, '正在发送…', true);
+      try {
+        await window.__gpawayCloud.sendEmailLink(emailAddress.value.trim());
+        if (emailRequest !== request || !emailDialog.open) return;
+        await window.__gpawayCloseDialog(emailDialog);
+        window.__gpawayAnnounce?.('请在邮箱中打开 GPAway 登录链接。');
+      } catch {
+        if (emailRequest !== request || !emailDialog.open) return;
+        emailError.textContent = '登录链接发送失败，请稍后重试。';
+        emailError.hidden = false;
+      } finally {
+        if (emailRequest === request) {
+          emailRequest = undefined;
+          setProviderBusy(emailSubmit, '', false);
+        }
+      }
+    });
+
     authPage.querySelectorAll('[data-auth-provider]').forEach(button => {
       button.addEventListener('click', () => {
         if (window.__gpawayCloud) {
-          window.__gpawayCloud.provider(button.classList.contains('auth-provider-email'))
-            .catch(() => window.__gpawayAnnounce?.('登录暂未完成，请稍后重试。'));
+          if (button.classList.contains('auth-provider-email')) {
+            button.setAttribute('aria-controls', emailDialog.id);
+            emailError.hidden = true;
+            window.__gpawayOpenDialog(emailDialog);
+          } else {
+            void loginWithGoogle(button);
+          }
           return;
         }
         if (providerNotice.hasAttribute('data-glisse-ready')) {
