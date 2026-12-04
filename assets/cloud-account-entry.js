@@ -152,29 +152,49 @@ async function mountGoogleIdentity(clientId) {
   });
 
   for (const button of buttons) {
+    const slot = button.parentElement;
     const host = document.createElement('div');
     host.className = 'auth-google-identity';
-    button.after(host);
+    host.inert = true;
+    slot.append(host);
+    hosts.push(host);
     let renderedWidth = 0;
+    let loadedFrame;
+
+    function showGoogleButton() {
+      if (!loadedFrame || !host.contains(loadedFrame) || button.disabled || document.activeElement === button) return;
+      button.hidden = true;
+      host.inert = false;
+      host.classList.add('is-ready');
+    }
+
+    button.addEventListener('blur', () => queueMicrotask(showGoogleButton));
+    host.addEventListener('load', event => {
+      if (!(event.target instanceof HTMLIFrameElement)) return;
+      loadedFrame = event.target;
+      showGoogleButton();
+    }, true);
+
     const observer = new ResizeObserver(([entry]) => {
       const width = Math.min(400, Math.floor(entry.contentRect.width));
-      if (width <= 0 || width === renderedWidth) return;
+      if (width <= 0 || width === renderedWidth || signingIn || host.contains(document.activeElement)) return;
       try {
+        button.hidden = false;
+        host.inert = true;
+        host.classList.remove('is-ready');
+        loadedFrame = undefined;
         host.replaceChildren();
         identity.renderButton(host, {
           type: 'standard', theme: 'filled_black', size: 'medium', shape: 'pill',
           text: 'continue_with', locale: 'zh_CN', width
         });
-        if (!renderedWidth) hosts.push(host);
         renderedWidth = width;
-        button.hidden = true;
       } catch {
         observer.disconnect();
         host.remove();
-        button.hidden = false;
       }
     });
-    observer.observe(host);
+    observer.observe(slot);
   }
 }
 
