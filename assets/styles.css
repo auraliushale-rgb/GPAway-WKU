@@ -3157,15 +3157,9 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .auth-provider-label { display: inline-flex; align-items: baseline; gap: .33em; }
 .auth-provider-label [lang="en"] { letter-spacing: .045em; }
 .auth-provider-button img { object-fit: contain; flex-shrink: 0; }
-.auth-provider-button.auth-provider-email {
-  background-color: var(--glass-control);
-  border-color: var(--separator-strong);
-  color: var(--ink);
-}
 @media (hover: hover) and (pointer: fine) {
   .auth-provider-section .auth-provider-button { background-image: none; }
   .auth-provider-button:hover { background-color: #2b2e35; }
-  .auth-provider-button.auth-provider-email:hover { background-color: var(--glass-pill); }
 }
 .auth-provider-section .auth-provider-button:focus-visible,
 .auth-password-entry.auth-provider-button:focus-visible {
