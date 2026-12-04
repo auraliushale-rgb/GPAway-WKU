@@ -174,11 +174,23 @@ async function initialize() {
   });
   const redirect = location.origin + location.pathname;
   window.__gpawayCloud = {
-    async sendEmailCode(email, shouldCreateUser) {
+    async sendEmailCode(email) {
       const { error } = await client.auth.signInWithOtp({
-        email, options: { shouldCreateUser, emailRedirectTo: redirect }
+        email, options: { shouldCreateUser: false, emailRedirectTo: redirect }
       });
       if (error) throw error;
+    },
+    async sendRegistrationCode(email) {
+      const settings = await fetch(new URL('/auth/v1/settings', config.url), {
+        headers: { apikey: config.key }, signal: AbortSignal.timeout(10000)
+      });
+      if (!settings.ok || (await settings.json()).mailer_autoconfirm !== false) {
+        throw new Error('Email confirmation is unavailable');
+      }
+      const { error } = await client.auth.signUp({
+        email, password: 'G9!a' + randomHex(), options: { emailRedirectTo: redirect }
+      });
+      if (error && !['user_already_exists', 'email_exists'].includes(error.code)) throw error;
     },
     async sendRecoveryCode(email) {
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: redirect });
@@ -187,7 +199,7 @@ async function initialize() {
     async verifyEmailCode(email, token, type = 'email') {
       localStorage.setItem(pendingKey, 'true');
       const { data, error } = await client.auth.verifyOtp({ email, token, type });
-      if (error || !data?.user) {
+      if (error || !data?.user || !data.session) {
         localStorage.removeItem(pendingKey);
         throw error || new Error('Missing verified user');
       }
@@ -291,7 +303,7 @@ async function initialize() {
       if (error || !active || data.user?.id !== active.id || !data.user.email) {
         throw new Error('请重新登录云端账号。');
       }
-      await this.sendEmailCode(data.user.email, false);
+      await this.sendEmailCode(data.user.email);
     },
     async verifySensitiveEmail(token) {
       const account = active;
