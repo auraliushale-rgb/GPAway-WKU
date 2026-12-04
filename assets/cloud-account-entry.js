@@ -106,98 +106,6 @@ function sameState(left, right) {
     keys.every(key => Object.hasOwn(right, key) && sameState(left[key], right[key]));
 }
 
-async function mountGoogleIdentity(clientId) {
-  if (!clientId || !window.crypto?.subtle) return;
-  const buttons = [...document.querySelectorAll('[data-auth-provider="google"]')];
-  if (!buttons.length) return;
-  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
-    byte.toString(16).padStart(2, '0')).join('');
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
-  const googleNonce = Array.from(new Uint8Array(digest), byte =>
-    byte.toString(16).padStart(2, '0')).join('');
-  await new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.onload = resolve;
-    script.onerror = reject;
-    document.head.append(script);
-  });
-  const identity = window.google?.accounts?.id;
-  if (!identity) return;
-  let signingIn = false;
-  const hosts = [];
-  identity.initialize({
-    client_id: clientId,
-    nonce: googleNonce,
-    ux_mode: 'popup',
-    auto_select: false,
-    callback: async ({ credential }) => {
-      if (!credential || signingIn) return;
-      signingIn = true;
-      hosts.forEach(host => host.setAttribute('aria-busy', 'true'));
-      try {
-        const { data, error } = await client.auth.signInWithIdToken({
-          provider: 'google', token: credential, nonce
-        });
-        if (error || !data?.user) throw error || new Error('Google user is missing');
-        await attach(data.user);
-      } catch {
-        notify('Google 登录未完成，请重试。');
-      } finally {
-        signingIn = false;
-        hosts.forEach(host => host.removeAttribute('aria-busy'));
-      }
-    }
-  });
-
-  for (const button of buttons) {
-    const slot = button.parentElement;
-    const host = document.createElement('div');
-    host.className = 'auth-google-identity';
-    host.inert = true;
-    slot.append(host);
-    hosts.push(host);
-    let renderedWidth = 0;
-    let loadedFrame;
-
-    function showGoogleButton() {
-      if (!loadedFrame || !host.contains(loadedFrame) || button.disabled || document.activeElement === button) return;
-      button.hidden = true;
-      host.inert = false;
-      host.classList.add('is-ready');
-    }
-
-    button.addEventListener('blur', () => queueMicrotask(showGoogleButton));
-    host.addEventListener('load', event => {
-      if (!(event.target instanceof HTMLIFrameElement)) return;
-      loadedFrame = event.target;
-      showGoogleButton();
-    }, true);
-
-    const observer = new ResizeObserver(([entry]) => {
-      const width = Math.min(400, Math.floor(entry.contentRect.width));
-      if (width <= 0 || width === renderedWidth || signingIn || host.contains(document.activeElement)) return;
-      try {
-        button.hidden = false;
-        host.inert = true;
-        host.classList.remove('is-ready');
-        loadedFrame = undefined;
-        host.replaceChildren();
-        identity.renderButton(host, {
-          type: 'standard', theme: 'filled_black', size: 'medium', shape: 'pill',
-          text: 'continue_with', logo_alignment: 'center', locale: 'zh_CN', width
-        });
-        renderedWidth = width;
-      } catch {
-        observer.disconnect();
-        host.remove();
-      }
-    });
-    observer.observe(slot);
-  }
-}
-
 async function initialize() {
   if (!window.__gpawayEnterCloud) return;
   const configResponse = await fetch('/api/cloud-config');
@@ -356,7 +264,6 @@ async function initialize() {
   }
   const { data, error } = await client.auth.getUser();
   if (!error && data.user) await attach(data.user);
-  void mountGoogleIdentity(config.googleClientId).catch(() => {});
   window.addEventListener('online', queueSave);
 }
 
