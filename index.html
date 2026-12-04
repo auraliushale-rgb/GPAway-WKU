@@ -7,7 +7,7 @@
   <title>GPAway · 我的学业</title>
   <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261204-stable-provider">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261204-google-dialog">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261204-brand">
   <link rel="icon" type="image/png" href="./favicon.png?v=20261204-brand">
     <meta name="theme-color" content="#F5F6F8">
@@ -92,7 +92,7 @@
         <section class="auth-provider-section" aria-labelledby="mobile-provider-heading">
           <p id="mobile-provider-heading" class="auth-provider-heading">其他登录方式</p>
           <div class="auth-provider-options">
-            <button class="auth-provider-button" type="button" data-auth-provider="google" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+            <button class="auth-provider-button" type="button" data-auth-provider="google" aria-haspopup="dialog" aria-controls="auth-google-dialog">
               <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
               <span class="auth-provider-label"><span>使用</span> <span lang="en">Google</span> <span>继续</span></span>
             </button>
@@ -182,7 +182,7 @@
         <section class="auth-provider-section" aria-labelledby="auth-provider-heading">
           <p id="auth-provider-heading" class="auth-provider-heading">其他登录方式</p>
           <div class="auth-provider-options">
-            <button class="auth-provider-button" type="button" data-auth-provider="google" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+            <button class="auth-provider-button" type="button" data-auth-provider="google" aria-haspopup="dialog" aria-controls="auth-google-dialog">
               <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
               <span class="auth-provider-label"><span>使用</span> <span lang="en">Google</span> <span>继续</span></span>
             </button>
@@ -261,6 +261,17 @@
         <button type="submit" class="button primary" id="auth-email-submit">发送验证码</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="auth-google-dialog" aria-labelledby="auth-google-title">
+    <header class="dialog-head">
+      <h2 id="auth-google-title">使用 Google 登录</h2>
+      <button type="button" class="close" data-close aria-label="关闭" autofocus>×</button>
+    </header>
+    <div class="dialog-body">
+      <p id="auth-google-status" role="status"></p>
+      <div id="auth-google-control"></div>
+    </div>
   </dialog>
 
   <dialog id="auth-provider-unavailable" aria-labelledby="auth-provider-unavailable-title">
@@ -1026,8 +1037,8 @@
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/core-app.js?v=20261204-sensitive-email" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261204-auth-recovery" defer></script>
-  <script src="./assets/cloud-account.js?v=20261204-stable-provider" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261204-google-dialog" defer></script>
+  <script src="./assets/cloud-account.js?v=20261204-google-dialog" defer></script>
   <script src="./assets/glisse-ui.js?v=20261204-cloud-identity" defer></script>
 </body>
 </html>

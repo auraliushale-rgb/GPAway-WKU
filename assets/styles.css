@@ -5073,3 +5073,7 @@ button[data-google-spinner]::after {
 @media (hover: hover) and (pointer: fine) {
   .auth-provider-section .auth-provider-button:hover { background-color: #2b2e35; }
 }
+
+#auth-google-dialog { width: min(380px, calc(100% - 32px)); }
+#auth-google-status { margin: 0 0 15px; text-align: center; }
+#auth-google-control { display: grid; justify-items: center; min-height: 32px; }

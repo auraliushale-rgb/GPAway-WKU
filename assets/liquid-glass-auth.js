@@ -1573,35 +1573,49 @@
       }
     }
 
-    let googleButton;
-    let googleResetTimer;
-    function resetGoogleButton(button = googleButton) {
-      if (!button || googleButton !== button) return;
-      clearTimeout(googleResetTimer);
-      setProviderBusy(button, '', false);
-      button.removeAttribute('data-google-spinner');
-      googleButton = undefined;
-    }
-    window.addEventListener('pageshow', () => resetGoogleButton());
+    const googleDialog = document.getElementById('auth-google-dialog');
+    const googleStatus = document.getElementById('auth-google-status');
+    const googleControl = document.getElementById('auth-google-control');
+    let googleAttempt;
+    googleDialog.addEventListener('close', () => {
+      googleAttempt = undefined;
+      googleControl.replaceChildren();
+    });
 
-    async function loginWithGoogle(button) {
-      if (googleButton) return;
-      googleButton = button;
-      setProviderBusy(button, '正在登录…', true);
-      button.setAttribute('data-google-spinner', '');
-      googleResetTimer = setTimeout(() => {
-        resetGoogleButton(button);
-        window.__gpawayAnnounce?.('Google 登录暂未跳转，请重试。');
-      }, 15000);
+    async function loginWithGoogle() {
+      if (googleDialog.open || googleAttempt?.busy) return;
+      const attempt = {};
+      googleAttempt = attempt;
+      const host = document.createElement('div');
+      googleControl.replaceChildren(host);
+      googleStatus.textContent = '正在加载 Google 登录…';
+      window.__gpawayOpenDialog(googleDialog);
       try {
-        const url = await window.__gpawayCloud.googleLoginUrl();
-        // Let the busy state paint even when the SDK returns immediately.
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        if (googleButton === button) location.assign(url);
+        await window.__gpawayCloud.renderGoogleLogin(host, async exchange => {
+          if (googleAttempt !== attempt || attempt.busy || !googleDialog.open) return;
+          attempt.busy = true;
+          host.inert = true;
+          googleStatus.textContent = '正在验证 Google 账号…';
+          try {
+            const finish = await exchange();
+            if (googleAttempt === attempt && googleDialog.open) {
+              await window.__gpawayCloseDialog(googleDialog);
+            }
+            await finish();
+          } catch {
+            if (googleAttempt === attempt) {
+              host.inert = false;
+              googleStatus.textContent = '登录未完成，请重试。';
+            } else {
+              window.__gpawayAnnounce?.('Google 登录未完成，请重试。');
+            }
+          } finally {
+            attempt.busy = false;
+          }
+        });
+        if (googleAttempt === attempt) googleStatus.textContent = '请选择 Google 账号继续。';
       } catch {
-        if (googleButton !== button) return;
-        resetGoogleButton(button);
-        window.__gpawayAnnounce?.('登录暂未完成，请稍后重试。');
+        if (googleAttempt === attempt) googleStatus.textContent = '暂时无法加载 Google 登录。请关闭后重试，或使用电子邮件登录。';
       }
     }
 
@@ -1753,8 +1767,8 @@
 
     authPage.querySelectorAll('[data-auth-provider]').forEach(button => {
       button.addEventListener('click', () => {
-        if (button.dataset.authProvider === 'google' && window.__gpawayCloud) {
-          void loginWithGoogle(button);
+        if (button.dataset.authProvider === 'google') {
+          void loginWithGoogle();
           return;
         }
         if (providerNotice.hasAttribute('data-glisse-ready')) {

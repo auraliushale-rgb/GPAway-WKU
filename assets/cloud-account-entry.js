@@ -106,6 +106,26 @@ function sameState(left, right) {
     keys.every(key => Object.hasOwn(right, key) && sameState(left[key], right[key]));
 }
 
+let googleScript;
+function loadGoogleIdentity() {
+  googleScript ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    const timer = setTimeout(() => {
+      script.remove();
+      reject(new Error('Google Identity Services timed out'));
+    }, 12000);
+    script.onload = () => { clearTimeout(timer); resolve(window.google?.accounts?.id); };
+    script.onerror = () => { clearTimeout(timer); script.remove(); reject(new Error('Google Identity Services unavailable')); };
+    document.head.append(script);
+  }).catch(error => {
+    googleScript = undefined;
+    throw error;
+  });
+  return googleScript;
+}
+
 async function initialize() {
   if (!window.__gpawayEnterCloud) return;
   const configResponse = await fetch('/api/cloud-config');
@@ -204,12 +224,29 @@ async function initialize() {
       if (error) throw error;
       return data.user?.email;
     },
-    async googleLoginUrl() {
-      const { data, error } = await client.auth.signInWithOAuth({
-        provider: 'google', options: { redirectTo: redirect, skipBrowserRedirect: true }
+    async renderGoogleLogin(host, onCredential) {
+      if (!config.googleClientId || !window.crypto?.subtle) throw new Error('Google sign-in unavailable');
+      const identity = await loadGoogleIdentity();
+      if (!identity || !host.isConnected) throw new Error('Google sign-in unavailable');
+      const nonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
+        byte.toString(16).padStart(2, '0')).join('');
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
+      const googleNonce = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+      identity.initialize({
+        client_id: config.googleClientId, nonce: googleNonce, ux_mode: 'popup', auto_select: false,
+        callback: ({ credential }) => {
+          if (!credential) return;
+          onCredential(async () => {
+            const { data, error } = await client.auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
+            if (error || !data?.user) throw error || new Error('Google account unavailable');
+            return () => attach(data.user);
+          });
+        }
       });
-      if (error || !data?.url) throw error || new Error('Missing Google login URL');
-      return data.url;
+      identity.renderButton(host, {
+        type: 'standard', theme: 'filled_black', size: 'medium', shape: 'pill',
+        text: 'continue_with', logo_alignment: 'center', locale: 'zh_CN', width: 240
+      });
     },
     save: queueSave,
     async sendSensitiveEmail() {
