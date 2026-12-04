@@ -247,7 +247,7 @@
         <div id="auth-email-code-fields" hidden>
           <p id="auth-email-code-help" role="status"></p>
           <label for="auth-email-code">邮箱验证码</label>
-          <input id="auth-email-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" aria-describedby="auth-email-code-help">
+          <input id="auth-email-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="auth-email-code-help">
         </div>
         <div id="auth-email-password-fields" hidden>
           <label>新密码<input id="auth-email-new-password" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -273,8 +273,8 @@
       <div class="dialog-body">
         <label>新电子邮件地址<input id="cloud-email-new" type="email" required autocomplete="email"></label>
         <div id="cloud-email-change-codes" hidden>
-          <label>原邮箱验证码<input id="cloud-email-old-code" inputmode="numeric" autocomplete="one-time-code"></label>
-          <label>新邮箱验证码<input id="cloud-email-new-code" inputmode="numeric" autocomplete="one-time-code"></label>
+          <label>原邮箱验证码<input id="cloud-email-old-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+          <label>新邮箱验证码<input id="cloud-email-new-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
         </div>
         <p id="cloud-email-change-status" role="alert"></p>
       </div>
@@ -1021,7 +1021,7 @@
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/core-app.js?v=20261204-cloud-identity" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261204-auth-templates" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261204-six-digit-otp" defer></script>
   <script src="./assets/cloud-account.js?v=20261204-brand" defer></script>
   <script src="./assets/glisse-ui.js?v=20261204-cloud-identity" defer></script>
 </body>

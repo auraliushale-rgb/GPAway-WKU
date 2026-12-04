@@ -1191,8 +1191,8 @@
         }
         const oldCode = emailChangeOldCode.value.trim();
         const newCode = emailChangeNewCode.value.trim();
-        if ((!change.oldVerified && !/^\d{6,10}$/.test(oldCode)) || !/^\d{6,10}$/.test(newCode)) {
-          emailChangeStatus.textContent = '请输入两个邮箱中的数字验证码。';
+        if ((!change.oldVerified && !/^\d{6}$/.test(oldCode)) || !/^\d{6}$/.test(newCode)) {
+          emailChangeStatus.textContent = '请输入原邮箱和新邮箱各自的 6 位数字验证码。';
           return;
         }
         if (!change.oldVerified) {
@@ -1566,8 +1566,8 @@
       const address = emailAddress.value.trim();
       const token = emailCode.value.trim();
       const verifying = address === sentAddress;
-      if (!emailAddress.validity.valid || (verifying && !pendingResetEmail && !/^\d{6,10}$/.test(token))) {
-        emailError.textContent = emailAddress.validity.valid ? '请输入邮件中的数字验证码。' : '请输入有效的电子邮件地址。';
+      if (!emailAddress.validity.valid || (verifying && !pendingResetEmail && !/^\d{6}$/.test(token))) {
+        emailError.textContent = emailAddress.validity.valid ? '请输入邮件中的 6 位数字验证码。' : '请输入有效的电子邮件地址。';
         emailError.hidden = false;
         return;
       }
