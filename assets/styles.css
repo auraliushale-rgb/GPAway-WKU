@@ -3157,15 +3157,9 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .auth-provider-label { display: inline-flex; align-items: baseline; gap: .33em; }
 .auth-provider-label [lang="en"] { letter-spacing: .045em; }
 .auth-provider-button img { object-fit: contain; flex-shrink: 0; }
-.auth-provider-button.auth-provider-email {
-  background-color: var(--glass-control);
-  border-color: var(--separator-strong);
-  color: var(--ink);
-}
 @media (hover: hover) and (pointer: fine) {
   .auth-provider-section .auth-provider-button { background-image: none; }
   .auth-provider-button:hover { background-color: #2b2e35; }
-  .auth-provider-button.auth-provider-email:hover { background-color: var(--glass-pill); }
 }
 .auth-provider-section .auth-provider-button:focus-visible,
 .auth-password-entry.auth-provider-button:focus-visible {
@@ -5036,10 +5030,7 @@ button[data-provider-busy]::after {
 #auth-email-code { width: 100%; margin-top: 6px; font-size: 16px; }
 
 .auth-forgot-row .auth-reveal-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
-.auth-provider-button[data-auth-provider] { border: 1px solid var(--separator); background: white; color: var(--ink-strong); }
-@media (hover: hover) and (pointer: fine) {
-  .auth-provider-button[data-auth-provider]:hover { background: #f5f6f8; }
-}
+.auth-provider-button[data-auth-provider="apple"] img { filter: brightness(0) invert(1); }
 .auth-microsoft-mark {
   width: 18px;
   height: 18px;
@@ -5056,8 +5047,8 @@ button[data-google-spinner]::after {
   width: 20px;
   height: 20px;
   translate: -50% -50%;
-  border: 2px solid rgb(80 85 94 / 22%);
-  border-top-color: #464c58;
+  border: 2px solid rgb(255 255 255 / 28%);
+  border-top-color: #fff;
   border-radius: 50%;
   animation: gpaway-google-spin 700ms linear infinite;
 }
