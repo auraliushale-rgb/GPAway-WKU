@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { Glass, Button, Dialog, Progress, SegmentedControl, TabBar } from 'glisse';
+import { Glass, Button, Progress, SegmentedControl, TabBar } from 'glisse';
 
 function readIcon(button) {
   const svg = button.querySelector('svg');
@@ -85,27 +85,6 @@ function enhanceProgress() {
 
 new MutationObserver(enhanceProgress).observe(overview, { childList: true });
 enhanceProgress();
-
-const notice = document.getElementById('auth-provider-unavailable');
-
-function ProviderNotice() {
-  const [open, setOpen] = useState(false);
-  useLayoutEffect(() => {
-    const show = () => setOpen(true);
-    notice.addEventListener('gpaway:show', show);
-    for (const button of document.querySelectorAll('[aria-controls="auth-provider-unavailable"]')) {
-      button.setAttribute('aria-controls', 'glisse-provider-notice');
-    }
-    notice.dataset.glisseReady = '';
-    return () => notice.removeEventListener('gpaway:show', show);
-  }, []);
-  return <Dialog id="glisse-provider-notice" title="Apple 登录暂未开放" open={open} onOpenChange={setOpen}
-    actions={<Button variant="filled" onClick={() => setOpen(false)}>确定</Button>} />;
-}
-
-const noticeHost = document.createElement('div');
-notice.after(noticeHost);
-createRoot(noticeHost).render(<ProviderNotice />);
 
 const toast = document.getElementById('toast');
 const toastRoot = createRoot(toast);

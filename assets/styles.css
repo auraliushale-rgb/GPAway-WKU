@@ -3169,7 +3169,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   outline: 2px solid #65738a;
   outline-offset: 2px;
 }
-#auth-provider-unavailable { width: min(360px, calc(100% - 28px)); }
 
 .auth-footnote-reveal {
   display: grid;
@@ -4973,8 +4972,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   width: 100%;
   --lg-tab-width: calc((100cqi - 2 * var(--lg-tab-inset)) / var(--lg-tabs));
 }
-/* Match the existing grayscale palette without repainting the Glisse button. */
-#glisse-provider-notice { --lg-fill: #464c58; }
 
 @media (min-width: 761px) and (max-width: 1180px) and (orientation: portrait) {
   .auth-stage { gap: 16px; }
