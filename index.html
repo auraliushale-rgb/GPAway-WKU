@@ -212,15 +212,15 @@
         <ol class="agreement-list">
           <li><strong>服务主体与非官方声明。</strong>本服务是面向温州肯恩大学学生的独立学业管理工具，用于整理选课与修读记录、规划学业进度和估算绩点。本服务与温州肯恩大学或美国肯恩大学无隶属关系，未获校方授权或背书。</li>
           <li><strong>课程数据与资料来源。</strong>站内收录已整理的全部 21 个本科专业及方向的四年培养计划、20 项辅修要求，以及美方和中方课程资料。各专业培养计划和辅修要求均提供学校原版 PDF 下载。原版文件的适用年级、课程要求与审批状态以文件本身为准。</li>
-          <li><strong>账号创建与访问安全。</strong>您可创建本地账号管理学业记录。请妥善保管用户名、密码和备份文件。密码重置依赖当前浏览器中保存的账号与验证信息，服务不提供云端账号恢复。</li>
-          <li><strong>您的数据与纯本地存储。</strong>课程记录、成绩、个人资料和账号信息保存在当前浏览器的本地存储（<code>localStorage</code>）中。课程同步由您主动发起，导入结果保存在本地。您可在「设置 → 数据备份」中导出或导入记录。</li>
+          <li><strong>账号创建与访问安全。</strong>您可创建本地账号管理学业记录。请妥善保管用户名、密码和备份文件。密码重置依赖当前浏览器中保存的账号与验证信息，云端账号通过 Google 或邮箱登录链接验证。</li>
+          <li><strong>学业数据与同步。</strong>课程记录、成绩、个人资料和账号信息保存在当前浏览器的本地存储（<code>localStorage</code>）中。登录云端账号后，学业记录还会同步至 Supabase（东京），供本人在其他设备访问。云端登录会处理电子邮件地址与会话，Google 登录由 Google 验证，邮箱登录链接由邮件服务发送。您可在「设置 → 数据备份」中导出或导入记录。</li>
           <li><strong>准确性声明与教务核对义务。</strong>培养方案、先修关系、学分要求及美方和中方绩点规则均可能随官方政策或适用年级变化。<strong>站内课程计划、辅修要求、学分统计及绩点结果仅供参考。</strong>选课、专业变更、学分认定、辅修资格与毕业审核以适用于您的学校教务记录及最新官方文件为准。</li>
           <li><strong>测试版功能与同步插件。</strong>标注为「仍在测试」的课程同步功能及配套浏览器插件属于实验性辅助工具，按「现状」提供，可能随时调整或中断。插件仅在您主动触发时于本地读取当前已登录教务页面的可见课程信息，绝不读取、记录或传输您的学校教务账号凭证；您应对同步导入后的每一条课程与成绩记录进行人工核对。</li>
           <li><strong>合理使用规范。</strong>您仅可将本服务用于个人合法的学业规划用途。您不得对本服务进行恶意攻击、逆向滥用，亦不得借助本服务或配套插件从事任何违反学校规章制度、干扰官方教务系统正常运行或侵犯他人合法权益的活动。</li>
-          <li><strong>数据备份与丢失风险。</strong>由于所有数据均存储于本地浏览器，清空浏览器缓存、使用无痕模式、卸载浏览器或更换设备均可能导致数据永久清除。请您定期通过「设置 → 数据备份」导出备份文件妥善留存。</li>
+          <li><strong>数据备份与丢失风险。</strong>对于仅在本地保存的记录，清空浏览器缓存、使用无痕模式、卸载浏览器或更换设备均可能导致数据永久清除。请您定期通过「设置 → 数据备份」导出备份文件妥善留存。</li>
           <li><strong>保证免责声明。</strong>在适用法律允许的最大范围内，本服务按「现状」（AS IS）及「现有」（AS AVAILABLE）基础免费提供，项目维护方不作任何明示或默示的保证，包括但不限于适销性、特定用途适用性、结果绝对准确性、不间断性或无错误运行的保证。</li>
           <li><strong>责任限制。</strong>在适用法律允许的最大范围内，项目维护方及相关贡献者在任何情况下均不对因使用或无法使用本服务而产生的任何直接、间接、附带、特殊或后果性损害承担责任，包括但不限于数据丢失、选课失误、学分偏差或学业进度延误。</li>
-          <li><strong>条款更新与终止。</strong>我们保留随时更新本条款或修改、暂停、终止本服务的权利。若您不同意本条款的任何内容，请立即停止使用并可在「设置 → 用户信息」中删除本地账号及全部数据。</li>
+          <li><strong>条款更新与终止。</strong>我们保留随时更新本条款或修改、暂停、终止本服务的权利。若您不同意本条款的任何内容，请立即停止使用并可在「设置 → 用户信息」中注销账号并删除相应数据。隐私相关请求可发送至 privacy@gpaway.cn。</li>
         </ol>
       </div>
       <div class="dialog-actions" id="agreement-register-actions">
@@ -792,7 +792,7 @@
           <label>新专业<select id="switch-major" required></select></label>
         </div>
         <p class="callout">更换后会永久清除当前专业的美方注册课程、成绩、修读进度、辅修记录和自定义美方绩点规则。中方课程记录、当前年级和学期会保留。</p>
-        <label>当前密码<input id="major-switch-password" type="password" autocomplete="current-password" required></label>
+        <label><span id="major-switch-verification-label">当前密码</span><input id="major-switch-password" type="password" autocomplete="current-password" required></label>
         <p id="major-switch-error" class="error" role="alert" hidden></p>
       </div>
       <div class="dialog-actions">
@@ -1015,8 +1015,9 @@
   <script src="./assets/ge-catalog.js?v=20261203-dialog-motion" defer></script>
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
-  <script src="./assets/core-app.js?v=20261204-glass-surfaces" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261204-glass-surfaces" defer></script>
+  <script src="./assets/core-app.js?v=20261204-cloud-launch" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261204-cloud-launch" defer></script>
+  <script src="./assets/cloud-account.js?v=20261204-launch" defer></script>
   <script src="./assets/glisse-ui.js?v=20261204-glass-surfaces" defer></script>
 </body>
 </html>

@@ -1271,6 +1271,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   function saveData(next) {
     try {
       Core.save(next, data.majorChange || '')
+      if (window.__gpawayActiveAccount?.cloud) window.__gpawayCloud?.save()
     } catch (error) {
       if (error.name === 'MajorChangedError') throw error
       throw new Error('浏览器无法保存记录。请检查本地存储权限或空间。')

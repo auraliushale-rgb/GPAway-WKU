@@ -648,6 +648,7 @@
     window.__gpawayVerifyCurrentPassword = password => {
       const account = window.__gpawayActiveAccount;
       if (!account || !password) return false;
+      if (account.cloud) return password === '确认更换';
       if (account.isAdminEphemeral) return password === 'Silasity';
       return verifyCredentials(account.username, password)?.keyId === account.keyId;
     };
@@ -686,6 +687,11 @@
     });
     document.getElementById('open-major-switch').addEventListener('click', () => {
       majorSwitchForm.reset();
+      const cloudAccount = window.__gpawayActiveAccount?.cloud;
+      document.getElementById('major-switch-verification-label').textContent = cloudAccount
+        ? '请输入「确认更换」' : '当前密码';
+      majorPassword.type = cloudAccount ? 'text' : 'password';
+      majorPassword.autocomplete = cloudAccount ? 'off' : 'current-password';
       resetSwitchMajor();
       clearSwitchError();
       document.getElementById('major-switch-current').textContent = '当前专业：' +
@@ -698,6 +704,10 @@
       event.preventDefault();
       if (majorSwitchDialog.dataset.closing) return;
       try {
+        if (window.__gpawayActiveAccount?.cloud) {
+          if (majorPassword.value !== '确认更换') throw new Error('请输入「确认更换」。');
+          await window.__gpawayCloud.verifyActiveAccount();
+        }
         window.__gpawayChangeMajor(switchMajor.value, majorPassword.value);
       } catch (error) {
         switchError.textContent = error.message;
@@ -1446,6 +1456,11 @@
     const providerNotice = document.getElementById('auth-provider-unavailable');
     authPage.querySelectorAll('[data-auth-provider]').forEach(button => {
       button.addEventListener('click', () => {
+        if (window.__gpawayCloud) {
+          window.__gpawayCloud.provider(button.classList.contains('auth-provider-email'))
+            .catch(() => window.__gpawayAnnounce?.('登录暂未完成，请稍后重试。'));
+          return;
+        }
         if (providerNotice.hasAttribute('data-glisse-ready')) {
           providerNotice.dispatchEvent(new Event('gpaway:show'));
         } else {
@@ -1608,7 +1623,10 @@
       if (form.contains(document.activeElement)) document.activeElement.blur();
       transitioning = true;
       window.__gpawayActiveAccount = session;
-      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch {}
+      try {
+        if (session.cloud) sessionStorage.removeItem(SESSION_KEY);
+        else sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      } catch {}
       syncAccountBadge();
       showError('');
       submitBtn.disabled = true;
@@ -1632,6 +1650,8 @@
         checkCurrentTermPrompt(280);
       }, exitMs);
     }
+
+    window.__gpawayEnterCloud = enterAppRoute;
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -1741,6 +1761,13 @@
       e.preventDefault();
       if (transitioning) return;
       transitioning = true;
+      try {
+        if (window.__gpawayActiveAccount?.cloud) await window.__gpawayCloud.logout();
+      } catch {
+        transitioning = false;
+        window.__gpawayAnnounce?.('退出失败，请再试一次。');
+        return;
+      }
       if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(logoutDialog);
       else logoutDialog.close();
       leaveToAuthPage();
@@ -1748,6 +1775,10 @@
 
     /* Settings -> Change Password */
     openChangePwBtn?.addEventListener('click', () => {
+      if (window.__gpawayActiveAccount?.cloud) {
+        window.__gpawayAnnounce?.('云端账号通过 Google 或邮箱登录链接验证。');
+        return;
+      }
       cpCurrent.value = '';
       cpNext.value = '';
       cpConfirm.value = '';
@@ -1798,6 +1829,16 @@
     openDeleteAcctBtn?.addEventListener('click', () => {
       const acct = window.__gpawayActiveAccount;
       if (!acct) return;
+      if (acct.cloud) {
+        if (window.prompt('此操作会永久删除云端账号和同步数据。请输入「删除云端账号」确认。') !== '删除云端账号') return;
+        if (transitioning) return;
+        transitioning = true;
+        window.__gpawayCloud.deleteAccount().then(leaveToAuthPage).catch(() => {
+          transitioning = false;
+          window.__gpawayAnnounce?.('注销失败。请重新登录后重试，或联系 privacy@gpaway.cn。');
+        });
+        return;
+      }
       delAcctLabel.textContent = acct.username;
       delAcctPass.value = '';
       delAcctError.textContent = '';

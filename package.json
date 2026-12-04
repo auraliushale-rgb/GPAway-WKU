@@ -2,9 +2,11 @@
   "name": "gpaway-wku",
   "private": true,
   "scripts": {
-    "build:glisse": "esbuild assets/glisse-ui.jsx --bundle --minify --format=iife --define:process.env.NODE_ENV=\\\"production\\\" --outfile=assets/glisse-ui.js"
+    "build:glisse": "esbuild assets/glisse-ui.jsx --bundle --minify --format=iife --define:process.env.NODE_ENV=\\\"production\\\" --outfile=assets/glisse-ui.js",
+    "build:cloud": "esbuild assets/cloud-account-entry.js --bundle --minify --format=iife --outfile=assets/cloud-account.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "glisse": "1.0.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
