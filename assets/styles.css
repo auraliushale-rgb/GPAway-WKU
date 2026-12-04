@@ -382,7 +382,7 @@ textarea::-webkit-resizer { background: transparent; }
   display: block;
   flex: 0 0 112px;
   width: 112px;
-  aspect-ratio: 2.4;
+  aspect-ratio: 1453 / 370;
   overflow: hidden;
 }
 .wordmark .brand-image {
@@ -2568,8 +2568,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 .auth-topbar-logo {
   display: block;
   width: 106px;
-  aspect-ratio: 2.4;
-  object-fit: cover;
+  height: auto;
 }
 
 /* 2-Column Stage: Left Editorial + Line-Art Sketch Animation | Right Login Card */
@@ -3154,8 +3153,8 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 @media (hover: hover) and (pointer: fine) {
   .auth-password-entry.auth-provider-button:hover { background: var(--glass-primary-h); }
 }
-.auth-provider-label { display: inline-flex; align-items: baseline; gap: .33em; }
-.auth-provider-label [lang="en"] { letter-spacing: .045em; }
+.auth-provider-label { display: inline-flex; align-items: baseline; gap: .45em; }
+.auth-provider-label [lang="en"] { letter-spacing: .055em; }
 .auth-provider-button img { object-fit: contain; flex-shrink: 0; }
 @media (hover: hover) and (pointer: fine) {
   .auth-provider-section .auth-provider-button { background-image: none; }
@@ -5063,7 +5062,24 @@ button[data-google-spinner]::after {
 #cloud-email-change { width: min(440px, calc(100% - 32px)); }
 
 .auth-provider-button[hidden] { display: none !important; }
-.auth-google-identity { position: relative; display: grid; justify-content: center; min-height: 40px; }
+.auth-provider-options:has(.auth-google-identity) {
+  width: min(100%, 400px);
+  margin-inline: auto;
+}
+.auth-provider-options:has(.auth-google-identity) > .auth-provider-button {
+  min-height: 40px;
+  padding-block: 8px;
+}
+.auth-google-identity {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+}
+.auth-google-identity[aria-busy="true"] {
+  border-radius: var(--radius-capsule);
+  background: #17191d;
+}
 .auth-google-identity[aria-busy="true"] > * { visibility: hidden; }
 .auth-google-identity[aria-busy="true"]::after {
   content: "";
@@ -5073,8 +5089,8 @@ button[data-google-spinner]::after {
   width: 20px;
   height: 20px;
   translate: -50% -50%;
-  border: 2px solid rgb(80 85 94 / 22%);
-  border-top-color: #464c58;
+  border: 2px solid rgb(255 255 255 / 28%);
+  border-top-color: #fff;
   border-radius: 50%;
   animation: gpaway-google-spin 700ms linear infinite;
 }

@@ -155,16 +155,26 @@ async function mountGoogleIdentity(clientId) {
     const host = document.createElement('div');
     host.className = 'auth-google-identity';
     button.after(host);
-    try {
-      identity.renderButton(host, {
-        type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill',
-        text: 'continue_with', locale: 'zh_CN', width: 240
-      });
-      hosts.push(host);
-      button.hidden = true;
-    } catch {
-      host.remove();
-    }
+    let renderedWidth = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.min(400, Math.floor(entry.contentRect.width));
+      if (width <= 0 || width === renderedWidth) return;
+      try {
+        host.replaceChildren();
+        identity.renderButton(host, {
+          type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill',
+          text: 'continue_with', locale: 'zh_CN', width
+        });
+        if (!renderedWidth) hosts.push(host);
+        renderedWidth = width;
+        button.hidden = true;
+      } catch {
+        observer.disconnect();
+        host.remove();
+        button.hidden = false;
+      }
+    });
+    observer.observe(host);
   }
 }
 
