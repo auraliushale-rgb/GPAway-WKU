@@ -1135,9 +1135,9 @@
         if (seconds > 0) timer = setTimeout(render, 1000);
       }
       return {
-        start() {
+        start(until = Date.now() + 60_000) {
           clearTimeout(timer);
-          deadline = Date.now() + 60_000;
+          deadline = until;
           render();
         },
         reset() {
@@ -1238,17 +1238,68 @@
     const emailChangeSubmit = emailChangeForm.querySelector('.dialog-actions button[type=submit]');
     const emailChangeResend = document.getElementById('cloud-email-resend');
     const emailChangeCooldown = emailResendCooldown(emailChangeResend);
+    const emailChangeEdit = document.getElementById('cloud-email-edit-address');
     let emailChange;
-    profileEditEmailBtn?.addEventListener('click', () => {
-      if (!window.__gpawayActiveAccount?.cloud) return;
-      emailChange = { original: window.__gpawayActiveAccount.username, requested: null, oldVerified: false };
+    function showPendingEmailChange(change, animate = false) {
+      emailChangeNew.value = change.requested;
+      emailChangeNew.readOnly = true;
+      emailChangeOldCode.readOnly = change.oldVerified;
+      emailChangeOldCode.placeholder = change.oldVerified ? '已验证' : '';
+      document.getElementById('cloud-email-old-label').textContent = `原邮箱验证码（${change.original}）`;
+      document.getElementById('cloud-email-new-label').textContent = `新邮箱验证码（${change.requested}）`;
+      emailChangeCodes.hidden = false;
+      if (animate) window.__gpawayRevealPanel?.(emailChangeCodes);
+      emailChangeEdit.hidden = false;
+      emailChangeSubmit.textContent = '验证并更换';
+      emailChangeCooldown.start(change.retryAt);
+    }
+
+    profileEditEmailBtn?.addEventListener('click', async () => {
+      const account = window.__gpawayActiveAccount;
+      if (!account?.cloud || emailChangeDialog.open) return;
+      const progressKey = 'gpaway.email-change.v1:' + account.keyId;
+      const change = { original: account.username, requested: null, retryAt: 0, oldVerified: false, progressKey };
+      emailChange = change;
       emailChangeForm.reset();
       emailChangeNew.readOnly = false;
       emailChangeOldCode.readOnly = false;
       emailChangeCodes.hidden = true;
+      emailChangeEdit.hidden = true;
       emailChangeStatus.textContent = '';
       emailChangeSubmit.textContent = '发送验证码';
+      emailChangeSubmit.disabled = true;
       window.__gpawayOpenDialog(emailChangeDialog);
+      try {
+        const pending = await window.__gpawayCloud.pendingEmailChange();
+        if (emailChange !== change || !pending) return;
+        change.original = pending.original;
+        change.retryAt = pending.sentAt + 60_000;
+        if (Date.now() >= pending.sentAt + 300_000) {
+          emailChangeNew.value = pending.requested;
+          emailChangeStatus.textContent = '上次验证码已过期，请重新发送。';
+          sessionStorage.removeItem(progressKey);
+          return;
+        }
+        change.requested = pending.requested;
+        change.sentAt = pending.sentAt;
+        change.oldVerified = sessionStorage.getItem(progressKey) === String(pending.sentAt);
+        showPendingEmailChange(change);
+        emailChangeStatus.textContent = '验证码已发送，请继续验证原邮箱和新邮箱。';
+      } catch {
+        if (emailChange === change) emailChangeStatus.textContent = '暂时无法查看上次的发信记录。';
+      } finally {
+        if (emailChange === change) emailChangeSubmit.disabled = false;
+      }
+    });
+    emailChangeEdit.addEventListener('click', () => {
+      if (!emailChange || emailChangeSubmit.disabled) return;
+      emailChange.requested = null;
+      emailChangeNew.readOnly = false;
+      emailChangeCodes.hidden = true;
+      emailChangeEdit.hidden = true;
+      emailChangeSubmit.textContent = '发送验证码';
+      emailChangeStatus.textContent = '';
+      window.__gpawaySafeFocus?.(emailChangeNew, { preventScroll: true });
     });
     emailChangeDialog.addEventListener('close', () => {
       emailChange = undefined;
@@ -1271,23 +1322,23 @@
             emailChangeStatus.textContent = '请输入不同于当前邮箱的有效地址。';
             return;
           }
+          const remaining = Math.ceil((change.retryAt - Date.now()) / 1000);
+          if (remaining > 0) {
+            emailChangeStatus.textContent = `请等待 ${remaining} 秒后再发送验证码。`;
+            return;
+          }
           showButtonSpinner(sendButton, '正在发送验证码');
-          await window.__gpawayCloud.requestEmailChange(next);
+          const sentAt = await window.__gpawayCloud.requestEmailChange(next);
           if (emailChange !== change) return;
           change.requested = next;
+          change.sentAt = sentAt;
+          change.retryAt = sentAt + 60_000;
+          sessionStorage.removeItem(change.progressKey);
           change.oldVerified = false;
           emailChangeOldCode.readOnly = false;
           emailChangeOldCode.value = '';
           emailChangeNewCode.value = '';
-          emailChangeCooldown.start();
-          emailChangeNew.readOnly = true;
-          document.getElementById('cloud-email-old-label').textContent = `原邮箱验证码（${change.original}）`;
-          document.getElementById('cloud-email-new-label').textContent = `新邮箱验证码（${next}）`;
-          if (emailChangeCodes.hidden) {
-            emailChangeCodes.hidden = false;
-            window.__gpawayRevealPanel?.(emailChangeCodes);
-          }
-          emailChangeSubmit.textContent = '验证并更换';
+          showPendingEmailChange(change, emailChangeCodes.hidden);
           emailChangeStatus.textContent = '请查收原邮箱和新邮箱中的验证码。';
           return;
         }
@@ -1300,11 +1351,15 @@
         if (!change.oldVerified) {
           await window.__gpawayCloud.verifyEmailChange(change.original, oldCode);
           change.oldVerified = true;
+          sessionStorage.setItem(change.progressKey, String(change.sentAt));
+          emailChangeOldCode.value = '';
           emailChangeOldCode.readOnly = true;
+          emailChangeOldCode.placeholder = '已验证';
         }
         await window.__gpawayCloud.verifyEmailChange(change.requested, newCode);
         const confirmed = await window.__gpawayCloud.currentEmail();
         if (confirmed?.toLowerCase() !== change.requested.toLowerCase()) throw new Error('Email change is incomplete');
+        sessionStorage.removeItem(change.progressKey);
         window.__gpawayActiveAccount.username = confirmed;
         if (profileEmailValue) profileEmailValue.textContent = confirmed;
         syncAccountBadge();
@@ -1312,12 +1367,21 @@
         window.__gpawayAnnounce?.('电子邮件已更换。');
       } catch (error) {
         if (emailChange === change) {
-          if (resending && error?.status === 429) emailChangeCooldown.start();
-          emailChangeStatus.textContent = resending ? '验证码重发失败，请稍后重试。' : '验证未完成，请检查两封邮件中的验证码并重试。';
+          if (error?.status === 429) {
+            change.retryAt = Date.now() + 60_000;
+            if (change.requested) emailChangeCooldown.start(change.retryAt);
+            emailChangeStatus.textContent = '请求过于频繁，请稍后重试。已收到的验证码仍可使用。';
+          } else {
+            emailChangeStatus.textContent = !change.requested || resending
+              ? '验证码发送失败，请稍后重试。'
+              : '验证未完成，请检查验证码或在到期后重发。';
+          }
         }
       } finally {
-        showButtonSpinner(sendButton);
-        emailChangeSubmit.disabled = false;
+        if (emailChange === change) {
+          showButtonSpinner(sendButton);
+          emailChangeSubmit.disabled = false;
+        }
       }
     }
     emailChangeForm.addEventListener('submit', submitEmailChangeForm);
