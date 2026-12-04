@@ -634,7 +634,7 @@
       }
       await window.__gpawayChangeMajor(major, code);
       await window.__gpawayCloseDialog(majorSwitchDialog);
-      window.__gpawayAnnounce('专业已更换，原专业记录已清除。');
+      window.__gpawayAnnounce('专业已更换，原有注册课程及成绩已保留。');
     });
 
     /* 15-Second Mandatory User Agreement Reading Gate */
