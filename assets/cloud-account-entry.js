@@ -269,6 +269,22 @@ async function initialize() {
       });
       return url.href;
     },
+    async microsoftLoginUrl() {
+      const response = await fetch(new URL('/auth/v1/settings', config.url), {
+        headers: { apikey: config.key }, signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) throw new Error('Cannot check Microsoft sign-in');
+      const settings = await response.json();
+      if (!settings.external?.azure) {
+        throw Object.assign(new Error('Microsoft sign-in has not been enabled'), { code: 'provider_disabled' });
+      }
+      const { data, error } = await client.auth.signInWithOAuth({
+        provider: 'azure',
+        options: { scopes: 'email', redirectTo: redirect, skipBrowserRedirect: true }
+      });
+      if (error || !data?.url) throw error || new Error('Microsoft authorization unavailable');
+      return data.url;
+    },
     save: queueSave,
     async sendSensitiveEmail() {
       const { data, error } = await client.auth.getUser();

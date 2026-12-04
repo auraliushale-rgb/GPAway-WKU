@@ -7,7 +7,7 @@
   <title>GPAway · 我的学业</title>
   <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261205-google-direct">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261205-microsoft-login">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261204-brand">
   <link rel="icon" type="image/png" href="./favicon.png?v=20261204-brand">
     <meta name="theme-color" content="#F5F6F8">
@@ -96,7 +96,7 @@
               <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
               <span class="auth-provider-label"><span>使用</span> <span lang="en">Google</span> <span>继续</span></span>
             </button>
-            <button class="auth-provider-button" type="button" data-auth-provider="microsoft" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+            <button class="auth-provider-button" type="button" data-auth-provider="microsoft">
               <span class="auth-microsoft-mark" aria-hidden="true"></span><span class="auth-provider-label"><span>使用</span> <span lang="en">Microsoft</span> <span>继续</span></span>
             </button>
             <button class="auth-provider-button" type="button" data-auth-provider="apple" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
@@ -186,7 +186,7 @@
               <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
               <span class="auth-provider-label"><span>使用</span> <span lang="en">Google</span> <span>继续</span></span>
             </button>
-            <button class="auth-provider-button" type="button" data-auth-provider="microsoft" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+            <button class="auth-provider-button" type="button" data-auth-provider="microsoft">
               <span class="auth-microsoft-mark" aria-hidden="true"></span><span class="auth-provider-label"><span>使用</span> <span lang="en">Microsoft</span> <span>继续</span></span>
             </button>
             <button class="auth-provider-button" type="button" data-auth-provider="apple" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
@@ -264,7 +264,7 @@
   </dialog>
 
   <dialog id="auth-provider-unavailable" aria-labelledby="auth-provider-unavailable-title">
-    <header class="dialog-head"><h2 id="auth-provider-unavailable-title">目前仅开放 Google 第三方登录</h2></header>
+    <header class="dialog-head"><h2 id="auth-provider-unavailable-title">Apple 登录暂未开放</h2></header>
     <div class="dialog-actions"><button class="button primary" type="button" data-close autofocus>确定</button></div>
   </dialog>
 
@@ -1015,8 +1015,8 @@
     </button>
   </nav>
 
-  <div id="toast" role="status" aria-live="polite"></div>
   </div>
+  <div id="toast" role="status" aria-live="polite"></div>
   <script>
   if (!window.__gpawayActiveAccount) {
     document.getElementById('auth-page').hidden = false;
@@ -1026,8 +1026,8 @@
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/core-app.js?v=20261204-sensitive-email" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261205-google-direct" defer></script>
-  <script src="./assets/cloud-account.js?v=20261205-google-direct" defer></script>
-  <script src="./assets/glisse-ui.js?v=20261204-cloud-identity" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261205-microsoft-login" defer></script>
+  <script src="./assets/cloud-account.js?v=20261205-microsoft-login" defer></script>
+  <script src="./assets/glisse-ui.js?v=20261205-microsoft-login" defer></script>
 </body>
 </html>

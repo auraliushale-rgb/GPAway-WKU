@@ -1573,35 +1573,39 @@
       }
     }
 
-    let googleButton;
-    let googleResetTimer;
-    function resetGoogleButton(button = googleButton) {
-      if (!button || googleButton !== button) return;
-      clearTimeout(googleResetTimer);
+    let providerButton;
+    let providerResetTimer;
+    function resetProviderButton(button = providerButton) {
+      if (!button || providerButton !== button) return;
+      clearTimeout(providerResetTimer);
       setProviderBusy(button, '', false);
-      button.removeAttribute('data-google-spinner');
-      googleButton = undefined;
+      button.removeAttribute('data-login-spinner');
+      providerButton = undefined;
     }
-    window.addEventListener('pageshow', () => resetGoogleButton());
+    window.addEventListener('pageshow', () => resetProviderButton());
 
-    async function loginWithGoogle(button) {
-      if (googleButton) return;
-      googleButton = button;
+    async function loginWithProvider(button, provider) {
+      if (providerButton) return;
+      providerButton = button;
       setProviderBusy(button, '正在登录…', true);
-      button.setAttribute('data-google-spinner', '');
-      googleResetTimer = setTimeout(() => {
-        resetGoogleButton(button);
-        window.__gpawayAnnounce?.('Google 登录暂未跳转，请重试。');
+      button.setAttribute('data-login-spinner', '');
+      providerResetTimer = setTimeout(() => {
+        resetProviderButton(button);
+        window.__gpawayAnnounce?.('登录暂未跳转，请重试。');
       }, 15000);
       try {
-        const url = await window.__gpawayCloud.googleLoginUrl();
+        const url = await (provider === 'google'
+          ? window.__gpawayCloud.googleLoginUrl()
+          : window.__gpawayCloud.microsoftLoginUrl());
         // Let the busy state paint even when the SDK returns immediately.
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        if (googleButton === button) location.assign(url);
-      } catch {
-        if (googleButton !== button) return;
-        resetGoogleButton(button);
-        window.__gpawayAnnounce?.('登录暂未完成，请稍后重试。');
+        if (providerButton === button) location.assign(url);
+      } catch (error) {
+        if (providerButton !== button) return;
+        resetProviderButton(button);
+        window.__gpawayAnnounce?.(error?.code === 'provider_disabled'
+          ? 'Microsoft 登录暂未开放。'
+          : '登录暂未完成，请稍后重试。');
       }
     }
 
@@ -1753,8 +1757,9 @@
 
     authPage.querySelectorAll('[data-auth-provider]').forEach(button => {
       button.addEventListener('click', () => {
-        if (button.dataset.authProvider === 'google') {
-          void loginWithGoogle(button);
+        const provider = button.dataset.authProvider;
+        if (provider === 'google' || provider === 'microsoft') {
+          void loginWithProvider(button, provider);
           return;
         }
         if (providerNotice.hasAttribute('data-glisse-ready')) {
