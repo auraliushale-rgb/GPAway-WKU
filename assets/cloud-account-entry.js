@@ -306,13 +306,21 @@ async function initialize() {
         throw new Error('验证码不正确或已过期，请重试。');
       }
     },
-    async deleteAccount(token) {
+    async sendAccountDeletionCode() {
+      const { error } = await client.functions.invoke('send-account-deletion-code', { body: { action: 'send' } });
+      if (error) throw Object.assign(new Error('注销验证码发送失败。'), { status: error.context?.status });
+    },
+    async deleteAccount(code) {
       const account = active;
-      await this.verifySensitiveEmail(token);
+      if (!account) throw new Error('请先登录账号。');
       clearTimeout(pushTimer);
       await saveInFlight;
-      const { error } = await client.rpc('gpaway_delete_own_account');
-      if (error) throw error;
+      await profileWrites;
+      const { data, error } = await client.functions.invoke('send-account-deletion-code', {
+        body: { action: 'confirm', code }
+      });
+      if (error) throw new Error(error.context?.status === 403
+        ? '验证码不正确或已过期，请重试。' : '注销未完成，请稍后重试。');
       active = undefined;
       try {
         localStorage.removeItem(account.storageKey);
@@ -321,6 +329,7 @@ async function initialize() {
       } finally {
         await client.auth.signOut({ scope: 'local' });
       }
+      return data?.notificationSent === true;
     },
     async logout() {
       clearTimeout(pushTimer);

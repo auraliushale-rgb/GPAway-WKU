@@ -1148,7 +1148,7 @@
       };
     }
 
-    function bindSensitiveEmail(form, dialog, id, errorMessage, confirm) {
+    function bindSensitiveEmail(form, dialog, id, errorMessage, confirm, deletion = false) {
       const send = document.getElementById(id + '-send');
       const code = document.getElementById(id + '-code');
       const submit = form.querySelector('button[type="submit"]');
@@ -1181,7 +1181,8 @@
         submit.disabled = true;
         message('');
         try {
-          await window.__gpawayCloud.sendSensitiveEmail();
+          if (deletion) await window.__gpawayCloud.sendAccountDeletionCode();
+          else await window.__gpawayCloud.sendSensitiveEmail();
           if (generation !== requestGeneration) return;
           code.value = '';
           code.parentElement.hidden = false;
@@ -1201,9 +1202,9 @@
       form.addEventListener('submit', async event => {
         event.preventDefault();
         if (busy || submit.disabled || dialog.dataset.closing) return;
-        const token = code.value.trim();
-        if (!/^\d{6}$/.test(token)) {
-          message('请输入当前邮箱收到的 6 位数字验证码。');
+        const token = deletion ? code.value.trim().toUpperCase() : code.value.trim();
+        if (!(deletion ? /^[A-Z]{16}$/ : /^\d{6}$/).test(token)) {
+          message(deletion ? '请输入邮件中的 16 位大写字母验证码。' : '请输入当前邮箱收到的 6 位数字验证码。');
           return;
         }
         busy = true;
@@ -1223,7 +1224,6 @@
     const emailChangeDialog = document.getElementById('cloud-email-change');
     const emailChangeForm = document.getElementById('cloud-email-change-form');
     const emailChangeNew = document.getElementById('cloud-email-new');
-    const emailChangeOldCode = document.getElementById('cloud-email-old-code');
     const emailChangeNewCode = document.getElementById('cloud-email-new-code');
     const emailChangeCodes = document.getElementById('cloud-email-change-codes');
     const emailChangeStatus = document.getElementById('cloud-email-change-status');
@@ -1233,10 +1233,9 @@
     let emailChange;
     profileEditEmailBtn?.addEventListener('click', () => {
       if (!window.__gpawayActiveAccount?.cloud) return;
-      emailChange = { original: window.__gpawayActiveAccount.username, requested: null, oldVerified: false };
+      emailChange = { original: window.__gpawayActiveAccount.username, requested: null };
       emailChangeForm.reset();
       emailChangeNew.readOnly = false;
-      emailChangeOldCode.readOnly = false;
       emailChangeCodes.hidden = true;
       emailChangeStatus.textContent = '';
       emailChangeSubmit.textContent = '发送验证码';
@@ -1263,27 +1262,18 @@
           await window.__gpawayCloud.requestEmailChange(next);
           if (emailChange !== change) return;
           change.requested = next;
-          change.oldVerified = false;
-          emailChangeOldCode.readOnly = false;
-          emailChangeOldCode.value = '';
           emailChangeNewCode.value = '';
           emailChangeCooldown.start();
           emailChangeNew.readOnly = true;
           emailChangeCodes.hidden = false;
           emailChangeSubmit.textContent = '验证并更换';
-          emailChangeStatus.textContent = '请查收原邮箱和新邮箱中的验证码。';
+          emailChangeStatus.textContent = '请查收发送到新邮箱的验证码。';
           return;
         }
-        const oldCode = emailChangeOldCode.value.trim();
         const newCode = emailChangeNewCode.value.trim();
-        if ((!change.oldVerified && !/^\d{6}$/.test(oldCode)) || !/^\d{6}$/.test(newCode)) {
-          emailChangeStatus.textContent = '请输入原邮箱和新邮箱各自的 6 位数字验证码。';
+        if (!/^\d{6}$/.test(newCode)) {
+          emailChangeStatus.textContent = '请输入新邮箱收到的 6 位数字验证码。';
           return;
-        }
-        if (!change.oldVerified) {
-          await window.__gpawayCloud.verifyEmailChange(change.original, oldCode);
-          change.oldVerified = true;
-          emailChangeOldCode.readOnly = true;
         }
         await window.__gpawayCloud.verifyEmailChange(change.requested, newCode);
         const confirmed = await window.__gpawayCloud.currentEmail();
@@ -1296,7 +1286,7 @@
       } catch (error) {
         if (emailChange === change) {
           if (resending && error?.status === 429) emailChangeCooldown.start();
-          emailChangeStatus.textContent = resending ? '验证码重发失败，请稍后重试。' : '验证未完成，请检查两封邮件中的验证码并重试。';
+          emailChangeStatus.textContent = resending ? '验证码重发失败，请稍后重试。' : '验证未完成，请检查新邮箱中的验证码并重试。';
         }
       } finally {
         emailChangeSubmit.disabled = false;
@@ -1935,10 +1925,11 @@
       window.__gpawayOpenDialog(delAcctDialog);
     });
     bindSensitiveEmail(delAcctForm, delAcctDialog, 'delete-account', delAcctError, async code => {
-      await window.__gpawayCloud.deleteAccount(code);
+      const notificationSent = await window.__gpawayCloud.deleteAccount(code);
       await window.__gpawayCloseDialog(delAcctDialog);
       leaveToAuthPage();
-    });
+      window.__gpawayAnnounce?.(notificationSent ? '账号已删除，确认邮件已发送。' : '账号已删除，确认邮件暂未发送。');
+    }, true);
 
     if (window.__gpawayActiveAccount) {
       syncAccountBadge();

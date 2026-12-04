@@ -268,7 +268,6 @@
       <div class="dialog-body">
         <label>新电子邮件地址<input id="cloud-email-new" type="email" required autocomplete="email"></label>
         <div id="cloud-email-change-codes" hidden>
-          <label>原邮箱验证码<input id="cloud-email-old-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
           <div class="email-code-heading"><label for="cloud-email-new-code">新邮箱验证码</label><button type="button" class="button secondary email-resend" id="cloud-email-resend">重新发送验证码</button></div>
           <input id="cloud-email-new-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
         </div>
@@ -916,7 +915,7 @@
           <p class="muted">确定要永久删除账号 <strong id="delete-account-label"></strong> 吗？</p>
           <p class="field-hint">删除后将永久清除该账号及其本机和云端学业记录。验证码将发送到当前账号的电子邮件地址。</p>
           <div class="email-code-heading"><label for="delete-account-code">邮箱验证码</label><button type="button" class="button secondary email-resend" id="delete-account-send">发送验证码</button></div>
-          <div hidden><input id="delete-account-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+          <div hidden><input id="delete-account-code" autocapitalize="characters" spellcheck="false" autocomplete="one-time-code" maxlength="16" placeholder="16 位大写字母"></div>
           <p id="delete-account-error" class="dialog-error" role="alert" aria-live="polite"></p>
         </section>
       </div>
@@ -1020,8 +1019,8 @@
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/core-app.js?v=20261204-sensitive-email" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261205-code-layout" defer></script>
-  <script src="./assets/cloud-account.js?v=20261205-microsoft-login" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261205-account-verification" defer></script>
+  <script src="./assets/cloud-account.js?v=20261205-account-verification" defer></script>
   <script src="./assets/glisse-ui.js?v=20261205-apple-toast" defer></script>
 </body>
 </html>
