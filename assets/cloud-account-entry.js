@@ -157,7 +157,7 @@ async function mountGoogleIdentity(clientId) {
     button.after(host);
     try {
       identity.renderButton(host, {
-        type: 'standard', theme: 'outline', size: 'large', shape: 'pill',
+        type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill',
         text: 'continue_with', locale: 'zh_CN', width: 240
       });
       hosts.push(host);
