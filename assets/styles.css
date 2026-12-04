@@ -5073,3 +5073,14 @@ button[data-login-spinner]::after {
 @media (hover: hover) and (pointer: fine) {
   .auth-provider-section .auth-provider-button:hover { background-color: #2b2e35; }
 }
+
+.auth-facebook-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #0866ff;
+  color: white;
+  font: 700 18px / 1 Arial, sans-serif;
+}
