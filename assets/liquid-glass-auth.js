@@ -1552,7 +1552,6 @@
     window.addEventListener('hashchange', () => syncMobileAuthRoute(true));
     mobileAuthLayout.addEventListener('change', () => syncMobileAuthRoute());
     mOpenLoginBtn.addEventListener('click', openMobilePasswordPage);
-    const providerNotice = document.getElementById('auth-provider-unavailable');
     const emailDialog = document.getElementById('auth-email-dialog');
     const emailForm = document.getElementById('auth-email-form');
     const emailAddress = document.getElementById('auth-email-address');
@@ -1762,11 +1761,7 @@
           void loginWithProvider(button, provider);
           return;
         }
-        if (providerNotice.hasAttribute('data-glisse-ready')) {
-          providerNotice.dispatchEvent(new Event('gpaway:show'));
-        } else {
-          window.__gpawayOpenDialog(providerNotice);
-        }
+        if (provider === 'apple') window.__gpawayAnnounce?.('Apple 登录暂未开放。');
       });
     });
     document.querySelectorAll('[data-open-public-terms]').forEach(button => {
