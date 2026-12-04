@@ -1675,7 +1675,12 @@
           openPasswordStep();
         } else {
           await window.__gpawayCloseDialog(emailDialog);
-          await window.__gpawayCloud.finishEmailLogin();
+          try {
+            await window.__gpawayCloud.finishEmailLogin();
+          } catch {
+            await window.__gpawayCloud.discardPending().catch(() => {});
+            window.__gpawayAnnounce?.('登录未完成，请重新获取验证码后重试。');
+          }
         }
       } catch (error) {
         if (emailRequest !== request || !emailDialog.open) return;
