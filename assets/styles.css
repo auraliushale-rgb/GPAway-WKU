@@ -69,6 +69,9 @@
   --glass-card:       rgba(255, 255, 255, 0.38);
   --glass-sheet:      rgb(255 255 255 / 22%);
   --glass-sheet-rim:  linear-gradient(155deg, rgb(255 255 255 / 13%), transparent 56%);
+  --glass-dialog-material: rgb(255 255 255 / 31%);
+  --glass-dialog-edge: linear-gradient(155deg, rgb(255 255 255 / 27%), transparent 48%);
+  --glass-dialog-frost: blur(10px) saturate(1.06);
   --glass-sheet-bar:  rgb(255 255 255 / 9%);
   --glass-sheet-row:  rgb(255 255 255 / 34%);
   --glass-sheet-hover: rgb(255 255 255 / 49%);
@@ -2217,7 +2220,7 @@ dialog {
   border: 1px solid rgb(255 255 255 / 88%);
   border-radius: var(--radius-2xl);
   color: var(--ink);
-  background: var(--glass-sheet-rim) var(--glass-sheet);
+  background: var(--glass-dialog-edge) var(--glass-dialog-material);
   box-shadow: inset 0 1px rgb(255 255 255 / 70%), 0 14px 38px rgb(30 35 46 / 13%);
   overflow: hidden;
 }
@@ -2227,8 +2230,8 @@ dialog {
 
 dialog::backdrop {
   background: rgb(225 228 234 / 10%);
-  -webkit-backdrop-filter: blur(9px);
-          backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: var(--glass-dialog-frost);
+          backdrop-filter: var(--glass-dialog-frost);
   opacity: 1;
   transition: opacity var(--dialog-enter-duration) var(--ease-out);
 }
