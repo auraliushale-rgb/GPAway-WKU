@@ -5067,20 +5067,24 @@ button[data-google-spinner]::after {
 #cloud-email-change { width: min(440px, calc(100% - 32px)); }
 
 .auth-provider-button[hidden] { display: none !important; }
-.auth-provider-options:has(.auth-google-identity) {
+.auth-provider-options:has(.auth-google-slot) {
   width: min(100%, 400px);
   margin-inline: auto;
 }
-.auth-provider-options:has(.auth-google-identity) > .auth-provider-button {
+.auth-google-slot { position: relative; min-width: 0; min-height: 32px; }
+.auth-provider-options:has(.auth-google-slot) > .auth-provider-button,
+.auth-google-slot > .auth-provider-button {
   min-height: 32px;
   padding-block: 4px;
 }
 .auth-google-identity {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-  min-height: 32px;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  visibility: hidden;
 }
+.auth-google-identity.is-ready { visibility: visible; }
 .auth-google-identity[aria-busy="true"] {
   border-radius: var(--radius-capsule);
   background: #17191d;

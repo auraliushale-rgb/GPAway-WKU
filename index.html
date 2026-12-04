@@ -7,7 +7,7 @@
   <title>GPAway · 我的学业</title>
   <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261204-auth-recovery">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261204-google-slot">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261204-brand">
   <link rel="icon" type="image/png" href="./favicon.png?v=20261204-brand">
     <meta name="theme-color" content="#F5F6F8">
@@ -92,10 +92,12 @@
         <section class="auth-provider-section" aria-labelledby="mobile-provider-heading">
           <p id="mobile-provider-heading" class="auth-provider-heading">其他登录方式</p>
           <div class="auth-provider-options">
-            <button class="auth-provider-button" type="button" data-auth-provider="google" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
-              <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
-              <span class="auth-provider-label"><span>使用</span> <span lang="en">Google</span> <span>继续</span></span>
-            </button>
+            <div class="auth-google-slot">
+              <button class="auth-provider-button" type="button" data-auth-provider="google" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+                <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
+                <span class="auth-provider-label"><span>使用</span> <span lang="en">Google</span> <span>继续</span></span>
+              </button>
+            </div>
             <button class="auth-provider-button" type="button" data-auth-provider="microsoft" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
               <span class="auth-microsoft-mark" aria-hidden="true"></span><span class="auth-provider-label"><span>使用</span> <span lang="en">Microsoft</span> <span>继续</span></span>
             </button>
@@ -182,10 +184,12 @@
         <section class="auth-provider-section" aria-labelledby="auth-provider-heading">
           <p id="auth-provider-heading" class="auth-provider-heading">其他登录方式</p>
           <div class="auth-provider-options">
-            <button class="auth-provider-button" type="button" data-auth-provider="google" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
-              <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
-              <span class="auth-provider-label"><span>使用</span> <span lang="en">Google</span> <span>继续</span></span>
-            </button>
+            <div class="auth-google-slot">
+              <button class="auth-provider-button" type="button" data-auth-provider="google" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
+                <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
+                <span class="auth-provider-label"><span>使用</span> <span lang="en">Google</span> <span>继续</span></span>
+              </button>
+            </div>
             <button class="auth-provider-button" type="button" data-auth-provider="microsoft" aria-haspopup="dialog" aria-controls="auth-provider-unavailable">
               <span class="auth-microsoft-mark" aria-hidden="true"></span><span class="auth-provider-label"><span>使用</span> <span lang="en">Microsoft</span> <span>继续</span></span>
             </button>
@@ -1024,7 +1028,7 @@
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/core-app.js?v=20261204-cloud-identity" defer></script>
   <script src="./assets/liquid-glass-auth.js?v=20261204-auth-recovery" defer></script>
-  <script src="./assets/cloud-account.js?v=20261204-auth-recovery" defer></script>
+  <script src="./assets/cloud-account.js?v=20261204-google-slot" defer></script>
   <script src="./assets/glisse-ui.js?v=20261204-cloud-identity" defer></script>
 </body>
 </html>
