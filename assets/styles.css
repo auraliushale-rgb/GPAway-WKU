@@ -4943,3 +4943,19 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   .overview-progress::before { mask-image: none; border: 1px solid CanvasText; }
   :is(.button, .term-picker-trigger, .edit-label, .remove-label, .badge) { border: 1px solid ButtonText; }
 }
+
+/* Glisse owns the material and interaction on the enhanced controls. */
+[data-glisse-enhanced] > :not(.gpaway-glisse-host) { display: none !important; }
+:is(#auth-tabs, #m-system-seg, .m-subpills, .registration-source, #mobile-dock)[data-glisse-enhanced] {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.gpaway-glisse-host { width: 100%; min-width: 0; }
+.gpaway-glisse-host > div { width: 100%; }
+#mobile-dock[data-glisse-enhanced]::before { display: none; }
+.gpaway-glisse-progress { width: 100%; }

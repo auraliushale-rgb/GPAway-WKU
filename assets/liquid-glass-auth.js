@@ -1445,7 +1445,13 @@
     mOpenLoginBtn.addEventListener('click', openMobilePasswordPage);
     const providerNotice = document.getElementById('auth-provider-unavailable');
     authPage.querySelectorAll('[data-auth-provider]').forEach(button => {
-      button.addEventListener('click', () => window.__gpawayOpenDialog(providerNotice));
+      button.addEventListener('click', () => {
+        if (providerNotice.hasAttribute('data-glisse-ready')) {
+          providerNotice.dispatchEvent(new Event('gpaway:show'));
+        } else {
+          window.__gpawayOpenDialog(providerNotice);
+        }
+      });
     });
     document.querySelectorAll('[data-open-public-terms]').forEach(button => {
       button.addEventListener('click', () => openAgreementModal('public-view'));
@@ -2940,6 +2946,7 @@
       }
     }
     mobileDock.addEventListener('pointerdown', event => {
+      if (mobileDock.hasAttribute('data-glisse-enhanced')) return;
       if (!mobileMQ.matches || reduceMotion.matches || !event.isPrimary || event.button !== 0) return;
       const rect = mobileDock.getBoundingClientRect();
       dockGesture = {
