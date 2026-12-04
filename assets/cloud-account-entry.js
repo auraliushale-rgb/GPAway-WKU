@@ -106,28 +106,54 @@ function sameState(left, right) {
     keys.every(key => Object.hasOwn(right, key) && sameState(left[key], right[key]));
 }
 
-let googleScript;
-function loadGoogleIdentity() {
-  googleScript ??= new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    const timer = setTimeout(() => {
-      script.remove();
-      reject(new Error('Google Identity Services timed out'));
-    }, 12000);
-    script.onload = () => { clearTimeout(timer); resolve(window.google?.accounts?.id); };
-    script.onerror = () => { clearTimeout(timer); script.remove(); reject(new Error('Google Identity Services unavailable')); };
-    document.head.append(script);
-  }).catch(error => {
-    googleScript = undefined;
-    throw error;
+const googleRequestKey = 'gpaway.google-login';
+const googleStatePrefix = 'gpaway-google-';
+
+function randomHex() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
+    byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function sha256(value) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+}
+
+function readGoogleCallback() {
+  const url = new URL(location.href);
+  const state = url.searchParams.get('state');
+  if (!state?.startsWith(googleStatePrefix)) return;
+  const code = url.searchParams.get('code');
+  for (const key of ['state', 'code', 'scope', 'authuser', 'prompt', 'error', 'error_description', 'hd']) {
+    url.searchParams.delete(key);
+  }
+  history.replaceState(history.state, '', url);
+  const saved = sessionStorage.getItem(googleRequestKey);
+  sessionStorage.removeItem(googleRequestKey);
+  const request = saved ? JSON.parse(saved) : null;
+  if (request?.state !== state || !code || Date.now() - request.startedAt > 600_000) return {};
+  return { code, verifier: request.verifier, nonce: request.nonce };
+}
+
+async function finishGoogleLogin(callback) {
+  if (!callback.code) throw new Error('Google authorization was cancelled or expired');
+  const response = await fetch('/api/google-exchange', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: callback.code, verifier: callback.verifier }),
+    signal: AbortSignal.timeout(16000)
   });
-  return googleScript;
+  if (!response.ok) throw new Error('Google authorization exchange failed');
+  const { idToken } = await response.json();
+  const { data, error } = await client.auth.signInWithIdToken({
+    provider: 'google', token: idToken, nonce: callback.nonce
+  });
+  if (error || !data?.user) throw error || new Error('Google account unavailable');
+  await attach(data.user);
 }
 
 async function initialize() {
   if (!window.__gpawayEnterCloud) return;
+  const googleCallback = readGoogleCallback();
   const configResponse = await fetch('/api/cloud-config');
   if (!configResponse.ok) return;
   const config = await configResponse.json();
@@ -224,29 +250,24 @@ async function initialize() {
       if (error) throw error;
       return data.user?.email;
     },
-    async renderGoogleLogin(host, onCredential) {
-      if (!config.googleClientId || !window.crypto?.subtle) throw new Error('Google sign-in unavailable');
-      const identity = await loadGoogleIdentity();
-      if (!identity || !host.isConnected) throw new Error('Google sign-in unavailable');
-      const nonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
-        byte.toString(16).padStart(2, '0')).join('');
-      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
-      const googleNonce = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-      identity.initialize({
-        client_id: config.googleClientId, nonce: googleNonce, ux_mode: 'popup', auto_select: false,
-        callback: ({ credential }) => {
-          if (!credential) return;
-          onCredential(async () => {
-            const { data, error } = await client.auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
-            if (error || !data?.user) throw error || new Error('Google account unavailable');
-            return () => attach(data.user);
-          });
-        }
+    async googleLoginUrl() {
+      if (!config.googleClientId || !config.googleRedirectUri || !window.crypto?.subtle) {
+        throw new Error('Google sign-in unavailable');
+      }
+      const verifier = randomHex();
+      const nonce = randomHex();
+      const state = googleStatePrefix + randomHex();
+      const challenge = btoa(String.fromCharCode(...await sha256(verifier)))
+        .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+      const googleNonce = Array.from(await sha256(nonce), byte => byte.toString(16).padStart(2, '0')).join('');
+      sessionStorage.setItem(googleRequestKey, JSON.stringify({ verifier, nonce, state, startedAt: Date.now() }));
+      const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+      url.search = new URLSearchParams({
+        client_id: config.googleClientId, redirect_uri: config.googleRedirectUri, response_type: 'code',
+        scope: 'openid email profile', state, nonce: googleNonce, prompt: 'select_account',
+        code_challenge: challenge, code_challenge_method: 'S256'
       });
-      identity.renderButton(host, {
-        type: 'standard', theme: 'filled_black', size: 'medium', shape: 'pill',
-        text: 'continue_with', logo_alignment: 'center', locale: 'zh_CN', width: 240
-      });
+      return url.href;
     },
     save: queueSave,
     async sendSensitiveEmail() {
@@ -297,11 +318,15 @@ async function initialize() {
   };
   if (localStorage.getItem(pendingKey)) {
     await window.__gpawayCloud.discardPending();
-    return;
   }
-  const { data, error } = await client.auth.getUser();
-  if (!error && data.user) await attach(data.user);
   window.addEventListener('online', queueSave);
+  if (googleCallback) {
+    try { await finishGoogleLogin(googleCallback); }
+    catch { notify('Google 登录未完成，请重试。'); }
+  } else {
+    const { data, error } = await client.auth.getUser();
+    if (!error && data.user) await attach(data.user);
+  }
 }
 
 initialize().catch(() => notify('云端账号暂不可用。请稍后重试。'));

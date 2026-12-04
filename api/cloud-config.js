@@ -3,5 +3,8 @@ module.exports = function cloudConfig(request, response) {
   const url = process.env.GPAWAY_SUPABASE_URL;
   const key = process.env.GPAWAY_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key?.startsWith('sb_publishable_')) return response.status(404).end();
-  return response.json({ url, key, googleClientId: process.env.GPAWAY_GOOGLE_WEB_CLIENT_ID });
+  const googleClientId = process.env.GPAWAY_GOOGLE_WEB_CLIENT_ID;
+  const googleRedirectUri = googleClientId && process.env.GPAWAY_GOOGLE_WEB_CLIENT_SECRET
+    ? 'https://gpaway.cn/' : undefined;
+  return response.json({ url, key, googleClientId, googleRedirectUri });
 };
