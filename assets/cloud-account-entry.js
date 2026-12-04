@@ -162,7 +162,7 @@ async function mountGoogleIdentity(clientId) {
       try {
         host.replaceChildren();
         identity.renderButton(host, {
-          type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill',
+          type: 'standard', theme: 'filled_black', size: 'medium', shape: 'pill',
           text: 'continue_with', locale: 'zh_CN', width
         });
         if (!renderedWidth) hosts.push(host);
@@ -183,7 +183,21 @@ async function initialize() {
   const configResponse = await fetch('/api/cloud-config');
   if (!configResponse.ok) return;
   const config = await configResponse.json();
-  client = createClient(config.url, config.key, { auth: { flowType: 'pkce' } });
+  const authOrigin = new URL(config.url).origin;
+  client = createClient(config.url, config.key, {
+    auth: { flowType: 'pkce' },
+    global: {
+      fetch(input, options) {
+        const url = new URL(input instanceof Request ? input.url : input);
+        if (url.origin !== authOrigin || !url.pathname.startsWith('/auth/v1/') || !AbortSignal.any) {
+          return fetch(input, options);
+        }
+        const timeout = AbortSignal.timeout(15000);
+        const signal = options?.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+        return fetch(input, { ...options, signal });
+      }
+    }
+  });
   const redirect = location.origin + location.pathname;
   window.__gpawayCloud = {
     async sendEmailCode(email, shouldCreateUser) {
