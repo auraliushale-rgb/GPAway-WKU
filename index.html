@@ -7,7 +7,7 @@
   <title>GPAway · 我的学业</title>
   <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261205-code-layout">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261205-code-spinner">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261204-brand">
   <link rel="icon" type="image/png" href="./favicon.png?v=20261204-brand">
     <meta name="theme-color" content="#F5F6F8">
@@ -268,8 +268,8 @@
       <div class="dialog-body">
         <label>新电子邮件地址<input id="cloud-email-new" type="email" required autocomplete="email"></label>
         <div id="cloud-email-change-codes" hidden>
-          <label>原邮箱验证码<input id="cloud-email-old-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
-          <div class="email-code-heading"><label for="cloud-email-new-code">新邮箱验证码</label><button type="button" class="button secondary email-resend" id="cloud-email-resend">重新发送验证码</button></div>
+          <label><span id="cloud-email-old-label">原邮箱验证码</span><input id="cloud-email-old-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+          <div class="email-code-heading"><label for="cloud-email-new-code" id="cloud-email-new-label">新邮箱验证码</label><button type="button" class="button secondary email-resend" id="cloud-email-resend">重新发送验证码</button></div>
           <input id="cloud-email-new-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
         </div>
         <p id="cloud-email-change-status" role="alert"></p>
@@ -1020,7 +1020,7 @@
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/core-app.js?v=20261204-sensitive-email" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261205-apple-spinner" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261205-code-spinner" defer></script>
   <script src="./assets/cloud-account.js?v=20261205-apple-spinner" defer></script>
   <script src="./assets/glisse-ui.js?v=20261205-apple-toast" defer></script>
 </body>

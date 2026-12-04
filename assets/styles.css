@@ -5009,22 +5009,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 @media (max-width: 760px) {
   #auth-email-address { font-size: 16px; }
 }
-button[data-provider-busy] {
-  position: relative;
-  color: transparent !important;
-  opacity: 1;
-  cursor: wait;
-}
-button[data-provider-busy] > * { visibility: hidden; }
-button[data-provider-busy]::after {
-  content: attr(data-busy-label);
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #fff;
-}
-
 #auth-email-code-fields { margin-top: 14px; }
 #auth-email-code-help { margin: 0 0 10px; }
 #auth-email-code { width: 100%; margin-top: 6px; font-size: 16px; }
@@ -5062,7 +5046,16 @@ button[data-provider-busy]::after {
     linear-gradient(#00a4ef 0 0) bottom left / 8px 8px no-repeat,
     linear-gradient(#ffb900 0 0) bottom right / 8px 8px no-repeat;
 }
+button[data-login-spinner] {
+  position: relative;
+  color: transparent !important;
+  opacity: 1;
+  cursor: wait;
+}
+button[data-login-spinner] > * { visibility: hidden; }
 button[data-login-spinner]::after {
+  position: absolute;
+  box-sizing: border-box;
   content: "";
   inset: 50% auto auto 50%;
   width: 20px;
@@ -5072,6 +5065,10 @@ button[data-login-spinner]::after {
   border-top-color: #fff;
   border-radius: 50%;
   animation: gpaway-google-spin 700ms linear infinite;
+}
+button.email-resend[data-login-spinner]::after {
+  border-color: rgb(35 40 51 / 22%);
+  border-top-color: #464c58;
 }
 @keyframes gpaway-google-spin { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) {
@@ -5090,3 +5087,5 @@ button[data-login-spinner]::after {
 @media (hover: hover) and (pointer: fine) {
   .auth-provider-section .auth-provider-button:hover { background-color: #2b2e35; }
 }
+
+#cloud-email-old-label, #cloud-email-new-label { overflow-wrap: anywhere; }
