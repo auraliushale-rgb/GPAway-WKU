@@ -1595,7 +1595,7 @@
       try {
         const url = await (provider === 'google'
           ? window.__gpawayCloud.googleLoginUrl()
-          : window.__gpawayCloud.microsoftLoginUrl());
+          : window.__gpawayCloud.socialLoginUrl(provider === 'microsoft' ? 'azure' : provider));
         // Let the busy state paint even when the SDK returns immediately.
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         if (providerButton === button) location.assign(url);
@@ -1603,7 +1603,7 @@
         if (providerButton !== button) return;
         resetProviderButton(button);
         window.__gpawayAnnounce?.(error?.code === 'provider_disabled'
-          ? 'Microsoft 登录暂未开放。'
+          ? (provider === 'apple' ? 'Apple 登录暂未开放。' : 'Microsoft 登录暂未开放。')
           : '登录暂未完成，请稍后重试。');
       }
     }
@@ -1757,11 +1757,7 @@
     authPage.querySelectorAll('[data-auth-provider]').forEach(button => {
       button.addEventListener('click', () => {
         const provider = button.dataset.authProvider;
-        if (provider === 'google' || provider === 'microsoft') {
-          void loginWithProvider(button, provider);
-          return;
-        }
-        if (provider === 'apple') window.__gpawayAnnounce?.('Apple 登录暂未开放。');
+        void loginWithProvider(button, provider);
       });
     });
     document.querySelectorAll('[data-open-public-terms]').forEach(button => {
