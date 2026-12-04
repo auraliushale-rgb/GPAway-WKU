@@ -7,7 +7,7 @@
   <title>GPAway · 我的学业</title>
   <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261204-provider-dialog">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261204-email-code">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./favicon.png">
     <meta name="theme-color" content="#F5F6F8">
@@ -212,8 +212,8 @@
         <ol class="agreement-list">
           <li><strong>服务主体与非官方声明。</strong>本服务是面向温州肯恩大学学生的独立学业管理工具，用于整理选课与修读记录、规划学业进度和估算绩点。本服务与温州肯恩大学或美国肯恩大学无隶属关系，未获校方授权或背书。</li>
           <li><strong>课程数据与资料来源。</strong>站内收录已整理的全部 21 个本科专业及方向的四年培养计划、20 项辅修要求，以及美方和中方课程资料。各专业培养计划和辅修要求均提供学校原版 PDF 下载。原版文件的适用年级、课程要求与审批状态以文件本身为准。</li>
-          <li><strong>账号创建与访问安全。</strong>您可创建本地账号管理学业记录。请妥善保管用户名、密码和备份文件。密码重置依赖当前浏览器中保存的账号与验证信息，云端账号通过 Google 或邮箱登录链接验证。</li>
-          <li><strong>学业数据与同步。</strong>课程记录、成绩、个人资料和账号信息保存在当前浏览器的本地存储（<code>localStorage</code>）中。登录云端账号后，学业记录还会同步至 Supabase（东京），供本人在其他设备访问。云端登录会处理电子邮件地址与会话，Google 登录由 Google 验证，邮箱登录链接由邮件服务发送。您可在「设置 → 数据备份」中导出或导入记录。</li>
+          <li><strong>账号创建与访问安全。</strong>您可创建本地账号管理学业记录。请妥善保管用户名、密码和备份文件。密码重置依赖当前浏览器中保存的账号与验证信息，云端账号通过 Google 或邮箱验证码验证。</li>
+          <li><strong>学业数据与同步。</strong>课程记录、成绩、个人资料和账号信息保存在当前浏览器的本地存储（<code>localStorage</code>）中。登录云端账号后，学业记录还会同步至 Supabase（东京），供本人在其他设备访问。云端登录会处理电子邮件地址与会话，Google 登录由 Google 验证，邮箱验证码由邮件服务发送。您可在「设置 → 数据备份」中导出或导入记录。</li>
           <li><strong>准确性声明与教务核对义务。</strong>培养方案、先修关系、学分要求及美方和中方绩点规则均可能随官方政策或适用年级变化。<strong>站内课程计划、辅修要求、学分统计及绩点结果仅供参考。</strong>选课、专业变更、学分认定、辅修资格与毕业审核以适用于您的学校教务记录及最新官方文件为准。</li>
           <li><strong>测试版功能与同步插件。</strong>标注为「仍在测试」的课程同步功能及配套浏览器插件属于实验性辅助工具，按「现状」提供，可能随时调整或中断。插件仅在您主动触发时于本地读取当前已登录教务页面的可见课程信息，绝不读取、记录或传输您的学校教务账号凭证；您应对同步导入后的每一条课程与成绩记录进行人工核对。</li>
           <li><strong>合理使用规范。</strong>您仅可将本服务用于个人合法的学业规划用途。您不得对本服务进行恶意攻击、逆向滥用，亦不得借助本服务或配套插件从事任何违反学校规章制度、干扰官方教务系统正常运行或侵犯他人合法权益的活动。</li>
@@ -265,11 +265,16 @@
       <div class="dialog-body">
         <label for="auth-email-address">电子邮件地址</label>
         <input id="auth-email-address" type="email" inputmode="email" autocomplete="email" required>
+        <div id="auth-email-code-fields" hidden>
+          <p id="auth-email-code-help" role="status"></p>
+          <label for="auth-email-code">邮箱验证码</label>
+          <input id="auth-email-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" aria-describedby="auth-email-code-help">
+        </div>
         <p id="auth-email-error" class="error" role="alert" hidden></p>
       </div>
       <div class="dialog-actions">
         <button type="button" class="button secondary" data-close>取消</button>
-        <button type="submit" class="button primary" id="auth-email-submit">发送登录链接</button>
+        <button type="submit" class="button primary" id="auth-email-submit">发送验证码</button>
       </div>
     </form>
   </dialog>
@@ -1033,9 +1038,9 @@
   <script src="./assets/ge-catalog.js?v=20261203-dialog-motion" defer></script>
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
-  <script src="./assets/core-app.js?v=20261204-provider-dialog" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261204-provider-dialog" defer></script>
-  <script src="./assets/cloud-account.js?v=20261204-provider-dialog" defer></script>
+  <script src="./assets/core-app.js?v=20261204-email-code" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261204-email-code" defer></script>
+  <script src="./assets/cloud-account.js?v=20261204-email-code" defer></script>
   <script src="./assets/glisse-ui.js?v=20261204-glass-surfaces" defer></script>
 </body>
 </html>

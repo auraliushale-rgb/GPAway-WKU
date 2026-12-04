@@ -1504,11 +1504,26 @@
       }
     }
 
+    const emailCodeFields = document.getElementById('auth-email-code-fields');
+    const emailCode = document.getElementById('auth-email-code');
+    const emailCodeHelp = document.getElementById('auth-email-code-help');
     let emailRequest;
+    let sentAddress;
+
+    function resetEmailCode() {
+      sentAddress = undefined;
+      emailCode.value = '';
+      emailCodeFields.hidden = true;
+      emailSubmit.textContent = '发送验证码';
+      emailError.hidden = true;
+    }
     emailDialog.addEventListener('close', () => {
       emailRequest = undefined;
       setProviderBusy(emailSubmit, '', false);
+      emailAddress.readOnly = false;
+      resetEmailCode();
     });
+    emailAddress.addEventListener('input', resetEmailCode);
     emailForm.addEventListener('submit', async event => {
       event.preventDefault();
       if (emailRequest) return;
@@ -1519,21 +1534,42 @@
         emailAddress.focus();
         return;
       }
+      const address = emailAddress.value.trim();
+      const token = emailCode.value.trim();
+      const verifying = address === sentAddress;
+      if (verifying && !/^\d{6,10}$/.test(token)) {
+        emailError.textContent = '请输入邮件中的数字验证码。';
+        emailError.hidden = false;
+        emailCode.focus();
+        return;
+      }
       const request = {};
       emailRequest = request;
-      setProviderBusy(emailSubmit, '正在发送…', true);
+      emailAddress.readOnly = true;
+      setProviderBusy(emailSubmit, verifying ? '正在验证…' : '正在发送…', true);
       try {
-        await window.__gpawayCloud.sendEmailLink(emailAddress.value.trim());
-        if (emailRequest !== request || !emailDialog.open) return;
-        await window.__gpawayCloseDialog(emailDialog);
-        window.__gpawayAnnounce?.('请在邮箱中打开 GPAway 登录链接。');
+        if (verifying) {
+          await window.__gpawayCloud.verifyEmailCode(address, token);
+          if (emailRequest === request && emailDialog.open) await window.__gpawayCloseDialog(emailDialog);
+        } else {
+          await window.__gpawayCloud.sendEmailCode(address);
+          if (emailRequest !== request || !emailDialog.open) return;
+          sentAddress = address;
+          emailCodeFields.hidden = false;
+          emailCodeHelp.textContent = '验证码已发送，请查看邮箱。';
+          emailSubmit.textContent = '验证并登录';
+          emailCode.focus();
+        }
       } catch {
         if (emailRequest !== request || !emailDialog.open) return;
-        emailError.textContent = '登录链接发送失败，请稍后重试。';
+        emailError.textContent = verifying
+          ? '验证码有误或已过期。请核对，或关闭弹窗后重新获取。'
+          : '验证码发送失败，请稍后重试。';
         emailError.hidden = false;
       } finally {
         if (emailRequest === request) {
           emailRequest = undefined;
+          emailAddress.readOnly = false;
           setProviderBusy(emailSubmit, '', false);
         }
       }
@@ -1866,7 +1902,7 @@
     /* Settings -> Change Password */
     openChangePwBtn?.addEventListener('click', () => {
       if (window.__gpawayActiveAccount?.cloud) {
-        window.__gpawayAnnounce?.('云端账号通过 Google 或邮箱登录链接验证。');
+        window.__gpawayAnnounce?.('云端账号通过 Google 或邮箱验证码验证。');
         return;
       }
       cpCurrent.value = '';

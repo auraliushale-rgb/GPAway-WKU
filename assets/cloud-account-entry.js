@@ -90,11 +90,16 @@ async function initialize() {
   client = createClient(config.url, config.key, { auth: { flowType: 'pkce' } });
   const redirect = location.origin + location.pathname;
   window.__gpawayCloud = {
-    async sendEmailLink(email) {
+    async sendEmailCode(email) {
       const { error } = await client.auth.signInWithOtp({
         email, options: { emailRedirectTo: redirect }
       });
       if (error) throw error;
+    },
+    async verifyEmailCode(email, token) {
+      const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' });
+      if (error || !data?.user) throw error || new Error('Missing verified user');
+      await attach(data.user);
     },
     async googleLoginUrl() {
       const { data, error } = await client.auth.signInWithOAuth({
