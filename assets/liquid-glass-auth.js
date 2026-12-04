@@ -1146,6 +1146,29 @@
         }
       }
     }
+    function emailResendCooldown(button) {
+      let deadline = 0;
+      let timer;
+      function render() {
+        const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        button.disabled = seconds > 0;
+        button.textContent = seconds > 0 ? `${seconds} 秒后可重发` : '重新发送验证码';
+        if (seconds > 0) timer = setTimeout(render, 1000);
+      }
+      return {
+        start() {
+          clearTimeout(timer);
+          deadline = Date.now() + 60_000;
+          render();
+        },
+        reset() {
+          clearTimeout(timer);
+          deadline = 0;
+          render();
+        }
+      };
+    }
+
     const emailChangeDialog = document.getElementById('cloud-email-change');
     const emailChangeForm = document.getElementById('cloud-email-change-form');
     const emailChangeNew = document.getElementById('cloud-email-new');
@@ -1153,7 +1176,9 @@
     const emailChangeNewCode = document.getElementById('cloud-email-new-code');
     const emailChangeCodes = document.getElementById('cloud-email-change-codes');
     const emailChangeStatus = document.getElementById('cloud-email-change-status');
-    const emailChangeSubmit = emailChangeForm.querySelector('button[type=submit]');
+    const emailChangeSubmit = emailChangeForm.querySelector('.dialog-actions button[type=submit]');
+    const emailChangeResend = document.getElementById('cloud-email-resend');
+    const emailChangeCooldown = emailResendCooldown(emailChangeResend);
     let emailChange;
     profileEditEmailBtn?.addEventListener('click', () => {
       if (!window.__gpawayActiveAccount?.cloud) return;
@@ -1166,15 +1191,19 @@
       emailChangeSubmit.textContent = '发送验证码';
       window.__gpawayOpenDialog(emailChangeDialog);
     });
-    emailChangeDialog.addEventListener('close', () => { emailChange = undefined; });
-    emailChangeForm.addEventListener('submit', async event => {
+    emailChangeDialog.addEventListener('close', () => {
+      emailChange = undefined;
+      emailChangeCooldown.reset();
+    });
+    async function submitEmailChangeForm(event) {
       event.preventDefault();
       const change = emailChange;
-      if (!change || emailChangeSubmit.disabled) return;
+      const resending = event.currentTarget === emailChangeResend;
+      if (!change || emailChangeSubmit.disabled || (resending && (!change.requested || emailChangeResend.disabled))) return;
       emailChangeStatus.textContent = '';
       emailChangeSubmit.disabled = true;
       try {
-        if (!change.requested) {
+        if (!change.requested || resending) {
           const next = emailChangeNew.value.trim();
           if (!emailChangeNew.validity.valid || next.toLowerCase() === change.original.toLowerCase()) {
             emailChangeStatus.textContent = '请输入不同于当前邮箱的有效地址。';
@@ -1183,6 +1212,11 @@
           await window.__gpawayCloud.requestEmailChange(next);
           if (emailChange !== change) return;
           change.requested = next;
+          change.oldVerified = false;
+          emailChangeOldCode.readOnly = false;
+          emailChangeOldCode.value = '';
+          emailChangeNewCode.value = '';
+          emailChangeCooldown.start();
           emailChangeNew.readOnly = true;
           emailChangeCodes.hidden = false;
           emailChangeSubmit.textContent = '验证并更换';
@@ -1208,12 +1242,17 @@
         syncAccountBadge();
         if (emailChange === change && emailChangeDialog.open) await window.__gpawayCloseDialog(emailChangeDialog);
         window.__gpawayAnnounce?.('电子邮件已更换。');
-      } catch {
-        if (emailChange === change) emailChangeStatus.textContent = '验证未完成，请检查两封邮件中的验证码并重试。';
+      } catch (error) {
+        if (emailChange === change) {
+          if (resending && error?.status === 429) emailChangeCooldown.start();
+          emailChangeStatus.textContent = resending ? '验证码重发失败，请稍后重试。' : '验证未完成，请检查两封邮件中的验证码并重试。';
+        }
       } finally {
         emailChangeSubmit.disabled = false;
       }
-    });
+    }
+    emailChangeForm.addEventListener('submit', submitEmailChangeForm);
+    emailChangeResend.addEventListener('click', submitEmailChangeForm);
     profileCancelEmailBtn?.addEventListener('click', () => setEmailEditing(false));
     profileEmailInput?.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); setEmailEditing(false); }
@@ -1518,6 +1557,8 @@
     const emailCodeFields = document.getElementById('auth-email-code-fields');
     const emailCode = document.getElementById('auth-email-code');
     const emailCodeHelp = document.getElementById('auth-email-code-help');
+    const emailResend = document.getElementById('auth-email-resend');
+    const emailCooldown = emailResendCooldown(emailResend);
     let emailRequest;
     let sentAddress;
     let emailPurpose = 'login';
@@ -1528,6 +1569,7 @@
     const emailConfirmPassword = document.getElementById('auth-email-confirm-password');
 
     function resetEmailCode() {
+      emailCooldown.reset();
       sentAddress = undefined;
       emailCode.value = '';
       emailCodeFields.hidden = true;
@@ -1548,6 +1590,7 @@
       emailAddress.value = userInput.value.trim();
       emailTitle.textContent = { login: '通过电子邮件验证码登录', register: '验证注册邮箱', reset: '通过邮箱找回密码' }[purpose];
       window.__gpawayOpenDialog(emailDialog);
+      window.__gpawaySafeFocus?.(emailAddress, { preventScroll: true });
     }
 
     emailDialog.addEventListener('close', () => {
@@ -1559,13 +1602,14 @@
       resetEmailCode();
     });
     emailAddress.addEventListener('input', resetEmailCode);
-    emailForm.addEventListener('submit', async event => {
+    async function submitEmailForm(event) {
       event.preventDefault();
-      if (emailRequest) return;
+      const resending = event.currentTarget === emailResend;
+      if (emailRequest || (resending && (emailResend.disabled || pendingResetEmail))) return;
       emailError.hidden = true;
       const address = emailAddress.value.trim();
       const token = emailCode.value.trim();
-      const verifying = address === sentAddress;
+      const verifying = !resending && address === sentAddress;
       if (!emailAddress.validity.valid || (verifying && !pendingResetEmail && !/^\d{6}$/.test(token))) {
         emailError.textContent = emailAddress.validity.valid ? '请输入邮件中的 6 位数字验证码。' : '请输入有效的电子邮件地址。';
         emailError.hidden = false;
@@ -1591,9 +1635,11 @@
           if (emailRequest !== request || !emailDialog.open) return;
           sentAddress = address;
           emailCodeFields.hidden = false;
+          emailCode.value = '';
+          emailCooldown.start();
           emailCodeHelp.textContent = '验证码已发送，请查看邮箱。';
           emailSubmit.textContent = purpose === 'login' ? '验证并登录' : '验证邮箱';
-          emailCode.focus();
+          window.__gpawaySafeFocus?.(emailCode, { preventScroll: true });
           return;
         }
         if (!pendingResetEmail) {
@@ -1612,7 +1658,7 @@
           emailCodeFields.hidden = true;
           emailPasswordFields.hidden = false;
           emailSubmit.textContent = '保存新密码';
-          emailNewPassword.focus();
+          window.__gpawaySafeFocus?.(emailNewPassword, { preventScroll: true });
           return;
         }
         if (purpose === 'reset') {
@@ -1633,6 +1679,7 @@
         }
       } catch (error) {
         if (emailRequest !== request || !emailDialog.open) return;
+        if (resending && error?.status === 429) emailCooldown.start();
         emailError.textContent = error?.status === 429
           ? '验证码请求过于频繁，请稍等一分钟再试。'
           : (verifying ? '验证或保存失败。请核对验证码，或重新获取后再试。' : '验证码发送失败，请稍后重试。');
@@ -1644,7 +1691,9 @@
           setProviderBusy(emailSubmit, '', false);
         }
       }
-    });
+    }
+    emailForm.addEventListener('submit', submitEmailForm);
+    emailResend.addEventListener('click', submitEmailForm);
 
     authPage.querySelectorAll('[data-auth-provider]').forEach(button => {
       button.addEventListener('click', () => {

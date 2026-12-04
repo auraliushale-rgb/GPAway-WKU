@@ -2234,7 +2234,11 @@ dialog:modal:where(:not(.lg-dialog))::backdrop {
   transition: opacity var(--dialog-enter-duration) var(--ease-out);
 }
 /* Apply the frost to the page so it also renders when WebKit skips backdrop filters on the top layer. */
-body:has(dialog:modal:not(.lg-dialog)) #auth-page,
+body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdrop {
+  -webkit-backdrop-filter: var(--glass-dialog-page-filter);
+  backdrop-filter: var(--glass-dialog-page-filter);
+}
+
 #app-shell:has(dialog:modal:not(.lg-dialog)) > :is(.masthead, main, .mobile-dock) {
   filter: var(--glass-dialog-page-filter);
 }
@@ -5027,6 +5031,7 @@ button[data-provider-busy]::after {
 #auth-email-code-fields { margin-top: 14px; }
 #auth-email-code-help { margin: 0 0 10px; }
 #auth-email-code { width: 100%; margin-top: 6px; font-size: 16px; }
+.email-resend { margin-block-start: 10px; }
 
 .auth-forgot-row .auth-reveal-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .auth-provider-button[data-auth-provider="apple"] img { filter: brightness(0) invert(1); }
