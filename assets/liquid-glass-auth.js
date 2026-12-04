@@ -1238,7 +1238,6 @@
     const emailChangeSubmit = emailChangeForm.querySelector('.dialog-actions button[type=submit]');
     const emailChangeResend = document.getElementById('cloud-email-resend');
     const emailChangeCooldown = emailResendCooldown(emailChangeResend);
-    const emailChangeEdit = document.getElementById('cloud-email-edit-address');
     let emailChange;
     function showPendingEmailChange(change, animate = false) {
       emailChangeNew.value = change.requested;
@@ -1249,7 +1248,6 @@
       document.getElementById('cloud-email-new-label').textContent = `新邮箱验证码（${change.requested}）`;
       emailChangeCodes.hidden = false;
       if (animate) window.__gpawayRevealPanel?.(emailChangeCodes);
-      emailChangeEdit.hidden = false;
       emailChangeSubmit.textContent = '验证并更换';
       emailChangeCooldown.start(change.retryAt);
     }
@@ -1264,7 +1262,6 @@
       emailChangeNew.readOnly = false;
       emailChangeOldCode.readOnly = false;
       emailChangeCodes.hidden = true;
-      emailChangeEdit.hidden = true;
       emailChangeStatus.textContent = '';
       emailChangeSubmit.textContent = '发送验证码';
       emailChangeSubmit.disabled = true;
@@ -1275,31 +1272,24 @@
         change.original = pending.original;
         change.retryAt = pending.sentAt + 60_000;
         if (Date.now() >= pending.sentAt + 300_000) {
-          emailChangeNew.value = pending.requested;
-          emailChangeStatus.textContent = '上次验证码已过期，请重新发送。';
+          emailChangeStatus.textContent = '上次验证码已过期，请输入新邮箱并重新发送。';
           sessionStorage.removeItem(progressKey);
           return;
         }
-        change.requested = pending.requested;
-        change.sentAt = pending.sentAt;
-        change.oldVerified = sessionStorage.getItem(progressKey) === String(pending.sentAt);
-        showPendingEmailChange(change);
-        emailChangeStatus.textContent = '验证码已发送，请继续验证原邮箱和新邮箱。';
+        change.pending = pending;
+        emailChangeStatus.textContent = '重新输入上次的新邮箱可继续验证，也可以填入其他地址。';
       } catch {
         if (emailChange === change) emailChangeStatus.textContent = '暂时无法查看上次的发信记录。';
       } finally {
         if (emailChange === change) emailChangeSubmit.disabled = false;
       }
     });
-    emailChangeEdit.addEventListener('click', () => {
-      if (!emailChange || emailChangeSubmit.disabled) return;
-      emailChange.requested = null;
-      emailChangeNew.readOnly = false;
-      emailChangeCodes.hidden = true;
-      emailChangeEdit.hidden = true;
-      emailChangeSubmit.textContent = '发送验证码';
-      emailChangeStatus.textContent = '';
-      window.__gpawaySafeFocus?.(emailChangeNew, { preventScroll: true });
+    emailChangeNew.addEventListener('input', () => {
+      const pending = emailChange?.pending;
+      if (!emailChange || emailChange.requested) return;
+      const canResume = pending && Date.now() < pending.sentAt + 300_000 &&
+        emailChangeNew.value.trim().toLowerCase() === pending.requested.toLowerCase();
+      emailChangeSubmit.textContent = canResume ? '继续验证' : '发送验证码';
     });
     emailChangeDialog.addEventListener('close', () => {
       emailChange = undefined;
@@ -1320,6 +1310,16 @@
           const next = emailChangeNew.value.trim();
           if (!emailChangeNew.validity.valid || next.toLowerCase() === change.original.toLowerCase()) {
             emailChangeStatus.textContent = '请输入不同于当前邮箱的有效地址。';
+            return;
+          }
+          const pending = change.pending;
+          if (!resending && pending && Date.now() < pending.sentAt + 300_000 &&
+              next.toLowerCase() === pending.requested.toLowerCase()) {
+            change.requested = pending.requested;
+            change.sentAt = pending.sentAt;
+            change.oldVerified = sessionStorage.getItem(change.progressKey) === String(pending.sentAt);
+            showPendingEmailChange(change, true);
+            emailChangeStatus.textContent = '请继续使用已发送的验证码。';
             return;
           }
           const remaining = Math.ceil((change.retryAt - Date.now()) / 1000);
