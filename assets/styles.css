@@ -4962,6 +4962,10 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+/* The login switch uses the Glisse rim and thumb over a clear track. */
+#auth-tabs[data-glisse-enhanced] {
+  --lg-segment-track: transparent;
+}
 .gpaway-glisse-host {
   width: 100%;
   min-width: 0;
