@@ -5028,7 +5028,27 @@ button[data-provider-busy]::after {
 #auth-email-code-fields { margin-top: 14px; }
 #auth-email-code-help { margin: 0 0 10px; }
 #auth-email-code { width: 100%; margin-top: 6px; font-size: 16px; }
-.email-resend { margin-block-start: 10px; }
+.email-code-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.email-code-heading label { margin: 0 !important; }
+.email-code-heading .email-resend {
+  flex: none;
+  min-block-size: 32px;
+  min-inline-size: 7em;
+  padding: 4px 0 4px 8px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.email-code-heading .email-resend:disabled { color: var(--ink-secondary); opacity: .78; }
+#cloud-email-new-code { width: 100%; margin-block: 6px 10px; }
+
 
 .auth-forgot-row .auth-reveal-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .auth-provider-button[data-auth-provider="apple"] img { filter: brightness(0) invert(1); }

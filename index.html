@@ -7,7 +7,7 @@
   <title>GPAway · 我的学业</title>
   <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261205-apple-toast">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261205-code-layout">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261204-brand">
   <link rel="icon" type="image/png" href="./favicon.png?v=20261204-brand">
     <meta name="theme-color" content="#F5F6F8">
@@ -246,9 +246,8 @@
         <input id="auth-email-address" type="email" inputmode="email" autocomplete="email" required>
         <div id="auth-email-code-fields" hidden>
           <p id="auth-email-code-help" role="status"></p>
-          <label for="auth-email-code">邮箱验证码</label>
+          <div class="email-code-heading"><label for="auth-email-code">邮箱验证码</label><button type="button" class="button secondary email-resend" id="auth-email-resend">重新发送验证码</button></div>
           <input id="auth-email-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="auth-email-code-help">
-          <button type="button" class="button secondary email-resend" id="auth-email-resend">重新发送验证码</button>
         </div>
         <div id="auth-email-password-fields" hidden>
           <label>新密码<input id="auth-email-new-password" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -270,8 +269,8 @@
         <label>新电子邮件地址<input id="cloud-email-new" type="email" required autocomplete="email"></label>
         <div id="cloud-email-change-codes" hidden>
           <label>原邮箱验证码<input id="cloud-email-old-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
-          <label>新邮箱验证码<input id="cloud-email-new-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
-          <button type="button" class="button secondary email-resend" id="cloud-email-resend">重新发送验证码</button>
+          <div class="email-code-heading"><label for="cloud-email-new-code">新邮箱验证码</label><button type="button" class="button secondary email-resend" id="cloud-email-resend">重新发送验证码</button></div>
+          <input id="cloud-email-new-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
         </div>
         <p id="cloud-email-change-status" role="alert"></p>
       </div>
@@ -795,8 +794,8 @@
         </div>
         <p class="callout">更换后会永久清除当前专业的美方注册课程、成绩、修读进度、辅修记录和自定义美方绩点规则。中方课程记录、当前年级和学期会保留。</p>
         <p class="field-hint">验证码将发送到当前账号的电子邮件地址。</p>
-        <button type="button" class="button secondary" id="major-switch-send">发送验证码</button>
-        <label hidden>邮箱验证码<input id="major-switch-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+        <div class="email-code-heading"><label for="major-switch-code">邮箱验证码</label><button type="button" class="button secondary email-resend" id="major-switch-send">发送验证码</button></div>
+        <div hidden><input id="major-switch-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
         <p id="major-switch-error" class="error" role="alert" hidden></p>
       </div>
       <div class="dialog-actions">
@@ -916,8 +915,8 @@
         <section class="form-section">
           <p class="muted">确定要永久删除账号 <strong id="delete-account-label"></strong> 吗？</p>
           <p class="field-hint">删除后将永久清除该账号及其本机和云端学业记录。验证码将发送到当前账号的电子邮件地址。</p>
-          <button type="button" class="button secondary" id="delete-account-send">发送验证码</button>
-          <label hidden>邮箱验证码<input id="delete-account-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+          <div class="email-code-heading"><label for="delete-account-code">邮箱验证码</label><button type="button" class="button secondary email-resend" id="delete-account-send">发送验证码</button></div>
+          <div hidden><input id="delete-account-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
           <p id="delete-account-error" class="dialog-error" role="alert" aria-live="polite"></p>
         </section>
       </div>
@@ -1021,7 +1020,7 @@
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/core-app.js?v=20261204-sensitive-email" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261205-apple-toast" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261205-code-layout" defer></script>
   <script src="./assets/cloud-account.js?v=20261205-microsoft-login" defer></script>
   <script src="./assets/glisse-ui.js?v=20261205-apple-toast" defer></script>
 </body>
