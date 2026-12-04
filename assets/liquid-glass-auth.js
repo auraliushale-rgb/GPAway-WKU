@@ -405,7 +405,7 @@
       }
 
       function bindInteractions() {
-        const targets = '.masthead, .auth-card, .card, .overview-card, .start-card, dialog[open], .mobile-dock, .mobile-courses-nav, .term-picker-menu';
+        const targets = '.masthead, .auth-card, .card, .overview-card, .start-card, dialog[open]:not(.lg-dialog), .mobile-dock:not([data-glisse-enhanced]), .mobile-courses-nav:not(:has([data-glisse-enhanced])), .term-picker-menu';
         const pillSelector = '.doc-download-pill, .settings-back-btn, .overview-card .manage-courses';
         const glows = new WeakMap();
         const movingPills = new Set();

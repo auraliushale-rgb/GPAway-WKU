@@ -1235,8 +1235,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (appearing) enter(element, 4)
   }
 
-  function announce(text, undo) {
-    clearTimeout(toastTimer)
+  function renderToast(text, undo) {
+    if (window.__gpawayRenderToast) {
+      window.__gpawayRenderToast(text, undo)
+      return
+    }
     const toast = $('toast')
     toast.textContent = text
     if (undo) {
@@ -1247,13 +1250,19 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       button.addEventListener('click', undo, { once: true })
       toast.append(button)
     }
+  }
+
+  function announce(text, undo) {
+    clearTimeout(toastTimer)
+    const toast = $('toast')
+    renderToast(text, undo)
     toast.classList.remove('is-leaving', 'is-entering')
     void toast.offsetWidth
     toast.classList.add('is-entering')
     toastTimer = setTimeout(() => {
       toast.classList.replace('is-entering', 'is-leaving')
       toastTimer = setTimeout(() => {
-        toast.textContent = ''
+        renderToast('')
         toast.classList.remove('is-leaving')
       }, reducedMotion.matches ? 0 : 180)
     }, undo ? 8000 : 2400)
@@ -2713,7 +2722,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       next.registrations = {}
     })
     clearTimeout(toastTimer)
-    $('toast').replaceChildren()
+    renderToast('')
     resetImport()
     registrationTerm = Core.currentTermKey(data) || '0-秋季'
     $('course-search').value = ''

@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Button, Dialog, Progress, SegmentedControl, TabBar } from 'glisse';
+import { flushSync } from 'react-dom';
+import { Glass, Button, Dialog, Progress, SegmentedControl, TabBar } from 'glisse';
 
 function readIcon(button) {
   const svg = button.querySelector('svg');
@@ -105,3 +106,19 @@ function ProviderNotice() {
 const noticeHost = document.createElement('div');
 notice.after(noticeHost);
 createRoot(noticeHost).render(<ProviderNotice />);
+
+const toast = document.getElementById('toast');
+const toastRoot = createRoot(toast);
+window.__gpawayRenderToast = (message, undo) => {
+  const undoOnce = () => {
+    const action = undo;
+    undo = undefined;
+    action?.();
+  };
+  flushSync(() => toastRoot.render(message ? (
+    <Glass className="gpaway-toast" variant="regular">
+      <span>{message}</span>
+      {undo && <Button size="sm" onClick={undoOnce}>撤销</Button>}
+    </Glass>
+  ) : null));
+};

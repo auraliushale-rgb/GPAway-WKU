@@ -2429,15 +2429,17 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   justify-content: space-between;
   gap: 10px;
   max-width: calc(100vw - 28px);
+  color: var(--ink-strong);
+  font-size: 14px;
+  line-height: 1.35;
+}
+#toast:not(:empty):not(:has(.gpaway-toast)) {
   padding: 10px 16px;
   border-radius: 999px;
   border: 1px solid rgb(255 255 255 / 90%);
   background: linear-gradient(170deg, rgb(255 255 255 / 80%), rgb(245 247 251 / 58%));
   -webkit-backdrop-filter: blur(16px) saturate(1.12);
           backdrop-filter: blur(16px) saturate(1.12);
-  color: var(--ink-strong);
-  font-size: 14px;
-  line-height: 1.35;
   box-shadow: inset 0 1px #fff, inset 0 -1px 2px rgb(70 78 92 / 13%), 0 7px 24px rgb(31 37 50 / 14%);
 }
 #toast.is-entering:not(:empty) {
@@ -4913,9 +4915,9 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
    ACCESSIBILITY FALLBACKS
    ============================================================================ */
 @media (prefers-reduced-motion: reduce) {
-  :where(*):not(.gpaway-glisse-host *, .gpaway-glisse-progress *, .lg-dialog, .lg-dialog *),
-  :where(*):not(.gpaway-glisse-host *, .gpaway-glisse-progress *, .lg-dialog, .lg-dialog *)::before,
-  :where(*):not(.gpaway-glisse-host *, .gpaway-glisse-progress *, .lg-dialog, .lg-dialog *)::after {
+  :where(*):not(.gpaway-glisse-host *, .gpaway-glisse-progress *, .gpaway-toast, .gpaway-toast *, .lg-dialog, .lg-dialog *),
+  :where(*):not(.gpaway-glisse-host *, .gpaway-glisse-progress *, .gpaway-toast, .gpaway-toast *, .lg-dialog, .lg-dialog *)::before,
+  :where(*):not(.gpaway-glisse-host *, .gpaway-glisse-progress *, .gpaway-toast, .gpaway-toast *, .lg-dialog, .lg-dialog *)::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     scroll-behavior: auto !important;
@@ -4923,7 +4925,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 }
 @media (prefers-reduced-transparency: reduce) {
   :root { --glass-dialog-page-filter: none; }
-  #toast:not(:empty) { background: #f8f9fc; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #toast:not(:empty):not(:has(.gpaway-toast)) { background: #f8f9fc; backdrop-filter: none; -webkit-backdrop-filter: none; }
   html { background: #F5F6F8 !important; }
   .lg-ambient-blobs { display: none !important; }
   :is(.masthead, .card, .start-card, .auth-card, dialog:where(:not(.lg-dialog)), .term-picker-menu, .mobile-dock, .mobile-courses-nav) {
@@ -4982,3 +4984,24 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 }
 #mobile-dock[data-glisse-enhanced]::before { display: none; }
 .gpaway-glisse-progress { width: 100%; }
+
+.gpaway-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 16px;
+  border-radius: 22px;
+}
+.gpaway-toast > span { overflow-wrap: anywhere; }
+#mobile-dock[data-glisse-enhanced],
+#auth-tabs[data-glisse-enhanced],
+.mobile-courses-nav:has([data-glisse-enhanced]),
+.m-subpills-wrap:not(.is-collapsed):has([data-glisse-enhanced]) > .m-subpills-inner {
+  overflow: visible;
+}
+.mobile-courses-nav:has([data-glisse-enhanced]) {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
