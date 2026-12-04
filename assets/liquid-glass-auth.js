@@ -1186,7 +1186,10 @@
           await window.__gpawayCloud.sendSensitiveEmail();
           if (generation !== requestGeneration) return;
           code.value = '';
-          code.parentElement.hidden = false;
+          if (code.parentElement.hidden) {
+            code.parentElement.hidden = false;
+            window.__gpawayRevealPanel?.(code.parentElement);
+          }
           cooldown.start();
           window.__gpawaySafeFocus?.(code, { preventScroll: true });
         } catch (error) {
@@ -1280,7 +1283,10 @@
           emailChangeNew.readOnly = true;
           document.getElementById('cloud-email-old-label').textContent = `原邮箱验证码（${change.original}）`;
           document.getElementById('cloud-email-new-label').textContent = `新邮箱验证码（${next}）`;
-          emailChangeCodes.hidden = false;
+          if (emailChangeCodes.hidden) {
+            emailChangeCodes.hidden = false;
+            window.__gpawayRevealPanel?.(emailChangeCodes);
+          }
           emailChangeSubmit.textContent = '验证并更换';
           emailChangeStatus.textContent = '请查收原邮箱和新邮箱中的验证码。';
           return;
@@ -1696,15 +1702,22 @@
         if (!verifying) {
           if (purpose === 'reset') {
             await window.__gpawayCloud.sendRecoveryCode(address);
+          } else if (purpose === 'register') {
+            await window.__gpawayCloud.sendRegistrationCode(address);
           } else {
-            await window.__gpawayCloud.sendEmailCode(address, purpose === 'register');
+            await window.__gpawayCloud.sendEmailCode(address);
           }
           if (emailRequest !== request || !emailDialog.open) return;
           sentAddress = address;
-          emailCodeFields.hidden = false;
+          if (emailCodeFields.hidden) {
+            emailCodeFields.hidden = false;
+            window.__gpawayRevealPanel?.(emailCodeFields);
+          }
           emailCode.value = '';
           emailCooldown.start();
-          emailCodeHelp.textContent = '验证码已发送，请查看邮箱。';
+          emailCodeHelp.textContent = purpose === 'register'
+            ? '如该邮箱可用于注册，你会收到验证码。已有账号请返回登录。'
+            : '验证码已发送，请查看邮箱。';
           emailSubmit.textContent = purpose === 'login' ? '验证并登录' : '验证邮箱';
           window.__gpawaySafeFocus?.(emailCode, { preventScroll: true });
           return;
@@ -1712,6 +1725,8 @@
         if (!pendingResetEmail) {
           if (purpose === 'reset') {
             await window.__gpawayCloud.verifyEmailCode(address, token, 'recovery');
+          } else if (purpose === 'register') {
+            await window.__gpawayCloud.verifyEmailCode(address, token, 'signup');
           } else {
             await window.__gpawayCloud.verifyEmailCode(address, token);
           }
