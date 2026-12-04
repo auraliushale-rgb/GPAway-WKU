@@ -21,11 +21,13 @@ function SyncedControl({ target, buttons, Component, items, selection, label }) 
   useLayoutEffect(() => {
     const observer = new MutationObserver(() => setValue(activeValue()));
     buttons.forEach(button => observer.observe(button, { attributes: true, attributeFilter: [selection] }));
+    target.removeAttribute('role');
+    target.removeAttribute('aria-label');
     target.dataset.glisseEnhanced = '';
     return () => observer.disconnect();
   }, []);
 
-  return <Component aria-label={label} items={items} value={value} onValueChange={next => {
+  return <Component {...(Component === SegmentedControl && { size: "lg" })} aria-label={label} items={items} value={value} onValueChange={next => {
     buttons.find(button => button.dataset.glisseValue === next)?.click();
     setValue(activeValue());
   }} />;
@@ -48,8 +50,6 @@ function enhance(selector, attribute, selection, label, Component = SegmentedCon
   const host = document.createElement('div');
   host.className = 'gpaway-glisse-host';
   target.append(host);
-  target.removeAttribute('role');
-  target.removeAttribute('aria-label');
   createRoot(host).render(<SyncedControl target={target} buttons={buttons}
     Component={Component} items={items} selection={selection} label={label} />);
 }
@@ -92,6 +92,9 @@ function ProviderNotice() {
   useLayoutEffect(() => {
     const show = () => setOpen(true);
     notice.addEventListener('gpaway:show', show);
+    for (const button of document.querySelectorAll('[aria-controls="auth-provider-unavailable"]')) {
+      button.setAttribute('aria-controls', 'glisse-provider-notice');
+    }
     notice.dataset.glisseReady = '';
     return () => notice.removeEventListener('gpaway:show', show);
   }, []);

@@ -2208,7 +2208,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 /* ============================================================================
    LIQUID GLASS DIALOGS & PIXEL-ALIGNED FORM GRIDS
    ============================================================================ */
-dialog {
+dialog:where(:not(.lg-dialog)) {
   --dialog-height: min(88dvh, 820px);
   position: fixed;
   inset: 0;
@@ -2228,21 +2228,21 @@ dialog {
 #registration-dialog { height: min(760px, var(--dialog-height)); width: min(calc(100% - 32px), 740px); }
 #logout-dialog { width: min(calc(100% - 32px), 420px); }
 
-dialog:modal::backdrop {
+dialog:modal:where(:not(.lg-dialog))::backdrop {
   background: rgb(225 228 234 / 24%);
   opacity: 1;
   transition: opacity var(--dialog-enter-duration) var(--ease-out);
 }
 /* Apply the frost to the page so it also renders when WebKit skips backdrop filters on the top layer. */
-body:has(dialog:modal:not([data-closing])) #auth-page,
-#app-shell:has(dialog:modal:not([data-closing])) > :is(.masthead, main, .mobile-dock) {
+body:has(dialog:modal:not(.lg-dialog)) #auth-page,
+#app-shell:has(dialog:modal:not(.lg-dialog)) > :is(.masthead, main, .mobile-dock) {
   filter: var(--glass-dialog-page-filter);
 }
 dialog[data-closing]::backdrop { opacity: 0; transition: opacity var(--dialog-exit-duration) var(--ease-in); }
 dialog[data-closing] { pointer-events: none; }
-@starting-style { dialog:modal::backdrop { opacity: 0; } }
+@starting-style { dialog:modal:where(:not(.lg-dialog))::backdrop { opacity: 0; } }
 
-dialog[open], dialog form { display: flex; flex-direction: column; }
+dialog[open]:where(:not(.lg-dialog)), dialog form { display: flex; flex-direction: column; }
 dialog form { min-height: 0; max-height: var(--dialog-height); }
 .dialog-head, .dialog-actions { flex-shrink: 0; }
 
@@ -2482,7 +2482,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(button:not(:disabled, .button.primary, .danger-solid, .wordmark, .auth-tab), a.button:not(.primary), summary) {
+  :is(button:not(:disabled, .button.primary, .danger-solid, .wordmark, .auth-tab, .lg-tab, .lg-button), a.button:not(.primary), summary) {
     background-image: linear-gradient(var(--hover-light), var(--hover-light));
     transition:
       --hover-light 140ms ease-out,
@@ -2492,13 +2492,13 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
       color 160ms var(--ease-out),
       scale 240ms var(--settle-spring);
   }
-  :is(button:not(:disabled, .button.primary, .wordmark, .auth-tab), a.button:not(.primary), summary):hover {
+  :is(button:not(:disabled, .button.primary, .wordmark, .auth-tab, .lg-tab, .lg-button), a.button:not(.primary), summary):hover {
     --hover-light: rgba(255, 255, 255, 0.42);
   }
   :is(button[aria-current="page"], button[aria-pressed="true"]):hover {
     --hover-light: rgba(255, 255, 255, 0.22);
   }
-  :is(button:not(:disabled, .button.primary, .wordmark, .auth-tab), a.button:not(.primary), summary):active {
+  :is(button:not(:disabled, .button.primary, .wordmark, .auth-tab, .lg-tab, .lg-button), a.button:not(.primary), summary):active {
     --hover-light: rgba(46, 48, 54, 0.065);
     transition-duration: 75ms;
   }
@@ -4435,7 +4435,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   }
 
   /* Centered Apple Liquid Glass Modals on Mobile (Single-layer blur; never double-blur ::backdrop!) */
-  dialog,
+  dialog:where(:not(.lg-dialog)),
   #course-dialog,
   #remove-dialog,
   #registration-dialog,
@@ -4463,11 +4463,11 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     padding: 0;
     overflow: hidden;
   }
-  dialog[open] {
+  dialog[open]:where(:not(.lg-dialog)) {
     display: flex;
     flex-direction: column;
   }
-  dialog::before {
+  dialog:where(:not(.lg-dialog))::before {
     display: none;
     content: none;
   }
@@ -4625,7 +4625,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   }
 
   /* Centered iPadOS Liquid Glass Dialogs */
-  dialog {
+  dialog:where(:not(.lg-dialog)) {
     width: min(560px, calc(100vw - 48px));
     max-height: 82dvh;
     border-radius: 28px;
@@ -4919,30 +4919,36 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
    ACCESSIBILITY FALLBACKS
    ============================================================================ */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  :where(*):not(.gpaway-glisse-host *, .gpaway-glisse-progress *, .lg-dialog, .lg-dialog *),
+  :where(*):not(.gpaway-glisse-host *, .gpaway-glisse-progress *, .lg-dialog, .lg-dialog *)::before,
+  :where(*):not(.gpaway-glisse-host *, .gpaway-glisse-progress *, .lg-dialog, .lg-dialog *)::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 @media (prefers-reduced-transparency: reduce) {
   :root { --glass-dialog-page-filter: none; }
   #toast:not(:empty) { background: #f8f9fc; backdrop-filter: none; -webkit-backdrop-filter: none; }
   html { background: #F5F6F8 !important; }
   .lg-ambient-blobs { display: none !important; }
-  :is(.masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, .mobile-dock, .mobile-courses-nav, .lg-surface) {
+  :is(.masthead, .card, .start-card, .auth-card, dialog:where(:not(.lg-dialog)), .term-picker-menu, .mobile-dock, .mobile-courses-nav) {
     --lg-backdrop-override: none;
     background: #FFFFFF !important;
     -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
   }
   .lg__tint, .lg__specular, .lg__glow { display: none !important; }
-  dialog:modal::backdrop { background: rgb(28 32 41 / 23%); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  dialog:modal:where(:not(.lg-dialog))::backdrop { background: rgb(28 32 41 / 23%); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
   :root { --separator: rgba(46, 48, 54, 0.30); --separator-strong: rgba(46, 48, 54, 0.52); --ink-secondary: rgba(46, 48, 54, 0.85); }
-  .masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu { box-shadow: 0 0 0 1.5px var(--ink-strong); }
+  .masthead, .card, .start-card, .auth-card, dialog:where(:not(.lg-dialog)), .term-picker-menu { box-shadow: 0 0 0 1.5px var(--ink-strong); }
 }
 @media (forced-colors: active) {
   .lg__glow { display: none; }
   :root { --ink: CanvasText; --ink-strong: CanvasText; --ink-secondary: CanvasText; --separator: CanvasText; }
-  body, :is(.masthead, .card, .start-card, .auth-card, dialog, .term-picker-menu, #toast:not(:empty)) {
+  body, :is(.masthead, .card, .start-card, .auth-card, dialog:where(:not(.lg-dialog)), .term-picker-menu, #toast:not(:empty)) {
     background: Canvas; color: CanvasText; border: 1px solid CanvasText; backdrop-filter: none !important; box-shadow: none;
   }
   .overview-progress::before { mask-image: none; border: 1px solid CanvasText; }
@@ -4970,7 +4976,8 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   width: 100%;
   --lg-tab-width: calc((100cqi - 2 * var(--lg-tab-inset)) / var(--lg-tabs));
 }
-.gpaway-glisse-host > .lg-segmented { --lg-tab-height: 44px; }
+/* Match the existing grayscale palette without repainting the Glisse button. */
+#glisse-provider-notice { --lg-fill: #464c58; }
 
 @media (min-width: 761px) and (max-width: 1180px) and (orientation: portrait) {
   .auth-stage { gap: 16px; }
