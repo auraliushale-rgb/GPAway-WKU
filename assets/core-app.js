@@ -468,6 +468,13 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
 
   function findCourse(system, id, majorId = activeMajor) {
     if (system === 'China') return plan.China.find(course => course.id === id)
+    const retained = /^retained:([^:]+):(.+)$/.exec(id)
+    if (retained) {
+      const [, originalMajor, originalId] = retained
+      if (!Object.hasOwn(GPAwayMajors, originalMajor) || originalId.startsWith('retained:')) return
+      const original = findCourse('US', originalId, originalMajor)
+      return original && { ...original, id }
+    }
     const { US, formerEconomicsIds } = getProgram(majorId)
     const former = formerEconomicsIds?.get(id)
     return US.find(course => course.id === id) ||
@@ -2142,6 +2149,13 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         }
       }
     }
+    if (system === 'US') {
+      for (const id of registered) {
+        if (entries.has(id)) continue
+        const course = registrationCourse(id)
+        if (course) entries.set(id, { course, sources: ['注册课程'], editable: true })
+      }
+    }
     const searchable = [...entries.values()].map(entry => {
       const { course } = entry
       const { name, code } = courseIdentity(course, course)
@@ -2716,11 +2730,26 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       throw new Error('请选择不同的专业。')
     }
     await window.__gpawayCloud.verifySensitiveEmail(code)
+    const originalMajor = data.major || 'finance'
+    const registrations = registrationData()
+    const courseIds = new Map()
+    for (const id of new Set(Object.values(registrations).flat())) {
+      const original = Core.findCourse('US', id, originalMajor)
+      const replacement = Core.findCourse('US', id, major)
+      // Generic elective IDs can point to different slots in different plans.
+      const sharedCourse = replacement && (replacement === original ||
+        (original?.code === id && replacement.code === id && !original.plannedElective && !replacement.plannedElective))
+      courseIds.set(id, id.startsWith('retained:') || sharedCourse ? id : 'retained:' + originalMajor + ':' + id)
+    }
     updateData(next => {
+      const records = Object.fromEntries([...courseIds]
+        .filter(([id]) => Object.hasOwn(next.US.records, id))
+        .map(([id, retainedId]) => [retainedId, next.US.records[id]]))
       next.major = major
       next.majorChange = crypto.randomUUID()
-      next.US = { records: {}, rules: Core.referenceRules.US }
-      next.registrations = {}
+      next.US = { records, rules: Core.referenceRules.US }
+      next.registrations = Object.fromEntries(Object.entries(registrations)
+        .map(([term, ids]) => [term, ids.map(id => courseIds.get(id))]))
     })
     clearTimeout(toastTimer)
     renderToast('')

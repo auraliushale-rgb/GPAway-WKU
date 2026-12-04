@@ -792,7 +792,7 @@
           <label>新学院<select id="switch-college" required></select></label>
           <label>新专业<select id="switch-major" required></select></label>
         </div>
-        <p class="callout">更换后会永久清除当前专业的美方注册课程、成绩、修读进度、辅修记录和自定义美方绩点规则。中方课程记录、当前年级和学期会保留。</p>
+        <p class="callout">更换后会更新四年计划。已注册课程及其成绩、修读状态、中方课程记录、当前年级和学期会保留。未注册的旧专业记录会清除，美方绩点规则会恢复默认设置。</p>
         <p class="field-hint">验证码将发送到当前账号的电子邮件地址。</p>
         <div class="email-code-heading"><label for="major-switch-code">邮箱验证码</label><button type="button" class="button secondary email-resend" id="major-switch-send">发送验证码</button></div>
         <div hidden><input id="major-switch-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
@@ -800,7 +800,7 @@
       </div>
       <div class="dialog-actions">
         <button type="button" class="button secondary" data-close>取消</button>
-        <button type="submit" class="button remove-label">确认更换并清除数据</button>
+        <button type="submit" class="button remove-label">确认更换</button>
       </div>
     </form>
   </dialog>
@@ -1019,8 +1019,8 @@
   <script src="./assets/ge-catalog.js?v=20261203-dialog-motion" defer></script>
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
-  <script src="./assets/core-app.js?v=20261204-sensitive-email" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261205-email-reenter" defer></script>
+  <script src="./assets/core-app.js?v=20261205-retain-registrations" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261205-retain-registrations" defer></script>
   <script src="./assets/cloud-account.js?v=20261205-account-verification-resume" defer></script>
   <script src="./assets/glisse-ui.js?v=20261205-apple-toast" defer></script>
 </body>
