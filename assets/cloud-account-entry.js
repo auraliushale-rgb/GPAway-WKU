@@ -250,8 +250,17 @@ async function initialize() {
       if (result.error) throw result.error;
     },
     async requestEmailChange(email) {
-      const { error } = await client.auth.updateUser({ email }, { emailRedirectTo: redirect });
+      const { data, error } = await client.auth.updateUser({ email }, { emailRedirectTo: redirect });
       if (error) throw error;
+      return Date.parse(data.user?.email_change_sent_at) || Date.now();
+    },
+    async pendingEmailChange() {
+      const { data, error } = await client.auth.getUser();
+      if (error || !active || data.user?.id !== active.id) throw error || new Error('Missing active account');
+      const user = data.user;
+      const sentAt = Date.parse(user.email_change_sent_at);
+      return user.new_email && Number.isFinite(sentAt)
+        ? { original: user.email, requested: user.new_email, sentAt } : null;
     },
     async verifyEmailChange(email, token) {
       const { error } = await client.auth.verifyOtp({ email, token, type: 'email_change' });
@@ -338,6 +347,7 @@ async function initialize() {
         localStorage.removeItem(account.storageKey);
         localStorage.removeItem(account.syncKey);
         localStorage.removeItem('gpaway.profile.v1:cloud-' + account.id);
+        sessionStorage.removeItem('gpaway.email-change.v1:cloud-' + account.id);
       } finally {
         await client.auth.signOut({ scope: 'local' });
       }
