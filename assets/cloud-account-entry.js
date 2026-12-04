@@ -270,13 +270,29 @@ async function initialize() {
       return data.url;
     },
     save: queueSave,
-    async verifyActiveAccount() {
+    async sendSensitiveEmail() {
       const { data, error } = await client.auth.getUser();
-      if (error || !active || data.user?.id !== active.id) throw new Error('请重新登录云端账号。');
+      if (error || !active || data.user?.id !== active.id || !data.user.email) {
+        throw new Error('请重新登录云端账号。');
+      }
+      await this.sendEmailCode(data.user.email, false);
     },
-    async deleteAccount() {
+    async verifySensitiveEmail(token) {
       const account = active;
-      if (!account) throw new Error('No cloud account');
+      const { data: current, error: sessionError } = await client.auth.getUser();
+      if (sessionError || !account || current.user?.id !== account.id || !current.user.email) {
+        throw new Error('请重新登录云端账号。');
+      }
+      const { data, error } = await client.auth.verifyOtp({
+        email: current.user.email, token, type: 'email'
+      });
+      if (error || !data.session || data.user?.id !== account.id || active !== account) {
+        throw new Error('验证码不正确或已过期，请重试。');
+      }
+    },
+    async deleteAccount(token) {
+      const account = active;
+      await this.verifySensitiveEmail(token);
       clearTimeout(pushTimer);
       await saveInFlight;
       const { error } = await client.rpc('gpaway_delete_own_account');

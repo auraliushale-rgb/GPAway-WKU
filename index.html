@@ -799,7 +799,9 @@
           <label>新专业<select id="switch-major" required></select></label>
         </div>
         <p class="callout">更换后会永久清除当前专业的美方注册课程、成绩、修读进度、辅修记录和自定义美方绩点规则。中方课程记录、当前年级和学期会保留。</p>
-        <label><span id="major-switch-verification-label">当前密码</span><input id="major-switch-password" type="password" autocomplete="current-password" required></label>
+        <p class="field-hint">验证码将发送到当前账号的电子邮件地址。</p>
+        <button type="button" class="button secondary" id="major-switch-send">发送验证码</button>
+        <label hidden>邮箱验证码<input id="major-switch-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
         <p id="major-switch-error" class="error" role="alert" hidden></p>
       </div>
       <div class="dialog-actions">
@@ -918,8 +920,9 @@
       <div class="dialog-body">
         <section class="form-section">
           <p class="muted">确定要永久删除账号 <strong id="delete-account-label"></strong> 吗？</p>
-          <p class="field-hint">删除后将清除该账号的登录凭据及对应的全部本地学业记录，且无法撤销。</p>
-          <label style="margin-top:16px"><span>输入当前密码确认删除</span><input id="delete-account-pass" type="password" placeholder="请输入当前密码" autocomplete="off" data-lpignore="true" maxlength="64"></label>
+          <p class="field-hint">删除后将永久清除该账号及其本机和云端学业记录。验证码将发送到当前账号的电子邮件地址。</p>
+          <button type="button" class="button secondary" id="delete-account-send">发送验证码</button>
+          <label hidden>邮箱验证码<input id="delete-account-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
           <p id="delete-account-error" class="dialog-error" role="alert" aria-live="polite"></p>
         </section>
       </div>
@@ -1022,9 +1025,9 @@
   <script src="./assets/ge-catalog.js?v=20261203-dialog-motion" defer></script>
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
-  <script src="./assets/core-app.js?v=20261204-cloud-identity" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261204-resend" defer></script>
-  <script src="./assets/cloud-account.js?v=20261204-brand" defer></script>
+  <script src="./assets/core-app.js?v=20261204-sensitive-email" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261204-sensitive-email" defer></script>
+  <script src="./assets/cloud-account.js?v=20261204-sensitive-email" defer></script>
   <script src="./assets/glisse-ui.js?v=20261204-cloud-identity" defer></script>
 </body>
 </html>

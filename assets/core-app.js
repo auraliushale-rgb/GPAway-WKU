@@ -2711,11 +2711,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     registrationTerm = term
     render()
   }
-  window.__gpawayChangeMajor = (major, password) => {
+  window.__gpawayChangeMajor = async (major, code) => {
     if (!Object.hasOwn(GPAwayMajors, major) || major === (data.major || 'finance')) {
       throw new Error('请选择不同的专业。')
     }
-    if (!window.__gpawayVerifyCurrentPassword?.(password)) throw new Error('当前密码不正确。')
+    await window.__gpawayCloud.verifySensitiveEmail(code)
     updateData(next => {
       next.major = major
       next.majorChange = crypto.randomUUID()

@@ -497,7 +497,6 @@
     const delAcctDialog = document.getElementById('delete-account-dialog');
     const delAcctForm = document.getElementById('delete-account-form');
     const delAcctLabel = document.getElementById('delete-account-label');
-    const delAcctPass = document.getElementById('delete-account-pass');
     const delAcctError = document.getElementById('delete-account-error');
     const userReveal = document.getElementById('auth-user-reveal');
     const agreeReveal = document.getElementById('auth-agree-reveal');
@@ -589,9 +588,6 @@
       renderAvatarCircle(settingsAvatarPreview, prof.avatar);
     }
 
-    window.__gpawayVerifyCurrentPassword = value =>
-      Boolean(window.__gpawayActiveAccount?.cloud && value === '确认更换');
-
     function bindMajorSelectors(college, major, excluded = () => '') {
       const colleges = [...new Set(Object.values(GPAwayMajors).map(plan => plan.college))];
       college.replaceChildren(new Option('请选择学院', ''), ...colleges.map(name => new Option(name, name)));
@@ -609,7 +605,6 @@
     const majorSwitchDialog = document.getElementById('major-switch-dialog');
     const majorSwitchForm = document.getElementById('major-switch-form');
     const switchMajor = document.getElementById('switch-major');
-    const majorPassword = document.getElementById('major-switch-password');
     const switchError = document.getElementById('major-switch-error');
     const resetSwitchMajor = bindMajorSelectors(document.getElementById('switch-college'), switchMajor,
       () => window.__gpawayGetMajor());
@@ -626,36 +621,20 @@
     });
     document.getElementById('open-major-switch').addEventListener('click', () => {
       majorSwitchForm.reset();
-      const cloudAccount = window.__gpawayActiveAccount?.cloud;
-      document.getElementById('major-switch-verification-label').textContent = cloudAccount
-        ? '请输入「确认更换」' : '当前密码';
-      majorPassword.type = cloudAccount ? 'text' : 'password';
-      majorPassword.autocomplete = cloudAccount ? 'off' : 'current-password';
       resetSwitchMajor();
       clearSwitchError();
       document.getElementById('major-switch-current').textContent = '当前专业：' +
         GPAwayMajors[window.__gpawayGetMajor()].name;
       window.__gpawayOpenDialog(majorSwitchDialog);
     });
-    majorSwitchDialog.addEventListener('close', () => { majorPassword.value = ''; clearSwitchError(); });
-    majorSwitchForm.addEventListener('input', clearSwitchError);
-    majorSwitchForm.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (majorSwitchDialog.dataset.closing) return;
-      try {
-        if (window.__gpawayActiveAccount?.cloud) {
-          if (majorPassword.value !== '确认更换') throw new Error('请输入「确认更换」。');
-          await window.__gpawayCloud.verifyActiveAccount();
-        }
-        window.__gpawayChangeMajor(switchMajor.value, majorPassword.value);
-      } catch (error) {
-        switchError.textContent = error.message;
-        switchError.hidden = false;
-        return;
+    bindSensitiveEmail(majorSwitchForm, majorSwitchDialog, 'major-switch', switchError, async code => {
+      const major = switchMajor.value;
+      if (!Object.hasOwn(GPAwayMajors, major) || major === window.__gpawayGetMajor()) {
+        throw new Error('请选择不同的专业。');
       }
-      majorPassword.value = '';
+      await window.__gpawayChangeMajor(major, code);
       await window.__gpawayCloseDialog(majorSwitchDialog);
-      window.__gpawayAnnounce('专业已更换，原专业记录已清除');
+      window.__gpawayAnnounce('专业已更换，原专业记录已清除。');
     });
 
     /* 15-Second Mandatory User Agreement Reading Gate */
@@ -1167,6 +1146,78 @@
           render();
         }
       };
+    }
+
+    function bindSensitiveEmail(form, dialog, id, errorMessage, confirm) {
+      const send = document.getElementById(id + '-send');
+      const code = document.getElementById(id + '-code');
+      const submit = form.querySelector('button[type="submit"]');
+      const cooldown = emailResendCooldown(send);
+      let busy = false;
+      let generation = 0;
+
+      function message(text) {
+        errorMessage.textContent = text;
+        errorMessage.hidden = !text;
+      }
+
+      function reset() {
+        generation++;
+        cooldown.reset();
+        send.textContent = '发送验证码';
+        code.value = '';
+        code.parentElement.hidden = true;
+        submit.disabled = true;
+        message('');
+      }
+      reset();
+      dialog.addEventListener('close', reset);
+
+      send.addEventListener('click', async () => {
+        if (busy) return;
+        const requestGeneration = generation;
+        busy = true;
+        send.disabled = true;
+        submit.disabled = true;
+        message('');
+        try {
+          await window.__gpawayCloud.sendSensitiveEmail();
+          if (generation !== requestGeneration) return;
+          code.value = '';
+          code.parentElement.hidden = false;
+          cooldown.start();
+          window.__gpawaySafeFocus?.(code, { preventScroll: true });
+        } catch (error) {
+          if (generation !== requestGeneration) return;
+          if (error?.status === 429) cooldown.start();
+          else send.disabled = false;
+          message('验证码暂时无法发送，请稍后重试。');
+        } finally {
+          busy = false;
+          if (generation === requestGeneration) submit.disabled = code.parentElement.hidden;
+        }
+      });
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (busy || submit.disabled || dialog.dataset.closing) return;
+        const token = code.value.trim();
+        if (!/^\d{6}$/.test(token)) {
+          message('请输入当前邮箱收到的 6 位数字验证码。');
+          return;
+        }
+        busy = true;
+        submit.disabled = true;
+        message('');
+        try {
+          await confirm(token);
+        } catch (error) {
+          message(error.message || '操作未完成，请重试。');
+        } finally {
+          busy = false;
+          submit.disabled = code.parentElement.hidden;
+        }
+      });
     }
 
     const emailChangeDialog = document.getElementById('cloud-email-change');
@@ -1738,7 +1789,7 @@
     }
     document.getElementById('auth-forgot-btn').addEventListener('click', () => openEmailVerification('reset'));
     document.getElementById('auth-use-code').addEventListener('click', () => openEmailVerification('login'));
-    [passInput, confirmInput, cpCurrent, cpNext, cpConfirm, delAcctPass].forEach(el => setMaskedInput(el, true));
+    [passInput, confirmInput, cpCurrent, cpNext, cpConfirm].forEach(el => setMaskedInput(el, true));
 
     /* Lock pinch-to-zoom on iOS Safari */
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => {
@@ -1871,22 +1922,19 @@
       }
     });
 
-    /* Settings -> Delete Account (password-verified, deletes credentials + scoped data) */
     openDeleteAcctBtn?.addEventListener('click', () => {
-      const acct = window.__gpawayActiveAccount;
-      if (!acct) return;
-      if (acct.cloud) {
-        if (window.prompt('此操作会永久删除云端账号和同步数据。请输入「删除云端账号」确认。') !== '删除云端账号') return;
-        if (transitioning) return;
-        transitioning = true;
-        window.__gpawayCloud.deleteAccount().then(leaveToAuthPage).catch(() => {
-          transitioning = false;
-          window.__gpawayAnnounce?.('注销失败。请重新登录后重试，或联系 privacy@gpaway.cn。');
-        });
-        return;
-      }
+      const account = window.__gpawayActiveAccount;
+      if (!account?.cloud) return;
+      delAcctForm.reset();
+      delAcctLabel.textContent = account.username;
+      window.__gpawayOpenDialog(delAcctDialog);
     });
-    delAcctPass?.addEventListener('input', () => { delAcctError.textContent = ''; });
+    bindSensitiveEmail(delAcctForm, delAcctDialog, 'delete-account', delAcctError, async code => {
+      await window.__gpawayCloud.deleteAccount(code);
+      await window.__gpawayCloseDialog(delAcctDialog);
+      leaveToAuthPage();
+    });
+
     if (window.__gpawayActiveAccount) {
       syncAccountBadge();
       checkCurrentTermPrompt(260);
