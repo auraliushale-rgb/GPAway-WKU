@@ -8,7 +8,7 @@ let saveInFlight;
 let pendingUser;
 let profileWrites = Promise.resolve();
 const pendingKey = 'gpaway.pending-email-verification';
-const agreementVersion = '2026-12-04-cloud';
+const agreementVersion = 'v1.0';
 
 function notify(message) {
   window.__gpawayAnnounce?.(message);
@@ -61,7 +61,7 @@ async function attach(user) {
       await client.auth.signOut({ scope: 'local' });
       return;
     }
-    const { data, error } = await client.auth.updateUser({ data: { gpaway_agreement: agreementVersion } });
+    const { data, error } = await client.auth.updateUser({ data: { gpaway_agreement: agreementVersion, gpaway_agreement_accepted_at: new Date().toISOString() } });
     if (error) throw error;
     user = data.user;
   }
