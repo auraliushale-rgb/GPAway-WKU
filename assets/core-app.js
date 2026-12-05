@@ -2729,7 +2729,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (!Object.hasOwn(GPAwayMajors, major) || major === (data.major || 'finance')) {
       throw new Error('请选择不同的专业。')
     }
-    await window.__gpawayCloud.verifySensitiveEmail(code)
     const originalMajor = data.major || 'finance'
     const registrations = registrationData()
     const courseIds = new Map()
@@ -2750,7 +2749,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     next.US = { records, rules: Core.referenceRules.US }
     next.registrations = Object.fromEntries(Object.entries(registrations)
       .map(([term, ids]) => [term, ids.map(id => courseIds.get(id))]))
-    const result = await window.__gpawayCloud.commitMajorChange(next)
+    const result = await window.__gpawayCloud.commitMajorChange(next, code)
     if (result === 'suspended') return result
     saveData(next)
     clearTimeout(toastTimer)

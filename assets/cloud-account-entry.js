@@ -179,6 +179,21 @@ async function initialize() {
       }
     }
   });
+  async function requestMajorChange(payload, account) {
+    const { data, error } = await client.auth.getSession();
+    if (error || !account || active !== account || data.session?.user?.id !== account.id) {
+      throw new Error('请重新登录云端账号。');
+    }
+    const response = await fetch('/api/major-change', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + data.session.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(result.error || '更换专业服务暂不可用。'), { status: response.status });
+    return result;
+  }
+
   const redirect = location.origin + location.pathname;
   window.__gpawayCloud = {
     async sendEmailCode(email) {
@@ -338,7 +353,10 @@ async function initialize() {
         throw new Error('验证码不正确或已过期，请重试。');
       }
     },
-    async commitMajorChange(next) {
+    async sendMajorChangeCode(major) {
+      await requestMajorChange({ step: 'code', major }, active);
+    },
+    async commitMajorChange(next, code) {
       const account = active;
       if (!account) throw new Error('请重新登录云端账号。');
       clearTimeout(pushTimer);
@@ -348,10 +366,10 @@ async function initialize() {
       if (account !== active || account.conflict || (raw && raw !== account.synced)) {
         throw new Error('云端记录尚未同步，请同步后再试。');
       }
-      const { data, error } = await client.rpc('gpaway_commit_major_change', {
-        next_state: next, expected_revision: account.revision
-      });
-      if (error) throw new Error('专业更换未完成，请重新发送验证码后重试。');
+      const data = await requestMajorChange({
+        step: 'commit', major: next.major, next, revision: account.revision, code
+      }, account);
+      if (data?.status === 'invalid_code') throw new Error('验证码不正确、已过期，或与所选专业不匹配，请重新发送。');
       if (data?.status === 'suspended') {
         active = undefined;
         await client.auth.signOut({ scope: 'local' }).catch(() => {});

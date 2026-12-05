@@ -640,6 +640,12 @@
         return;
       }
       window.__gpawayAnnounce('专业已更换，原有注册课程及成绩已保留。');
+    }, () => {
+      const major = switchMajor.value;
+      if (!Object.hasOwn(GPAwayMajors, major) || major === window.__gpawayGetMajor()) {
+        throw new Error('请先选择要更换的专业。');
+      }
+      return window.__gpawayCloud.sendMajorChangeCode(major);
     });
 
     /* 15-Second Mandatory User Agreement Reading Gate */
@@ -1153,7 +1159,7 @@
       };
     }
 
-    function bindSensitiveEmail(form, dialog, id, errorMessage, confirm) {
+    function bindSensitiveEmail(form, dialog, id, errorMessage, confirm, sendCode = () => window.__gpawayCloud.sendSensitiveEmail()) {
       const send = document.getElementById(id + '-send');
       const code = document.getElementById(id + '-code');
       const submit = form.querySelector('button[type="submit"]');
@@ -1188,7 +1194,7 @@
         submit.disabled = true;
         message('');
         try {
-          await window.__gpawayCloud.sendSensitiveEmail();
+          await sendCode();
           if (generation !== requestGeneration) return;
           code.value = '';
           if (code.parentElement.hidden) {
@@ -1201,7 +1207,7 @@
           if (generation !== requestGeneration) return;
           if (error?.status === 429) cooldown.start();
           else send.disabled = false;
-          message('验证码暂时无法发送，请稍后重试。');
+          message(error.message || '验证码暂时无法发送，请稍后重试。');
         } finally {
           busy = false;
           if (generation === requestGeneration) {
