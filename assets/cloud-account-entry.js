@@ -187,7 +187,11 @@ async function initialize() {
       });
       if (error) throw error;
     },
-    async sendRegistrationCode(email) {
+    async resendRegistrationCode(email) {
+      const { error } = await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirect } });
+      if (error) throw error;
+    },
+    async sendRegistrationCode(email, password) {
       const settings = await fetch(new URL('/auth/v1/settings', config.url), {
         headers: { apikey: config.key }, signal: AbortSignal.timeout(10000)
       });
@@ -195,7 +199,7 @@ async function initialize() {
         throw new Error('Email confirmation is unavailable');
       }
       const { error } = await client.auth.signUp({
-        email, password: 'G9!a' + randomHex(), options: { emailRedirectTo: redirect }
+        email, password, options: { emailRedirectTo: redirect }
       });
       if (error && !['user_already_exists', 'email_exists'].includes(error.code)) throw error;
     },

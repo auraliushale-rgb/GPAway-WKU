@@ -1518,15 +1518,10 @@
       if (e.animationName === 'auth-shake') form.classList.remove('is-shaking');
     });
 
-    let verifiedEmail;
     function openPasswordStep() {
       if (!userInput.validity.valid) {
         showError('请输入有效的电子邮件地址。');
         userInput.focus();
-        return;
-      }
-      if (mode === 'register' && verifiedEmail !== userInput.value.trim()) {
-        openEmailVerification('register');
         return;
       }
       showError('');
@@ -1536,8 +1531,8 @@
       setAuthReveal(confirmReveal, mode === 'register');
       stepNextBtn.classList.add('is-done');
       stepNextBtn.tabIndex = -1;
-      submitBtn.textContent = mode === 'register' ? '创建账号并登录' : '登录';
-      cardSubtitle.textContent = mode === 'register' ? '邮箱已验证，请设置密码。' : '请输入电子邮件对应的密码。';
+      submitBtn.textContent = mode === 'register' ? '继续验证邮箱' : '登录';
+      cardSubtitle.textContent = mode === 'register' ? '请设置密码，再验证邮箱。' : '请输入电子邮件对应的密码。';
       passInput.focus({ preventScroll: true });
     }
 
@@ -1561,10 +1556,6 @@
       passInput.value = '';
       confirmInput.value = '';
       resetAgreementState();
-      if (verifiedEmail) {
-        verifiedEmail = undefined;
-        void window.__gpawayCloud?.discardPending().catch(() => {});
-      }
       userInput.readOnly = false;
       passInput.autocomplete = registering ? 'new-password' : 'current-password';
       passStepOpen = false;
@@ -1577,8 +1568,8 @@
       stepNextBtn.classList.toggle('is-done', passStepOpen);
       stepNextBtn.tabIndex = passStepOpen ? -1 : 0;
       cardTitle.textContent = registering ? '创建账号' : '账号登录';
-      cardSubtitle.textContent = registering ? '先验证电子邮件，再设置密码。' : '请输入电子邮件地址以继续。';
-      submitBtn.textContent = registering ? '验证电子邮件' : '继续';
+      cardSubtitle.textContent = registering ? '请输入电子邮件地址以创建账号。' : '请输入电子邮件地址以继续。';
+      submitBtn.textContent = '继续';
       if (!form.contains(document.activeElement)) window.__gpawaySafeFocus?.(userInput, { preventScroll: true });
     }
 
@@ -1731,6 +1722,7 @@
       emailPurpose = purpose;
       resetEmailCode();
       emailAddress.value = userInput.value.trim();
+      emailAddress.readOnly = purpose === 'register';
       emailTitle.textContent = { login: '通过电子邮件验证码登录', register: '验证注册邮箱', reset: '通过邮箱找回密码' }[purpose];
       window.__gpawayOpenDialog(emailDialog);
       window.__gpawaySafeFocus?.(emailAddress, { preventScroll: true });
@@ -1777,7 +1769,8 @@
           if (purpose === 'reset') {
             await window.__gpawayCloud.sendRecoveryCode(address);
           } else if (purpose === 'register') {
-            await window.__gpawayCloud.sendRegistrationCode(address);
+            if (resending) await window.__gpawayCloud.resendRegistrationCode(address);
+            else await window.__gpawayCloud.sendRegistrationCode(address, passInput.value);
           } else {
             await window.__gpawayCloud.sendEmailCode(address);
           }
@@ -1823,13 +1816,11 @@
           await window.__gpawayCloud.discardPending();
           await window.__gpawayCloseDialog(emailDialog);
           window.__gpawayAnnounce?.('密码已重置，请使用新密码登录。');
-        } else if (purpose === 'register') {
-          verifiedEmail = address;
-          userInput.value = address;
-          userInput.readOnly = true;
-          await window.__gpawayCloseDialog(emailDialog);
-          openPasswordStep();
         } else {
+          if (purpose === 'register') {
+            passInput.value = '';
+            confirmInput.value = '';
+          }
           await window.__gpawayCloseDialog(emailDialog);
           try {
             await window.__gpawayCloud.finishEmailLogin();
@@ -1853,7 +1844,7 @@
       } finally {
         if (emailRequest === request) {
           emailRequest = undefined;
-          emailAddress.readOnly = Boolean(pendingResetEmail);
+          emailAddress.readOnly = purpose === 'register' || Boolean(pendingResetEmail);
           emailSubmit.disabled = false;
           showButtonSpinner(actionButton);
         }
@@ -1968,10 +1959,7 @@
       submitBtn.disabled = true;
       try {
         if (mode === 'register') {
-          if (verifiedEmail !== userInput.value.trim()) return;
-          await window.__gpawayCloud.setVerifiedPassword(passInput.value);
-          verifiedEmail = undefined;
-          await window.__gpawayCloud.finishEmailLogin();
+          openEmailVerification('register');
         } else {
           await window.__gpawayCloud.passwordLogin(userInput.value.trim(), passInput.value);
         }
