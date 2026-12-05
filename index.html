@@ -8,6 +8,7 @@
   <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/styles.css?v=20261205-code-spinner">
+  <link rel="stylesheet" href="./assets/account-support.css">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261204-brand">
   <link rel="icon" type="image/png" href="./favicon.png?v=20261204-brand">
     <meta name="theme-color" content="#F5F6F8">
@@ -280,15 +281,19 @@
 
   <dialog id="account-suspended-dialog" aria-labelledby="account-suspended-title">
     <header class="dialog-head">
-      <h2 id="account-suspended-title">账号已暂停</h2>
+      <h2 id="account-suspended-title">您的帐号已暂停</h2>
       <button type="button" class="close" data-close aria-label="关闭">×</button>
     </header>
     <div class="dialog-body">
-      <p>账号暂停期间无法登录。如需恢复，请提交申诉，审核通过后由人工解封。</p>
+      <p>我们的自动化系统检测到，您的帐号在滚动 30 天内第三次提交了经邮箱验证的更换专业请求，违反了用户协议。为保护您的登录安全，系统已结束已有会话，并暂时停用登录。</p>
+      <p>您可以提交申诉。一位 GPAway 团队成员会审核您的帐号和活动，并通过电子邮件通知您审核结果。</p>
+      <p>暂停期间，您也可以申请导出数据或删除帐号。</p>
     </div>
     <div class="dialog-actions">
       <button type="button" class="button secondary" data-close>关闭</button>
-      <a class="button primary" href="mailto:support@gpaway.cn?subject=GPAway%20%E8%B4%A6%E5%8F%B7%E6%9A%82%E5%81%9C%E7%94%B3%E8%AF%89">提交申诉</a>
+      <a class="button secondary" href="./account-support.html?action=export">导出数据</a>
+      <a class="button secondary" href="./account-support.html?action=delete">删除帐号</a>
+      <a class="button primary" href="./account-support.html?action=appeal">提交申诉</a>
     </div>
   </dialog>
 
@@ -806,7 +811,7 @@
           <label>新学院<select id="switch-college" required></select></label>
           <label>新专业<select id="switch-major" required></select></label>
         </div>
-        <p class="callout">更换后会更新四年计划。已注册课程及其成绩、修读状态、中方课程记录、当前年级和学期会保留。未注册的旧专业记录会清除，美方绩点规则会恢复默认设置。30 天内第二次提交经验证的更换请求会暂停账号，须提交申诉并由人工审核后解封。</p>
+        <p class="callout">更换后会更新四年计划。已注册课程及其成绩、修读状态、中方课程记录、当前年级和学期会保留。未注册的旧专业记录会清除，美方绩点规则会恢复默认设置。30 天内第三次提交经验证的更换请求会暂停账号，须提交申诉并由人工审核后解封。</p>
         <p class="field-hint">验证码将发送到当前账号的电子邮件地址。</p>
         <div class="email-code-heading"><label for="major-switch-code">邮箱验证码</label><button type="button" class="button secondary email-resend" id="major-switch-send">发送验证码</button></div>
         <div hidden><input id="major-switch-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>

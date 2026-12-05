@@ -2,6 +2,7 @@ begin;
 
 create table public.gpaway_major_change_activity (
   user_id uuid primary key references auth.users(id) on delete cascade,
+  previous_change_at timestamptz,
   last_change_at timestamptz
 );
 create table public.gpaway_account_suspensions (
@@ -61,7 +62,7 @@ declare
   account_id uuid := auth.uid();
   account_email text;
   account_ban timestamptz;
-  last_change timestamptz;
+  previous_change timestamptz;
   prior_revision bigint;
   prior_state jsonb;
   saved_revision bigint;
@@ -92,9 +93,9 @@ begin
     raise exception 'A different major is required' using errcode = '22023';
   end if;
 
-  select last_change_at into last_change
+  select previous_change_at into previous_change
     from public.gpaway_major_change_activity where user_id = account_id;
-  if last_change > checked_at - interval '30 days' then
+  if previous_change > checked_at - interval '30 days' then
     insert into public.gpaway_account_suspensions(user_id, email, reason)
       values (account_id, account_email, 'repeat_major_change');
     update auth.users set banned_until = timestamptz '9999-12-31 00:00:00+00'
@@ -108,7 +109,9 @@ begin
     returning revision into saved_revision;
   insert into public.gpaway_major_change_activity (user_id, last_change_at)
     values (account_id, checked_at)
-    on conflict (user_id) do update set last_change_at = excluded.last_change_at;
+    on conflict (user_id) do update
+      set previous_change_at = gpaway_major_change_activity.last_change_at,
+          last_change_at = excluded.last_change_at;
   return jsonb_build_object('status', 'saved', 'revision', saved_revision);
 end;
 $$;

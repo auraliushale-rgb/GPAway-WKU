@@ -1840,6 +1840,11 @@
         }
       } catch (error) {
         if (emailRequest !== request || !emailDialog.open) return;
+        if (error?.code === 'user_banned') {
+          await window.__gpawayCloseDialog(emailDialog);
+          openSuspensionNotice();
+          return;
+        }
         if (resending && error?.status === 429) emailCooldown.start();
         emailError.textContent = error?.status === 429
           ? '验证码请求过于频繁，请稍等一分钟再试。'

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>客服管理 · GPAway</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+  <link rel="stylesheet" href="./assets/account-support.css">
+  <script src="./assets/support-admin.js" defer></script>
+</head>
+<body>
+  <main class="support-card">
+    <a href="./"><img src="./assets/gpaway-logo.svg" width="118" alt="GPAway 首页"></a>
+    <h1>客服管理</h1>
+    <p role="status" id="admin-status">正在验证管理员权限…</p>
+    <form id="admin-reply" hidden>
+      <label for="admin-ticket">申诉或数据导出申请</label>
+      <select id="admin-ticket" required></select>
+      <p id="admin-ticket-details" style="white-space: pre-wrap; overflow-wrap: anywhere;"></p>
+      <label for="admin-message">回复内容</label>
+      <textarea id="admin-message" rows="6" maxlength="6000" required></textarea>
+      <button class="button primary" type="submit">以 support@gpaway.cn 回复</button>
+    </form>
+    <a href="./">返回 GPAway</a>
+  </main>
+</body>
+</html>

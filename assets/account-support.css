@@ -1,0 +1,40 @@
+body:has(.support-card) {
+  min-height: 100dvh;
+  margin: 0;
+  padding: clamp(16px, 5vw, 56px);
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  background: #eef0f2;
+  color: #24262a;
+}
+
+.support-card {
+  box-sizing: border-box;
+  width: min(100%, 36rem);
+  padding: clamp(22px, 5vw, 40px);
+  border: 1px solid #fff;
+  border-radius: 28px;
+  background: #fafafa;
+  box-shadow: 0 18px 44px #20253312;
+}
+
+.support-card h1 { margin: 24px 0 10px; font-size: clamp(24px, 5vw, 32px); }
+.support-card p { line-height: 1.65; }
+.support-card form { margin: 22px 0; }
+.support-card label { display: block; margin: 14px 0 8px; }
+.support-card [hidden] { display: none !important; }
+.support-card input:not([type=checkbox]), .support-card textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d6d7da;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+.support-card textarea { resize: vertical; }
+.support-card button { margin-top: 12px; }
+#account-suspended-dialog .dialog-actions { flex-wrap: wrap; }

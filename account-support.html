@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>帐号支持 · GPAway</title>
+  <link rel="icon" href="./favicon.png">
+  <link rel="stylesheet" href="./assets/styles.css">
+  <link rel="stylesheet" href="./assets/account-support.css">
+  <script src="./assets/account-support.js" defer></script>
+</head>
+<body>
+  <main class="support-card">
+    <a href="./" class="support-brand"><img src="./assets/gpaway-logo.svg" width="118" alt="GPAway 首页"></a>
+    <h1 id="support-title">帐号支持</h1>
+    <p id="support-description"></p>
+    <form id="support-form" hidden>
+      <label for="support-email">帐号电子邮件</label>
+      <input id="support-email" type="email" maxlength="254" autocomplete="email" required>
+      <button class="button secondary" type="button" id="support-send">发送验证码</button>
+      <div id="support-verification" hidden>
+        <label for="support-code">电子邮件验证码</label>
+        <input id="support-code" maxlength="16" minlength="16" pattern="[A-Za-z]{16}" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required disabled>
+        <div id="support-fields" hidden>
+          <label for="support-reason">申诉原因</label>
+          <textarea id="support-reason" rows="4" maxlength="2000"></textarea>
+        </div>
+        <div id="support-extra" hidden>
+          <label for="support-details">补充信息（选填）</label>
+          <textarea id="support-details" rows="3" maxlength="4000"></textarea>
+        </div>
+        <label id="support-confirm-label" hidden><input id="support-confirm" type="checkbox"> 我确认永久删除此帐号及其云端学业数据。</label>
+        <button class="button primary" type="submit" id="support-submit"></button>
+      </div>
+    </form>
+    <p id="support-status" role="status"></p>
+    <a href="./">返回登录</a>
+  </main>
+</body>
+</html>
