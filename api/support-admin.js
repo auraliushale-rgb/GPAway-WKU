@@ -29,15 +29,16 @@ module.exports = async function supportAdmin(request, response) {
       return response.status(403).json({ error: '该帐号没有客服管理权限。' });
     }
 
+    const approving = request.body?.action === 'approve-appeal';
     const lookup = new URL('/rest/v1/gpaway_support_requests', url);
-    lookup.searchParams.set('select', 'id,email,purpose,reason,details,created_at');
+    lookup.searchParams.set('select', 'id,email,purpose,reason,details,created_at,suspension_id');
     lookup.searchParams.set('order', 'created_at.desc');
     lookup.searchParams.set('limit', '50');
 
     if (request.method === 'POST') {
       const { ticket, message, sendId } = request.body || {};
-      if (typeof ticket !== 'string' || !uuid.test(ticket) || typeof sendId !== 'string'
-        || !uuid.test(sendId) || typeof message !== 'string' || !message.trim() || message.length > 6000) {
+      if (typeof ticket !== 'string' || !uuid.test(ticket) || (!approving && (typeof sendId !== 'string'
+        || !uuid.test(sendId) || typeof message !== 'string' || !message.trim() || message.length > 6000))) {
         return response.status(400).json({ error: '请选择申请并填写回复。' });
       }
       lookup.searchParams.set('id', 'eq.' + ticket);
@@ -52,6 +53,23 @@ module.exports = async function supportAdmin(request, response) {
     if (request.method === 'GET') return response.json({ tickets });
     const [ticket] = tickets;
     if (!ticket) return response.status(404).json({ error: '申请不存在。' });
+
+    if (approving) {
+      if (ticket.purpose !== 'appeal' || !uuid.test(ticket.suspension_id)) {
+        return response.status(400).json({ error: '请选择一项账号暂停申诉。' });
+      }
+      const release = await fetch(new URL('/rest/v1/rpc/gpaway_release_suspension', url), {
+        method: 'POST',
+        headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ suspension_id: ticket.suspension_id, reviewed_appeal: ticket.id }),
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!release.ok) throw new Error('Appeal approval failed');
+      if (await release.json() !== true) {
+        return response.status(409).json({ error: '该帐号已解除暂停，或暂停记录已失效。' });
+      }
+      return response.json({ ok: true });
+    }
 
     const sent = await fetch('https://api.resend.com/emails', {
       method: 'POST',

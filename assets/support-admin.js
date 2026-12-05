@@ -4,7 +4,8 @@
   const selection = document.getElementById('admin-ticket');
   const details = document.getElementById('admin-ticket-details');
   const message = document.getElementById('admin-message');
-  const button = form.querySelector('button');
+  const button = form.querySelector('button[type=submit]');
+  const approve = document.getElementById('admin-approve');
   try {
     const configResponse = await fetch('/api/cloud-config');
     const config = await configResponse.json();
@@ -32,6 +33,7 @@
     let pending;
     function showTicket() {
       const ticket = tickets.find(entry => entry.id === selection.value);
+      approve.hidden = ticket.purpose !== 'appeal';
       details.textContent = [ticket.email, new Date(ticket.created_at).toLocaleString('zh-CN'),
         ticket.reason, ticket.details].filter(Boolean).join('\n\n');
     }
@@ -39,6 +41,21 @@
     selection.addEventListener('change', showTicket);
     status.textContent = '';
     form.hidden = false;
+
+    approve.addEventListener('click', async () => {
+      const ticket = tickets.find(entry => entry.id === selection.value);
+      if (!ticket || ticket.purpose !== 'appeal' || !window.confirm('确认解除此帐号的暂停：' + ticket.email + '？')) return;
+      approve.disabled = button.disabled = selection.disabled = true;
+      status.textContent = '正在核准申诉…';
+      try {
+        await call({ method: 'POST', body: JSON.stringify({ ticket: ticket.id, action: 'approve-appeal' }) });
+        status.textContent = '已解除暂停。你可以通过回复表单通知用户。';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        approve.disabled = button.disabled = selection.disabled = false;
+      }
+    });
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -48,7 +65,7 @@
       if (!pending || pending.ticket !== ticket || pending.message !== text) {
         pending = { ticket, message: text, sendId: crypto.randomUUID() };
       }
-      button.disabled = selection.disabled = message.disabled = true;
+      approve.disabled = button.disabled = selection.disabled = message.disabled = true;
       status.textContent = '正在发送回复…';
       try {
         await call({ method: 'POST', body: JSON.stringify(pending) });
@@ -58,7 +75,7 @@
       } catch (error) {
         status.textContent = error.message;
       } finally {
-        button.disabled = selection.disabled = message.disabled = false;
+        approve.disabled = button.disabled = selection.disabled = message.disabled = false;
       }
     });
   } catch (error) {
