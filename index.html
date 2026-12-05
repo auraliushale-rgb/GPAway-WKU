@@ -278,6 +278,20 @@
     </form>
   </dialog>
 
+  <dialog id="account-suspended-dialog" aria-labelledby="account-suspended-title">
+    <header class="dialog-head">
+      <h2 id="account-suspended-title">账号已暂停</h2>
+      <button type="button" class="close" data-close aria-label="关闭">×</button>
+    </header>
+    <div class="dialog-body">
+      <p>账号暂停期间无法登录。如需恢复，请提交申诉，审核通过后由人工解封。</p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="button secondary" data-close>关闭</button>
+      <a class="button primary" href="mailto:support@gpaway.cn?subject=GPAway%20%E8%B4%A6%E5%8F%B7%E6%9A%82%E5%81%9C%E7%94%B3%E8%AF%89">提交申诉</a>
+    </div>
+  </dialog>
+
   <div id="app-shell" hidden>
   <header class="masthead">
     <div class="wrap masthead-inner">
@@ -792,7 +806,7 @@
           <label>新学院<select id="switch-college" required></select></label>
           <label>新专业<select id="switch-major" required></select></label>
         </div>
-        <p class="callout">更换后会更新四年计划。已注册课程及其成绩、修读状态、中方课程记录、当前年级和学期会保留。未注册的旧专业记录会清除，美方绩点规则会恢复默认设置。</p>
+        <p class="callout">更换后会更新四年计划。已注册课程及其成绩、修读状态、中方课程记录、当前年级和学期会保留。未注册的旧专业记录会清除，美方绩点规则会恢复默认设置。30 天内第二次提交经验证的更换请求会暂停账号，须提交申诉并由人工审核后解封。</p>
         <p class="field-hint">验证码将发送到当前账号的电子邮件地址。</p>
         <div class="email-code-heading"><label for="major-switch-code">邮箱验证码</label><button type="button" class="button secondary email-resend" id="major-switch-send">发送验证码</button></div>
         <div hidden><input id="major-switch-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
@@ -1019,9 +1033,9 @@
   <script src="./assets/ge-catalog.js?v=20261203-dialog-motion" defer></script>
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
-  <script src="./assets/core-app.js?v=20261205-retain-registrations" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261205-retain-registrations" defer></script>
-  <script src="./assets/cloud-account.js?v=20261205-email-resume" defer></script>
+  <script src="./assets/core-app.js?v=20261205-major-suspension" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261205-major-suspension" defer></script>
+  <script src="./assets/cloud-account.js?v=20261205-major-suspension" defer></script>
   <script src="./assets/glisse-ui.js?v=20261205-apple-toast" defer></script>
 </body>
 </html>

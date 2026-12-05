@@ -2741,16 +2741,18 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         (original?.code === id && replacement.code === id && !original.plannedElective && !replacement.plannedElective))
       courseIds.set(id, id.startsWith('retained:') || sharedCourse ? id : 'retained:' + originalMajor + ':' + id)
     }
-    updateData(next => {
-      const records = Object.fromEntries([...courseIds]
-        .filter(([id]) => Object.hasOwn(next.US.records, id))
-        .map(([id, retainedId]) => [retainedId, next.US.records[id]]))
-      next.major = major
-      next.majorChange = crypto.randomUUID()
-      next.US = { records, rules: Core.referenceRules.US }
-      next.registrations = Object.fromEntries(Object.entries(registrations)
-        .map(([term, ids]) => [term, ids.map(id => courseIds.get(id))]))
-    })
+    const next = JSON.parse(JSON.stringify(data))
+    const records = Object.fromEntries([...courseIds]
+      .filter(([id]) => Object.hasOwn(next.US.records, id))
+      .map(([id, retainedId]) => [retainedId, next.US.records[id]]))
+    next.major = major
+    next.majorChange = crypto.randomUUID()
+    next.US = { records, rules: Core.referenceRules.US }
+    next.registrations = Object.fromEntries(Object.entries(registrations)
+      .map(([term, ids]) => [term, ids.map(id => courseIds.get(id))]))
+    const result = await window.__gpawayCloud.commitMajorChange(next)
+    if (result === 'suspended') return result
+    saveData(next)
     clearTimeout(toastTimer)
     renderToast('')
     resetImport()

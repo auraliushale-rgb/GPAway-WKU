@@ -56,6 +56,13 @@ async function flushSave() {
 
 async function attach(user) {
   if (!user || active?.id === user.id) return;
+  const { data: suspended, error: suspensionError } = await client.rpc('gpaway_is_suspended');
+  if (suspensionError) throw suspensionError;
+  if (suspended) {
+    await client.auth.signOut({ scope: 'local' }).catch(() => {});
+    window.__gpawayShowSuspension?.();
+    return;
+  }
   if (user.user_metadata?.gpaway_agreement !== agreementVersion) {
     if (!await window.__gpawayReadCloudAgreement()) {
       await client.auth.signOut({ scope: 'local' });
@@ -327,6 +334,29 @@ async function initialize() {
         throw new Error('验证码不正确或已过期，请重试。');
       }
     },
+    async commitMajorChange(next) {
+      const account = active;
+      if (!account) throw new Error('请重新登录云端账号。');
+      clearTimeout(pushTimer);
+      await saveInFlight;
+      await flushSave();
+      const raw = localStorage.getItem(account.storageKey);
+      if (account !== active || account.conflict || (raw && raw !== account.synced)) {
+        throw new Error('云端记录尚未同步，请同步后再试。');
+      }
+      const { data, error } = await client.rpc('gpaway_commit_major_change', {
+        next_state: next, expected_revision: account.revision
+      });
+      if (error) throw new Error('专业更换未完成，请重新发送验证码后重试。');
+      if (data?.status === 'suspended') {
+        active = undefined;
+        await client.auth.signOut({ scope: 'local' }).catch(() => {});
+        return 'suspended';
+      }
+      if (data?.status !== 'saved') throw new Error('云端记录已变更，请重新登录后重试。');
+      account.revision = data.revision;
+      return 'saved';
+    },
     async deleteAccount(token) {
       const account = active;
       await this.verifySensitiveEmail(token);
@@ -360,7 +390,10 @@ async function initialize() {
   window.addEventListener('online', queueSave);
   if (googleCallback) {
     try { await finishGoogleLogin(googleCallback); }
-    catch { notify('Google 登录未完成，请重试。'); }
+    catch (error) {
+      if (error?.code === 'user_banned') window.__gpawayShowSuspension?.();
+      else notify('Google 登录未完成，请重试。');
+    }
   } else {
     const { data, error } = await client.auth.getUser();
     if (!error && data.user) await attach(data.user);

@@ -632,8 +632,13 @@
       if (!Object.hasOwn(GPAwayMajors, major) || major === window.__gpawayGetMajor()) {
         throw new Error('请选择不同的专业。');
       }
-      await window.__gpawayChangeMajor(major, code);
+      const result = await window.__gpawayChangeMajor(major, code);
       await window.__gpawayCloseDialog(majorSwitchDialog);
+      if (result === 'suspended') {
+        leaveToAuthPage();
+        setTimeout(openSuspensionNotice, (reduceMotion.matches ? 0 : 140) + 25);
+        return;
+      }
       window.__gpawayAnnounce('专业已更换，原有注册课程及成绩已保留。');
     });
 
@@ -1493,6 +1498,11 @@
       }, exitMs);
     }
 
+    function openSuspensionNotice() {
+      window.__gpawayOpenDialog(document.getElementById('account-suspended-dialog'));
+    }
+    window.__gpawayShowSuspension = openSuspensionNotice;
+
     function showError(msg) {
       errorEl.textContent = msg;
       errorEl.classList.toggle('is-visible', Boolean(msg));
@@ -1963,7 +1973,11 @@
         } else {
           await window.__gpawayCloud.passwordLogin(userInput.value.trim(), passInput.value);
         }
-      } catch {
+      } catch (error) {
+        if (error?.code === 'user_banned') {
+          openSuspensionNotice();
+          return;
+        }
         showError(mode === 'register' ? '暂时无法创建账号，请重试。' : '电子邮件或密码不正确，或登录暂不可用。');
         triggerShake();
       } finally {
