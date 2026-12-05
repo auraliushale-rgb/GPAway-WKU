@@ -1868,9 +1868,6 @@
         void loginWithProvider(button, provider);
       });
     });
-    document.querySelectorAll('[data-open-public-terms]').forEach(button => {
-      button.addEventListener('click', () => openAgreementModal('public-view'));
-    });
     mAuthCloseBtn.addEventListener('click', returnToWelcome);
 
     stepNextBtn.addEventListener('click', openPasswordStep);
