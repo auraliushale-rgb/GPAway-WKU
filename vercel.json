@@ -1,9 +1,15 @@
 {
-  "rewrites": [
+  "redirects": [
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "terms.gpaway.cn" }],
-      "destination": "/terms.html"
+      "has": [
+        {
+          "type": "host",
+          "value": "terms.gpaway.cn"
+        }
+      ],
+      "destination": "/terms.html",
+      "permanent": false
     }
   ]
 }
