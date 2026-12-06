@@ -1,10 +1,15 @@
-/* GPAway 协议中心 · 严格沿用主站 Liquid Glass 视觉与物理动效 */
+/* GPAway 协议中心 · 严格沿用主站 Liquid Glass 视觉、Times New Roman 英文规范与物理动效 */
+body.terms-center-body,
+body.terms-center-body button,
+body.terms-center-body a,
+body.terms-center-body code {
+  font-family: "GPAway Times New Roman", "Times New Roman", "GPAway Song", SimSun, STSong, serif !important;
+}
 body.terms-center-body {
   margin: 0;
   min-height: 100vh;
   background: #f5f6f8;
   color: var(--ink, #2E3036);
-  font-family: var(--font-editorial, "GPAway Times New Roman", "GPAway Song", SimSun, serif);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -120,7 +125,7 @@ body.terms-center-body {
 }
 
 .terms-nav-title { font-size: 0.98rem; font-weight: 700; color: inherit; }
-.terms-nav-sub { font-size: 0.76rem; opacity: 0.72; color: inherit; }
+.terms-nav-sub { font-size: 0.78rem; opacity: 0.72; color: inherit; }
 
 .terms-toc {
   padding-top: 16px;
@@ -201,8 +206,7 @@ body.terms-center-body {
 .terms-section li { margin-bottom: 8px; font-size: 0.98rem; line-height: 1.82; }
 .terms-section a { color: var(--ink-strong, #22242A); text-decoration: underline; text-underline-offset: 3px; }
 .terms-section code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.87em;
+  font-size: 0.92em;
   padding: 2px 6px;
   border-radius: 6px;
   background: rgba(46, 48, 54, 0.06);

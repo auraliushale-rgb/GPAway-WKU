@@ -8,11 +8,11 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v4">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v4">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v4">
-  <script src="/assets/auth-sketch.js?v=20261206-v4" defer></script>
-  <script src="/assets/subpage-auth.js?v=20261206-v4" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v5">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v5">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v5">
+  <script src="/assets/auth-sketch.js?v=20261206-v5" defer></script>
+  <script src="/assets/subpage-auth.js?v=20261206-v5" defer></script>
   <style>
     .subpage-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f5f6f8; }
     .subpage-boot[hidden] { display: none !important; }
@@ -27,7 +27,6 @@
   <div id="subpage-boot" class="subpage-boot" role="status" aria-live="polite">
     <img src="/assets/gpaway-logo.svg" alt="GPAway" style="height:32px;width:auto;">
     <span class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
-    <span style="font-size:0.9rem;color:rgba(46,48,54,0.66);">正在验证登录状态…</span>
   </div>
   <div id="subpage-login-host" hidden></div>
   <div id="subpage-content-wrap" hidden>
@@ -35,6 +34,7 @@
       <a href="https://gpaway.cn/" class="subpage-logo" aria-label="GPAway">
         <img src="/assets/gpaway-logo.svg" alt="GPAway">
       </a>
+      <button type="button" id="btn-subpage-logout" class="subpage-btn-outline">退出登录</button>
     </header>
     <main class="subpage-main">
       <svg class="subpage-icon-top" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -72,15 +72,8 @@
   </div>
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
-      if (location.hash && location.hash.includes('access_token=')) {
-        const hp = new URLSearchParams(location.hash.slice(1));
-        const at = hp.get('access_token');
-        if (at) {
-          const dom = (location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn')) ? '; Domain=.gpaway.cn' : '';
-          document.cookie = `gpaway_at=${encodeURIComponent(at)}; Path=/${dom}; Secure; SameSite=Lax; Max-Age=2592000`;
-          history.replaceState(null, '', location.pathname);
-        }
-      }
+      window.GPAwaySubpageLogin.ensureTabSession();
+      document.getElementById('btn-subpage-logout').addEventListener('click', () => window.GPAwaySubpageLogin.logout());
       const bootEl = document.getElementById('subpage-boot');
       const loginHost = document.getElementById('subpage-login-host');
       const contentWrap = document.getElementById('subpage-content-wrap');
@@ -96,7 +89,7 @@
       let cooldownTimer = 0;
       function setButtonLoading(btn, loading, text) {
         btn.disabled = loading;
-        btn.innerHTML = loading ? `<span class="gp-spinner" aria-hidden="true"></span><span>${text}</span>` : text;
+        btn.innerHTML = loading ? '<span class="gp-spinner" aria-hidden="true"></span>' : text;
       }
       function showFeedback(type, msg) {
         feedbackEl.className = 'subpage-alert subpage-alert-' + type;
@@ -133,7 +126,7 @@
       sendBtn.addEventListener('click', async () => {
         if (sendBtn.disabled) return;
         feedbackEl.hidden = true;
-        setButtonLoading(sendBtn, true, '发送中…');
+        setButtonLoading(sendBtn, true, '发送验证码');
         try {
           const res = await fetch('/api/delete-account', {
             method: 'POST', credentials: 'include',
@@ -159,7 +152,7 @@
         if (!/^\d{6}$/.test(code)) { showFeedback('error', '请输入 6 位数字邮箱验证码。'); return; }
         if (!confirmCheck.checked) { showFeedback('error', '请先勾选二次确认框以确认永久删除账号。'); return; }
         feedbackEl.hidden = true;
-        setButtonLoading(deleteBtn, true, '正在永久删除账号与数据…');
+        setButtonLoading(deleteBtn, true, '确认永久删除账号');
         try {
           const res = await fetch('/api/delete-account', {
             method: 'POST', credentials: 'include',

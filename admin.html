@@ -8,10 +8,10 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v4">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v4">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v4">
-  <script src="/assets/auth-sketch.js?v=20261206-v4" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v5">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v5">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v5">
+  <script src="/assets/auth-sketch.js?v=20261206-v5" defer></script>
   <style>
     .admin-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #f5f6f8; }
     .admin-boot[hidden] { display: none !important; }
@@ -47,10 +47,9 @@
   <div id="admin-boot-loading" class="admin-boot" role="status" aria-live="polite">
     <img src="/assets/gpaway-logo.svg" alt="GPAway" style="height:34px;width:auto;">
     <span class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
-    <span style="font-size:0.9rem;color:rgba(46,48,54,0.66);">正在检查管理员会话…</span>
   </div>
 
-  <!-- 100% 复刻主站 gpaway.cn 的 Liquid Glass 双栏登录、手绘花枝动效与滑块选项卡 -->
+  <!-- 100% 复刻主站 gpaway.cn 的 Liquid Glass 双栏登录、双场景动画与滑块选项卡 -->
   <section id="admin-auth-section" class="auth-page admin-auth-page" aria-labelledby="admin-hero-heading" hidden>
     <header class="auth-topbar">
       <div class="auth-topbar-brand">
@@ -66,7 +65,7 @@
           <h1 id="admin-hero-heading">管理员后台</h1>
           <p class="auth-subheadline">温州肯恩大学个人学业系统</p>
         </div>
-        <div class="auth-scenes" aria-hidden="true">
+        <div class="auth-scenes" id="admin-auth-scenes" aria-hidden="true">
           <figure class="auth-scene auth-scene-sketch is-active" id="auth-scene-sketch">
             <div class="sketch-canvas-wrap">
               <canvas id="auth-sketch-canvas" class="sketch-canvas" width="936" height="420"></canvas>
@@ -173,6 +172,17 @@
 
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
+      const scenesHost = document.getElementById('admin-auth-scenes');
+      if (scenesHost && window.GPAwayAuthSketch?.PREVIEW_SCENE_HTML) {
+        scenesHost.insertAdjacentHTML('beforeend', window.GPAwayAuthSketch.PREVIEW_SCENE_HTML);
+      }
+
+      /* 关闭标签页后重新进入自动退出登录 */
+      if (!sessionStorage.getItem('gpaway_admin_tab_alive')) {
+        await fetch('/api/admin?action=logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+        sessionStorage.setItem('gpaway_admin_tab_alive', '1');
+      }
+
       const bootLoading = document.getElementById('admin-boot-loading');
       const authSection = document.getElementById('admin-auth-section');
       const dashSection = document.getElementById('admin-dashboard-section');
@@ -189,7 +199,7 @@
 
       function setBtnLoading(btn, loading, text) {
         btn.disabled = loading;
-        btn.innerHTML = loading ? `<span class="gp-spinner" aria-hidden="true"></span><span>${text}</span>` : text;
+        btn.innerHTML = loading ? '<span class="gp-spinner" aria-hidden="true"></span>' : text;
       }
       function showAuthMsg(msg, isSuccess = false) {
         authFeedback.textContent = msg;
@@ -269,7 +279,7 @@
             const rejectBtn = document.createElement('button');
             rejectBtn.type = 'button'; rejectBtn.className = 'subpage-btn-outline'; rejectBtn.style.color = '#9f2320'; rejectBtn.textContent = '拒绝申诉';
             approveBtn.addEventListener('click', async () => {
-              setBtnLoading(approveBtn, true, '处理中…'); rejectBtn.disabled = true;
+              setBtnLoading(approveBtn, true, '批准并恢复账号'); rejectBtn.disabled = true;
               try {
                 const res = await fetch('/api/admin?action=review-appeal', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appealId: item.id, decision: 'approve', note: noteInput.value }) });
                 const d = await res.json().catch(() => ({}));
@@ -280,7 +290,7 @@
             });
             rejectBtn.addEventListener('click', async () => {
               if (!noteInput.value.trim()) { showDashAlert('error', '拒绝申诉前请先填写拒绝原因。'); noteInput.focus(); return; }
-              setBtnLoading(rejectBtn, true, '处理中…'); approveBtn.disabled = true;
+              setBtnLoading(rejectBtn, true, '拒绝申诉'); approveBtn.disabled = true;
               try {
                 const res = await fetch('/api/admin?action=review-appeal', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appealId: item.id, decision: 'reject', note: noteInput.value }) });
                 const d = await res.json().catch(() => ({}));
@@ -329,14 +339,14 @@
           toggleBtn.type = 'button'; toggleBtn.className = 'subpage-btn-outline';
           toggleBtn.textContent = nextStatus === 'processed' ? '标记为已处理' : '标记为未处理';
           toggleBtn.addEventListener('click', async () => {
-            setBtnLoading(toggleBtn, true, '更新中…');
+            setBtnLoading(toggleBtn, true, toggleBtn.textContent);
             try {
               const res = await fetch('/api/admin?action=handle-export', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exportId: item.id, handledStatus: nextStatus, note: noteInput.value }) });
               const d = await res.json().catch(() => ({}));
               if (!res.ok) throw new Error(d.error || '更新失败');
               showDashAlert('success', '导出请求状态已更新。');
               await loadDashboard();
-            } catch (err) { showDashAlert('error', err.message); setBtnLoading(toggleBtn, false, toggleBtn.textContent); }
+            } catch (err) { showDashAlert('error', err.message); setBtnLoading(toggleBtn, false, nextStatus === 'processed' ? '标记为已处理' : '标记为未处理'); }
           });
           actions.append(noteInput, toggleBtn);
           row.appendChild(actions);
@@ -371,7 +381,7 @@
       document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = document.getElementById('btn-admin-login');
-        showAuthMsg(''); setBtnLoading(btn, true, '正在登录…');
+        showAuthMsg(''); setBtnLoading(btn, true, '登录');
         try {
           const res = await fetch('/api/admin?action=login', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: document.getElementById('login-username').value.trim(), password: document.getElementById('login-password').value }) });
           const d = await res.json().catch(() => ({}));
@@ -383,7 +393,7 @@
 
       document.getElementById('btn-send-setup-code').addEventListener('click', async () => {
         const btn = document.getElementById('btn-send-setup-code');
-        showAuthMsg(''); setBtnLoading(btn, true, '发送中…');
+        showAuthMsg(''); setBtnLoading(btn, true, '发送验证码');
         try {
           const res = await fetch('/api/admin?action=request-setup-code', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
           const d = await res.json().catch(() => ({}));
@@ -396,7 +406,7 @@
       document.getElementById('admin-register-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = document.getElementById('btn-admin-register');
-        showAuthMsg(''); setBtnLoading(btn, true, '正在创建…');
+        showAuthMsg(''); setBtnLoading(btn, true, '验证并创建账号');
         try {
           const res = await fetch('/api/admin?action=register', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ setupCode: document.getElementById('reg-code').value.trim(), username: document.getElementById('reg-username').value.trim(), password: document.getElementById('reg-password').value }) });
           const d = await res.json().catch(() => ({}));
@@ -408,7 +418,7 @@
 
       document.getElementById('btn-admin-logout').addEventListener('click', async () => {
         const btn = document.getElementById('btn-admin-logout');
-        setBtnLoading(btn, true, '退出中…');
+        setBtnLoading(btn, true, '退出登录');
         await fetch('/api/admin?action=logout', { method: 'POST', credentials: 'include' }).catch(() => {});
         setBtnLoading(btn, false, '退出登录');
         showAuthView();
@@ -416,7 +426,7 @@
 
       document.getElementById('btn-refresh-dash').addEventListener('click', async () => {
         const btn = document.getElementById('btn-refresh-dash');
-        setBtnLoading(btn, true, '刷新中…');
+        setBtnLoading(btn, true, '刷新列表');
         await loadDashboard();
         setBtnLoading(btn, false, '刷新列表');
       });

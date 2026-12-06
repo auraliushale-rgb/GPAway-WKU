@@ -8,8 +8,10 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v3">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v3">
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v5">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v5">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v5">
+  <script src="/assets/subpage-auth.js?v=20261206-v5" defer></script>
   <style>
     .suspended-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f5f6f8; }
     .suspended-boot[hidden] { display: none !important; }
@@ -25,7 +27,6 @@
   <div id="suspended-boot" class="suspended-boot" role="status" aria-live="polite">
     <img src="/assets/gpaway-logo.svg" alt="GPAway" style="height:32px;width:auto;">
     <span class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
-    <span style="font-size:0.9rem;color:rgba(46,48,54,0.66);">正在核验账号状态…</span>
   </div>
 
   <div id="subpage-content-wrap" hidden>
@@ -33,6 +34,7 @@
       <a href="https://gpaway.cn/" class="subpage-logo" aria-label="GPAway">
         <img src="/assets/gpaway-logo.svg" alt="GPAway">
       </a>
+      <button type="button" id="btn-subpage-logout" class="subpage-btn-outline">退出登录</button>
     </header>
     <main class="subpage-main">
       <svg class="subpage-icon-top" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -76,7 +78,8 @@
     </footer>
   </div>
   <script>
-    (async function () {
+    window.addEventListener('DOMContentLoaded', async function () {
+      window.GPAwaySubpageLogin.ensureTabSession();
       const isGpaway = location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
       const homeUrl = isGpaway ? 'https://gpaway.cn/' : '/';
       if (!isGpaway) {
@@ -84,17 +87,12 @@
         document.getElementById('link-go-export').href = '/export.html';
         document.getElementById('link-go-delete').href = '/delete.html';
       }
+      document.getElementById('btn-subpage-logout').addEventListener('click', () => window.GPAwaySubpageLogin.logout(homeUrl));
       try {
         const res = await fetch('/api/account-status', { credentials: 'include' });
-        if (!res.ok) {
-          location.replace(homeUrl);
-          return;
-        }
+        if (!res.ok) { location.replace(homeUrl); return; }
         const data = await res.json();
-        if (!data?.suspension?.suspended) {
-          location.replace(homeUrl);
-          return;
-        }
+        if (!data?.suspension?.suspended) { location.replace(homeUrl); return; }
         document.getElementById('suspended-time').textContent =
           data.suspension.suspendedAtFormatted || data.suspension.suspendedAt;
         document.getElementById('suspended-boot').hidden = true;
@@ -102,7 +100,7 @@
       } catch {
         location.replace(homeUrl);
       }
-    })();
+    });
   </script>
 </body>
 </html>
