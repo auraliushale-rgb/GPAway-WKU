@@ -1,6 +1,6 @@
 const { createHmac, randomInt } = require('node:crypto');
 const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
-const { sendAutomatedEmail, sendRawTransactionalEmail } = require('./_lib/email');
+const { sendAutomatedEmail, sendRawTransactionalEmail, renderMajorChangeCodeEmail } = require('./_lib/email');
 
 module.exports = async function majorChange(request, response) {
   applyCors(request, response, 'POST, OPTIONS');
@@ -82,8 +82,8 @@ module.exports = async function majorChange(request, response) {
 
     await sendRawTransactionalEmail({
       to: user.email,
-      subject: '您的 GPAway 更换专业验证码',
-      text: '您正在验证更换专业请求。验证码：' + token + '。验证码 5 分钟内有效，仅用于确认本次专业更换。\n\n如非您本人操作，请忽略此邮件。\n\nGPAway 团队'
+      subject: '确认更换专业',
+      html: renderMajorChangeCodeEmail(user.email, token)
     });
     return response.json({ ok: true });
   } catch {

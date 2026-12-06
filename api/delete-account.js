@@ -1,6 +1,6 @@
 const { createHmac, randomInt } = require('node:crypto');
 const { applyCors, parseCookies, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
-const { sendAutomatedEmail, sendRawTransactionalEmail } = require('./_lib/email');
+const { sendAutomatedEmail, sendRawTransactionalEmail, renderDeleteAccountCodeEmail } = require('./_lib/email');
 
 const BUCKET = 'gpaway-exports';
 
@@ -135,8 +135,8 @@ module.exports = async function deleteAccountHandler(request, response) {
 
       await sendRawTransactionalEmail({
         to: user.email,
-        subject: 'GPAway 账号永久删除验证码',
-        text: `您正在申请永久删除 GPAway 账号（${user.email}）。\n\n邮箱验证码：${token}\n验证码 5 分钟内有效。账号删除不可撤销，如非本人操作请忽略此邮件。\n\nGPAway 团队`
+        subject: '确认删除账号',
+        html: renderDeleteAccountCodeEmail(user.email, token)
       });
 
       return response.json({ ok: true });

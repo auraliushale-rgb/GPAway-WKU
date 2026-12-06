@@ -1,5 +1,5 @@
 const { applyCors, getSupabaseEnv, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
-const { DEFAULT_TEMPLATES, sendAutomatedEmail, sendRawTransactionalEmail } = require('./_lib/email');
+const { DEFAULT_TEMPLATES, sendAutomatedEmail, sendRawTransactionalEmail, renderAdminAuthorizeCodeEmail } = require('./_lib/email');
 const {
   ADMIN_APPROVER_EMAIL,
   hashPassword,
@@ -64,8 +64,8 @@ module.exports = async function adminHandler(request, response) {
 
       await sendRawTransactionalEmail({
         to: ADMIN_APPROVER_EMAIL,
-        subject: 'GPAway 管理员账号创建验证码',
-        text: `正在请求创建 GPAway 管理员后台账号（admin.gpaway.cn）。\n\n一次性验证码：${code}\n验证码 10 分钟内有效。如非您本人操作，请勿泄露此验证码。\n\nGPAway 安全通知`
+        subject: '管理员操作确认',
+        html: renderAdminAuthorizeCodeEmail(ADMIN_APPROVER_EMAIL, code)
       });
       return response.json({ ok: true, message: `验证码已发送至 ${ADMIN_APPROVER_EMAIL}` });
     }
@@ -96,7 +96,7 @@ module.exports = async function adminHandler(request, response) {
         `/rest/v1/gpaway_admin_setup_codes?approver_email=eq.${encodeURIComponent(ADMIN_APPROVER_EMAIL)}&consumed=eq.false&order=issued_at.desc&limit=1`
       );
       const latest = codeRes.ok ? (await codeRes.json())?.[0] : null;
-      if (!latest || latest.attempts >= 5 || Date.now() - new Date(latest.issued_at).getTime() > 10 * 60_000) {
+      if (!latest || latest.attempts >= 5 || Date.now() - new Date(latest.issued_at).getTime() > 5 * 60_000) {
         await recordFailedLogin(env, bfKey, bf.row);
         return response.status(400).json({ error: '验证码无效或已过期，请重新向 ximeditor@outlook.com 获取。' });
       }
