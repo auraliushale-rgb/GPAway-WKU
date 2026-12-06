@@ -1,15 +1,45 @@
 {
-  "redirects": [
+  "buildCommand": "npm run build:cloud",
+  "outputDirectory": ".",
+  "rewrites": [
     {
       "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "terms.gpaway.cn"
-        }
-      ],
-      "destination": "/terms.html",
-      "permanent": false
+      "has": [{ "type": "host", "value": "terms.gpaway.cn" }],
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "suspended.gpaway.cn" }],
+      "destination": "/suspended.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "appeal.gpaway.cn" }],
+      "destination": "/appeal.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "export.gpaway.cn" }],
+      "destination": "/export.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "delete.gpaway.cn" }],
+      "destination": "/delete.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "admin.gpaway.cn" }],
+      "destination": "/admin.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
     }
   ]
 }
