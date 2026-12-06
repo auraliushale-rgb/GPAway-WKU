@@ -17,11 +17,6 @@ function isGpawayDomain() {
   return location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
 }
 
-function getSubdomainUrl(sub, fallbackPath) {
-  if (isGpawayDomain()) return `https://${sub}.gpaway.cn/`;
-  return fallbackPath;
-}
-
 function setSharedCookie(name, value) {
   const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
   const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
@@ -47,7 +42,7 @@ function notify(message) {
 }
 
 function redirectToSuspended() {
-  location.assign(getSubdomainUrl('suspended', '/suspended.html'));
+  location.assign('/account/suspended');
 }
 
 async function readState() {
@@ -208,7 +203,8 @@ function readGoogleCallback() {
   const saved = sessionStorage.getItem(googleRequestKey);
   sessionStorage.removeItem(googleRequestKey);
   const request = saved ? JSON.parse(saved) : null;
-  const returnTo = request?.returnTo || '';
+  const rawReturn = request?.returnTo || '';
+  const returnTo = /^\/account\/(appeal|export|delete|suspended)$/.test(rawReturn) ? rawReturn : '';
   if (oauthError || request?.state !== state || !code || Date.now() - request.startedAt > 600_000) {
     return { cancelled: true, returnTo };
   }
@@ -530,31 +526,13 @@ async function initialize() {
   }
   window.addEventListener('online', queueSave);
 
-  const initParams = new URLSearchParams(location.search);
-  if (initParams.get('google_login') === '1') {
-    const rawReturn = initParams.get('return_to') || '';
-    const allowedReturn = /^https:\/\/(appeal|export|delete)\.gpaway\.cn\//.test(rawReturn) ? rawReturn : '';
-    window.__gpawaySetAuthBootLoading?.(true, '正在前往 Google 登录…');
-    try {
-      const targetUrl = await window.__gpawayCloud.googleLoginUrl(allowedReturn);
-      location.replace(targetUrl);
-      return;
-    } catch {
-      if (allowedReturn) {
-        location.replace(allowedReturn + (allowedReturn.includes('?') ? '&' : '?') + 'auth_error=login_failed');
-        return;
-      }
-    }
-  }
-
   try {
     if (googleCallback) {
       try {
         await finishGoogleLogin(googleCallback);
       } catch (error) {
         if (googleCallback.returnTo) {
-          const sep = googleCallback.returnTo.includes('?') ? '&' : '?';
-          location.replace(googleCallback.returnTo + sep + 'auth_error=login_failed');
+          location.replace(googleCallback.returnTo + '?auth_error=login_failed');
           return;
         }
         window.__gpawaySetAuthBootLoading?.(false);
