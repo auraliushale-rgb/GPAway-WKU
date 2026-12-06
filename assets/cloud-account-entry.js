@@ -17,6 +17,17 @@ function isGpawayDomain() {
   return location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
 }
 
+function readCookie(name) {
+  const prefix = name + '=';
+  for (const part of document.cookie.split(';')) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      try { return decodeURIComponent(trimmed.slice(prefix.length)); } catch { return trimmed.slice(prefix.length); }
+    }
+  }
+  return '';
+}
+
 function setSharedCookie(name, value) {
   const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
   const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
@@ -190,6 +201,17 @@ async function sha256(value) {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
 }
 
+function isAllowedReturnTarget(raw) {
+  if (typeof raw !== 'string' || !raw) return false;
+  if (/^\/account\/(appeal|suspended)$/.test(raw)) return true;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' && parsed.hostname === 'privacy.gpaway.cn';
+  } catch {
+    return false;
+  }
+}
+
 function readGoogleCallback() {
   const url = new URL(location.href);
   const state = url.searchParams.get('state');
@@ -200,11 +222,13 @@ function readGoogleCallback() {
     url.searchParams.delete(key);
   }
   history.replaceState(history.state, '', url);
-  const saved = sessionStorage.getItem(googleRequestKey);
+  const saved = sessionStorage.getItem(googleRequestKey) || readCookie('gpaway_oauth_req');
   sessionStorage.removeItem(googleRequestKey);
-  const request = saved ? JSON.parse(saved) : null;
+  clearSharedCookie('gpaway_oauth_req');
+  let request = null;
+  try { request = saved ? JSON.parse(saved) : null; } catch {}
   const rawReturn = request?.returnTo || '';
-  const returnTo = /^\/account\/(appeal|export|delete|suspended)$/.test(rawReturn) ? rawReturn : '';
+  const returnTo = isAllowedReturnTarget(rawReturn) ? rawReturn : '';
   if (oauthError || request?.state !== state || !code || Date.now() - request.startedAt > 600_000) {
     return { cancelled: true, returnTo };
   }
@@ -532,7 +556,8 @@ async function initialize() {
         await finishGoogleLogin(googleCallback);
       } catch (error) {
         if (googleCallback.returnTo) {
-          location.replace(googleCallback.returnTo + '?auth_error=login_failed');
+          const sep = googleCallback.returnTo.includes('?') ? '&' : '?';
+          location.replace(googleCallback.returnTo + sep + 'auth_error=login_failed');
           return;
         }
         window.__gpawaySetAuthBootLoading?.(false);

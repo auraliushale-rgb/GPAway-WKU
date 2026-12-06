@@ -8,11 +8,11 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v7">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v7">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v7">
-  <script src="/assets/auth-sketch.js?v=20261206-v7" defer></script>
-  <script src="/assets/subpage-auth.js?v=20261206-v7" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v8">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v8">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v8">
+  <script src="/assets/auth-sketch.js?v=20261206-v8" defer></script>
+  <script src="/assets/subpage-auth.js?v=20261206-v8" defer></script>
   <style>
     .subpage-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f5f6f8; }
     .subpage-boot[hidden] { display: none !important; }
@@ -71,14 +71,14 @@
         <button type="submit" id="appeal-submit" class="subpage-btn-black">提交申诉</button>
       </form>
       <div class="subpage-box" style="margin-top: 28px;" aria-label="其他账号操作">
-        <a href="/account/export" class="subpage-row subpage-row-link">
+        <a href="https://privacy.gpaway.cn/?view=submit&amp;tab=export" class="subpage-row subpage-row-link">
           <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
-          <div class="subpage-row-body"><p class="subpage-row-title">导出您的数据</p><p class="subpage-row-desc">我们会将你的学业数据打包导出以供下载。这可能需要一些时间才能完成。</p></div>
+          <div class="subpage-row-body"><p class="subpage-row-title">导出您的数据</p><p class="subpage-row-desc">前往 GPAway 隐私门户，将你的学业数据打包导出以供下载。</p></div>
           <span class="subpage-row-arrow" aria-hidden="true">›</span>
         </a>
-        <a href="/account/delete" class="subpage-row subpage-row-link">
+        <a href="https://privacy.gpaway.cn/?view=submit&amp;tab=delete" class="subpage-row subpage-row-link">
           <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-          <div class="subpage-row-body"><p class="subpage-row-title">删除您的账号</p><p class="subpage-row-desc">您可以永久删除您的账户和数据。此操作无法撤销。</p></div>
+          <div class="subpage-row-body"><p class="subpage-row-title">删除您的账号</p><p class="subpage-row-desc">前往 GPAway 隐私门户永久删除您的账户和数据。此操作无法撤销。</p></div>
           <span class="subpage-row-arrow" aria-hidden="true">›</span>
         </a>
       </div>
@@ -125,7 +125,6 @@
           if (res.status === 401) { showLogin(); return; }
           if (!res.ok) { location.replace('/'); return; }
           const data = await res.json();
-          /* 未被暂停的账号不允许进入申诉页面 */
           if (!data.suspension) { location.replace('/'); return; }
           bootEl.hidden = true;
           contentWrap.hidden = false;

@@ -1,6 +1,7 @@
 const ALLOWED_HOSTS = new Set([
   'gpaway.cn',
   'www.gpaway.cn',
+  'privacy.gpaway.cn',
   'admin.gpaway.cn'
 ]);
 
