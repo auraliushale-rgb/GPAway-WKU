@@ -95,7 +95,7 @@ module.exports = async function appealHandler(request, response) {
           appeal_id: appeal.id,
           submitted_at: formatBeijingTime(appeal.created_at),
           suspended_at: formatBeijingTime(activeSuspension.suspended_at),
-          appeal_url: 'https://appeal.gpaway.cn/'
+          appeal_url: 'https://gpaway.cn/account/appeal'
         }
       }).catch(() => {});
     }

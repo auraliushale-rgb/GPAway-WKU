@@ -1,5 +1,5 @@
 const { applyCors, getSupabaseEnv, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
-const { DEFAULT_TEMPLATES, sendAutomatedEmail, sendRawTransactionalEmail, renderAdminAuthorizeCodeEmail } = require('./_lib/email');
+const { sendAutomatedEmail, sendRawTransactionalEmail, renderAdminAuthorizeCodeEmail } = require('./_lib/email');
 const {
   ADMIN_APPROVER_EMAIL,
   hashPassword,
@@ -341,8 +341,8 @@ module.exports = async function adminHandler(request, response) {
           appeal_id: appeal.id,
           reviewed_at: formatBeijingTime(nowIso),
           decision_reason: cleanNote,
-          export_url: 'https://export.gpaway.cn/',
-          delete_url: 'https://delete.gpaway.cn/'
+          export_url: 'https://gpaway.cn/account/export',
+          delete_url: 'https://gpaway.cn/account/delete'
         }
       }).catch(() => {});
 
@@ -370,63 +370,6 @@ module.exports = async function adminHandler(request, response) {
         }
       });
       if (!patchRes.ok) throw new Error('Export update failed');
-      return response.json({ ok: true });
-    }
-
-    if (request.method === 'GET' && action === 'templates') {
-      const dbRes = await supabaseRest(env, '/rest/v1/gpaway_email_templates?order=event_type.asc');
-      const dbRows = dbRes.ok ? await dbRes.json() : [];
-      const dbMap = new Map(dbRows.map(r => [r.event_type, r]));
-
-      const templates = Object.entries(DEFAULT_TEMPLATES).map(([eventType, def]) => {
-        const saved = dbMap.get(eventType);
-        return {
-          eventType,
-          displayName: def.display_name,
-          fromAddress: saved?.from_address || def.from_address,
-          subject: saved?.subject || def.subject,
-          htmlBody: saved?.html_body || def.html_body,
-          variables: def.variables,
-          customized: Boolean(saved),
-          updatedBy: saved?.updated_by || null,
-          updatedAt: saved?.updated_at ? formatBeijingTime(saved.updated_at) : null
-        };
-      });
-      return response.json({ ok: true, templates });
-    }
-
-    if (request.method === 'POST' && action === 'save-template') {
-      const { eventType, subject, htmlBody, fromAddress } = request.body || {};
-      const def = DEFAULT_TEMPLATES[eventType];
-      if (!def) return response.status(400).json({ error: '未知的邮件事件类型。' });
-      if (typeof subject !== 'string' || !subject.trim() || subject.length > 300) {
-        return response.status(400).json({ error: '请填写有效的邮件主题（1–300 字）。' });
-      }
-      if (typeof htmlBody !== 'string' || !htmlBody.trim() || htmlBody.length > 60000) {
-        return response.status(400).json({ error: '请填写有效的 HTML 邮件模板内容。' });
-      }
-      const allowedFrom = [
-        'GPAway <no-reply@gpaway.cn>',
-        'GPAway 支持 <support@gpaway.cn>',
-        'GPAway 隐私事务 <privacy@gpaway.cn>'
-      ];
-      const safeFrom = allowedFrom.includes(fromAddress) ? fromAddress : def.from_address;
-
-      const saveRes = await supabaseRest(env, '/rest/v1/gpaway_email_templates', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates' },
-        body: {
-          event_type: eventType,
-          display_name: def.display_name,
-          from_address: safeFrom,
-          subject: subject.trim(),
-          html_body: htmlBody.trim(),
-          variables: def.variables,
-          updated_by: session.username,
-          updated_at: new Date().toISOString()
-        }
-      });
-      if (!saveRes.ok) throw new Error('Template save failed');
       return response.json({ ok: true });
     }
 

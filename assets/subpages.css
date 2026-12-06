@@ -1,4 +1,4 @@
-/* GPAway 独立子域名页面统一 Liquid Glass 视觉与弹簧动效 */
+/* GPAway 账号与管理子页面统一 Liquid Glass 视觉与弹簧动效 */
 body.gpaway-subpage {
   margin: 0;
   min-height: 100vh;
@@ -156,7 +156,6 @@ body.gpaway-subpage {
 .subpage-alert-info { background: rgba(255, 255, 255, 0.68); box-shadow: var(--rim-control); color: var(--ink, #2E3036); }
 .subpage-alert-success { background: rgba(241, 248, 243, 0.86); border: 1px solid #c6e2ce; color: #1f5130; }
 .subpage-alert-error { background: rgba(253, 243, 242, 0.9); border: 1px solid #f0c9c6; color: #8f221e; }
-.subpage-alert-warn { background: rgba(255, 249, 238, 0.9); border: 1px solid #edd9b0; color: #6b4e16; }
 
 .subpage-checkbox { display: flex; align-items: flex-start; gap: 10px; font-size: 0.92rem; line-height: 1.6; cursor: pointer; }
 .subpage-checkbox input { margin-top: 4px; width: 16px; height: 16px; }
@@ -173,7 +172,6 @@ body.gpaway-subpage {
   border: 2px solid currentColor; border-right-color: transparent;
   border-radius: 50%; animation: gp-spin 0.7s linear infinite; vertical-align: middle;
 }
-.gp-loading-center { display: flex; align-items: center; gap: 10px; padding: 24px 0; color: var(--ink-secondary, rgba(46, 48, 54, 0.7)); font-size: 0.95rem; }
 @keyframes gp-spin { to { transform: rotate(360deg); } }
 
 .subpage-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }

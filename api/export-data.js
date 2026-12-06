@@ -86,7 +86,7 @@ async function generateExportArchive(env, exportRow, user) {
       export_id: exportRow.id,
       completed_at: formatBeijingTime(completedAt),
       expires_at: formatBeijingTime(expiresAt),
-      export_url: 'https://export.gpaway.cn/'
+      export_url: 'https://gpaway.cn/account/export'
     }
   }).catch(() => {});
 
@@ -231,7 +231,7 @@ module.exports = async function exportDataHandler(request, response) {
           export_id: exportRow.id,
           failed_at: formatBeijingTime(failedAt),
           error_message: msg,
-          export_url: 'https://export.gpaway.cn/'
+          export_url: 'https://gpaway.cn/account/export'
         }
       }).catch(() => {});
 

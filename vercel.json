@@ -16,36 +16,6 @@
       "dest": "/admin.html"
     },
     {
-      "src": "^/(.*)$",
-      "has": [{ "type": "host", "value": "terms.gpaway.cn" }],
-      "status": 301,
-      "headers": { "Location": "https://gpaway.cn/legal/terms" }
-    },
-    {
-      "src": "^/(.*)$",
-      "has": [{ "type": "host", "value": "suspended.gpaway.cn" }],
-      "status": 301,
-      "headers": { "Location": "https://gpaway.cn/account/suspended" }
-    },
-    {
-      "src": "^/(.*)$",
-      "has": [{ "type": "host", "value": "appeal.gpaway.cn" }],
-      "status": 301,
-      "headers": { "Location": "https://gpaway.cn/account/appeal" }
-    },
-    {
-      "src": "^/(.*)$",
-      "has": [{ "type": "host", "value": "export.gpaway.cn" }],
-      "status": 301,
-      "headers": { "Location": "https://gpaway.cn/account/export" }
-    },
-    {
-      "src": "^/(.*)$",
-      "has": [{ "type": "host", "value": "delete.gpaway.cn" }],
-      "status": 301,
-      "headers": { "Location": "https://gpaway.cn/account/delete" }
-    },
-    {
       "src": "^/account/suspended/?$",
       "dest": "/suspended.html"
     },

@@ -1,11 +1,6 @@
 const ALLOWED_HOSTS = new Set([
   'gpaway.cn',
   'www.gpaway.cn',
-  'terms.gpaway.cn',
-  'suspended.gpaway.cn',
-  'appeal.gpaway.cn',
-  'export.gpaway.cn',
-  'delete.gpaway.cn',
   'admin.gpaway.cn'
 ]);
 

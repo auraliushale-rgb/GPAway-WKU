@@ -60,9 +60,9 @@ module.exports = async function majorChange(request, response) {
             email: user.email,
             suspended_at: suspendedAtText,
             reason: '1个月内频繁更换专业三次',
-            suspended_url: 'https://suspended.gpaway.cn/',
-            appeal_url: 'https://appeal.gpaway.cn/',
-            terms_url: 'https://terms.gpaway.cn/#terms'
+            suspended_url: 'https://gpaway.cn/account/suspended',
+            appeal_url: 'https://gpaway.cn/account/appeal',
+            terms_url: 'https://gpaway.cn/legal/terms'
           }
         }).catch(() => {});
 
