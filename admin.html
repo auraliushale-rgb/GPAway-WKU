@@ -2,82 +2,147 @@
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <title>管理员后台 · GPAway</title>
+  <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-compliance">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-compliance">
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-polish">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-polish">
   <style>
-    .admin-main { max-width: 1040px; }
-    .admin-header-right { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; }
-    .admin-auth-wrap { max-width: 460px; margin: 16px auto 0; }
-    .admin-tabs { display: flex; gap: 8px; margin-bottom: 22px; border-bottom: 1px solid #e2e4e9; padding-bottom: 12px; flex-wrap: wrap; }
-    .admin-tab { appearance: none; border: 1px solid #d4d7de; background: #fff; color: #2E3036; padding: 8px 16px; border-radius: 10px; font-family: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
-    .admin-tab.is-active { background: #14161a; border-color: #14161a; color: #fff; }
-    .admin-record { padding: 18px 20px; border-top: 1px solid #eceef2; display: flex; flex-direction: column; gap: 10px; }
+    .admin-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #f5f6f8; }
+    .admin-boot[hidden] { display: none !important; }
+    .admin-auth-page .auth-card { max-width: 430px; width: 100%; }
+    .admin-code-row { display: flex; gap: 8px; align-items: stretch; }
+    .admin-code-row input { flex: 1; min-width: 0; }
+    .admin-dash-shell { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; }
+    .admin-dash-shell[hidden] { display: none !important; }
+    .admin-dash-main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 28px clamp(20px, 4vw, 40px) 72px; box-sizing: border-box; animation: gp-subpage-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+    .admin-tabs-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
+    .admin-seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--glass-pill, rgba(255,255,255,0.52)); backdrop-filter: blur(18px); box-shadow: var(--rim-control); gap: 4px; }
+    .admin-seg-btn { appearance: none; border: none; background: transparent; color: var(--ink-secondary); padding: 8px 18px; border-radius: 999px; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: background 0.2s cubic-bezier(0.22,1,0.36,1), color 0.2s ease, box-shadow 0.2s ease; }
+    .admin-seg-btn.is-active { background: var(--glass-primary); color: #fff; box-shadow: var(--rim-primary); }
+    .admin-record { padding: 20px 24px; border-top: 1px solid rgba(46,48,54,0.07); display: flex; flex-direction: column; gap: 12px; }
     .admin-record:first-child { border-top: none; }
     .admin-record-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-    .admin-record-meta { font-size: 0.86rem; color: rgba(46,48,54,0.72); line-height: 1.65; }
-    .admin-record-body { padding: 12px 14px; border-radius: 10px; background: #f8f9fb; border: 1px solid #e7e9ee; font-size: 0.92rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+    .admin-record-meta { font-size: 0.86rem; color: var(--ink-secondary); line-height: 1.65; }
+    .admin-record-body { padding: 12px 16px; border-radius: 14px; background: rgba(255,255,255,0.68); box-shadow: var(--rim-control); font-size: 0.92rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
     .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .admin-inline-input { flex: 1; min-width: 220px; padding: 9px 12px; border: 1px solid #d4d7de; border-radius: 10px; font-family: inherit; font-size: 0.9rem; }
-    .tpl-vars { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
-    .tpl-var-chip { font-family: ui-monospace, monospace; font-size: 0.8rem; padding: 2px 8px; border-radius: 6px; background: #f1f3f6; border: 1px solid #dfe2e8; }
+    .admin-inline-input { flex: 1; min-width: 220px; padding: 10px 14px; border: 1px solid rgba(46,48,54,0.12); border-radius: 14px; background: rgba(255,255,255,0.82); font-family: inherit; font-size: 0.9rem; }
+    .tpl-vars { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+    .tpl-var-chip { font-family: ui-monospace, monospace; font-size: 0.78rem; padding: 2px 8px; border-radius: 8px; background: rgba(46,48,54,0.06); }
     .admin-filter-row { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
-    .admin-filter-btn { appearance: none; border: 1px solid #d4d7de; background: #fff; padding: 5px 12px; border-radius: 999px; font-family: inherit; font-size: 0.84rem; cursor: pointer; }
-    .admin-filter-btn.is-active { background: #2E3036; color: #fff; border-color: #2E3036; }
+    .admin-filter-btn { appearance: none; border: none; background: rgba(255,255,255,0.58); box-shadow: var(--rim-control); padding: 6px 14px; border-radius: 999px; font-family: inherit; font-size: 0.84rem; color: var(--ink); cursor: pointer; transition: background 0.18s ease, color 0.18s ease; }
+    .admin-filter-btn.is-active { background: #2E3036; color: #fff; }
   </style>
 </head>
-<body class="gpaway-subpage">
-  <header class="subpage-topbar" style="border-bottom:1px solid #eceef2;">
-    <a href="https://gpaway.cn/" class="subpage-logo" aria-label="GPAway">
-      <img src="/assets/gpaway-logo.svg" alt="GPAway">
-    </a>
-    <div id="admin-user-bar" class="admin-header-right" hidden>
-      <span>管理员：<strong id="admin-username-display"></strong></span>
-      <button type="button" id="btn-admin-logout" class="subpage-btn-outline">退出登录</button>
-    </div>
-  </header>
-  <main class="subpage-main admin-main">
-    <div id="admin-boot-loading" class="gp-loading-center">
-      <span class="gp-spinner" aria-hidden="true"></span>
-      <span>正在检查管理员会话…</span>
-    </div>
-    <section id="admin-auth-section" class="admin-auth-wrap" hidden>
-      <h1 class="subpage-title" style="font-size:28px;">GPAway 管理员后台</h1>
-      <p class="subpage-lead" style="margin-bottom:20px;">使用独立管理员用户名和密码登录（不使用邮箱）。创建新管理员账号需先经过 <code>ximeditor@outlook.com</code> 邮箱验证码核验。</p>
-      <div class="admin-tabs" role="tablist">
-        <button type="button" class="admin-tab is-active" data-auth-tab="login">管理员登录</button>
-        <button type="button" class="admin-tab" data-auth-tab="register">创建管理员账号</button>
+<body>
+  <div class="lg-ambient-blobs" aria-hidden="true">
+    <span class="lg-blob lg-blob-1"></span>
+    <span class="lg-blob lg-blob-2"></span>
+    <span class="lg-blob lg-blob-3"></span>
+  </div>
+
+  <div id="admin-boot-loading" class="admin-boot" role="status" aria-live="polite">
+    <img src="/assets/gpaway-logo.svg" alt="GPAway" style="height:34px;width:auto;">
+    <span class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
+    <span style="font-size:0.9rem;color:rgba(46,48,54,0.66);">正在检查管理员会话…</span>
+  </div>
+
+  <!-- 严格沿用主站 gpaway.cn 的 Liquid Glass 双栏登录结构与滑块动效 -->
+  <section id="admin-auth-section" class="auth-page admin-auth-page" aria-labelledby="admin-hero-heading" hidden>
+    <header class="auth-topbar">
+      <div class="auth-topbar-brand">
+        <a href="https://gpaway.cn/" aria-label="返回 GPAway 首页">
+          <img src="/assets/gpaway-logo.svg" alt="GPAway" class="auth-topbar-logo">
+        </a>
       </div>
-      <div id="admin-auth-feedback" class="subpage-alert" hidden></div>
-      <form id="admin-login-form" class="subpage-form" novalidate>
-        <div class="subpage-field"><label for="login-username">管理员用户名</label><input id="login-username" type="text" autocomplete="username" placeholder="请输入独立用户名" required></div>
-        <div class="subpage-field"><label for="login-password">密码</label><input id="login-password" type="password" autocomplete="current-password" placeholder="请输入管理员密码" required></div>
-        <button type="submit" id="btn-admin-login" class="subpage-btn-black">登录后台</button>
-      </form>
-      <form id="admin-register-form" class="subpage-form" hidden novalidate>
-        <div class="subpage-field">
-          <label for="reg-code">第一步：ximeditor@outlook.com 授权验证码</label>
-          <div style="display:flex;gap:10px;">
-            <input id="reg-code" type="text" inputmode="numeric" maxlength="6" placeholder="输入 6 位授权验证码" required>
-            <button type="button" id="btn-send-setup-code" class="subpage-btn-outline" style="white-space:nowrap;">发送验证码</button>
-          </div>
+    </header>
+
+    <div class="auth-stage">
+      <div class="auth-editorial">
+        <div class="auth-intro">
+          <h1 id="admin-hero-heading">GPAway</h1>
+          <p class="auth-subheadline">独立管理员后台</p>
         </div>
-        <div class="subpage-field"><label for="reg-username">第二步：设置独立用户名（3–40 位，非邮箱）</label><input id="reg-username" type="text" autocomplete="username" placeholder="例如：gpaway_ops" required></div>
-        <div class="subpage-field"><label for="reg-password">第三步：设置密码（至少 10 位）</label><input id="reg-password" type="password" autocomplete="new-password" placeholder="请输入强密码（至少 10 位）" required></div>
-        <button type="submit" id="btn-admin-register" class="subpage-btn-black">验证并创建管理员</button>
-      </form>
-    </section>
-    <section id="admin-dashboard-section" hidden>
-      <div class="admin-tabs" role="tablist">
-        <button type="button" class="admin-tab is-active" data-dash-tab="appeals">申诉请求 (<span id="count-appeals">0</span>)</button>
-        <button type="button" class="admin-tab" data-dash-tab="exports">导出数据请求 (<span id="count-exports">0</span>)</button>
-        <button type="button" class="admin-tab" data-dash-tab="templates">邮件模板管理 (9)</button>
+      </div>
+
+      <div class="auth-card" id="admin-auth-card">
+        <div class="auth-card-head">
+          <img class="mobile-auth-logo" src="/assets/gpaway-logo.svg" alt="GPAway">
+          <h2 id="admin-card-title">管理员登录</h2>
+          <p id="admin-card-subtitle">使用独立用户名和密码登录后台。</p>
+        </div>
+
+        <div class="auth-tabs" id="admin-auth-tabs" role="tablist" aria-label="管理员认证方式" data-mode="login">
+          <span class="auth-tab-indicator" aria-hidden="true"></span>
+          <button type="button" class="auth-tab" role="tab" data-auth-tab="login" aria-selected="true">登录</button>
+          <button type="button" class="auth-tab" role="tab" data-auth-tab="register" aria-selected="false">创建账号</button>
+        </div>
+
+        <p id="admin-auth-feedback" class="auth-error" role="alert" aria-live="polite"></p>
+
+        <form id="admin-login-form" class="auth-fields" novalidate autocomplete="off">
+          <label class="auth-field">
+            <span>管理员用户名</span>
+            <input id="login-username" type="text" autocomplete="username" placeholder="请输入独立用户名（非邮箱）" required>
+          </label>
+          <label class="auth-field" style="margin-top:12px;">
+            <span>密码</span>
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="请输入管理员密码" required>
+          </label>
+          <button type="submit" id="btn-admin-login" class="button primary auth-submit" style="margin-top:18px;">登录</button>
+        </form>
+
+        <form id="admin-register-form" class="auth-fields" hidden novalidate autocomplete="off">
+          <label class="auth-field">
+            <span>ximeditor@outlook.com 授权验证码</span>
+            <div class="admin-code-row">
+              <input id="reg-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" required>
+              <button type="button" id="btn-send-setup-code" class="subpage-btn-outline" style="white-space:nowrap;padding:0 16px;">发送验证码</button>
+            </div>
+          </label>
+          <label class="auth-field" style="margin-top:12px;">
+            <span>设置独立用户名</span>
+            <input id="reg-username" type="text" autocomplete="username" placeholder="3–40 位字母、数字或下划线" required>
+          </label>
+          <label class="auth-field" style="margin-top:12px;">
+            <span>设置密码</span>
+            <input id="reg-password" type="password" autocomplete="new-password" placeholder="至少 10 位强密码" required>
+          </label>
+          <button type="submit" id="btn-admin-register" class="button primary auth-submit" style="margin-top:18px;">验证并创建账号</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 管理员工作台（沿用主站 masthead 与 Liquid Glass 卡片规范） -->
+  <div id="admin-dashboard-section" class="admin-dash-shell" hidden>
+    <header class="masthead">
+      <div class="wrap masthead-inner">
+        <a href="https://gpaway.cn/" class="wordmark" aria-label="GPAway">
+          <span class="brand-crop"><img src="/assets/gpaway-logo.svg" alt="" class="brand-image"></span>
+        </a>
+        <div style="display:flex;align-items:center;gap:14px;font-size:0.9rem;">
+          <span style="color:var(--ink-secondary);">管理员：<strong id="admin-username-display" style="color:var(--ink-strong);"></strong></span>
+          <button type="button" id="btn-admin-logout" class="subpage-btn-outline">退出登录</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-dash-main">
+      <div class="admin-tabs-bar">
+        <div class="admin-seg" role="tablist">
+          <button type="button" class="admin-seg-btn is-active" data-dash-tab="appeals">申诉请求 (<span id="count-appeals">0</span>)</button>
+          <button type="button" class="admin-seg-btn" data-dash-tab="exports">导出数据请求 (<span id="count-exports">0</span>)</button>
+          <button type="button" class="admin-seg-btn" data-dash-tab="templates">邮件模板 (9)</button>
+        </div>
         <button type="button" id="btn-refresh-dash" class="subpage-btn-outline" style="margin-left:auto;">刷新列表</button>
       </div>
+
       <div id="admin-dash-feedback" class="subpage-alert" hidden></div>
+
       <div id="panel-appeals" data-dash-panel="appeals">
         <div class="admin-filter-row">
           <button type="button" class="admin-filter-btn is-active" data-filter-appeals="all">全部</button>
@@ -86,6 +151,7 @@
         </div>
         <div id="appeals-list" class="subpage-box"></div>
       </div>
+
       <div id="panel-exports" data-dash-panel="exports" hidden>
         <div class="admin-filter-row">
           <button type="button" class="admin-filter-btn is-active" data-filter-exports="all">全部</button>
@@ -94,72 +160,77 @@
         </div>
         <div id="exports-list" class="subpage-box"></div>
       </div>
+
       <div id="panel-templates" data-dash-panel="templates" hidden>
         <div class="subpage-alert subpage-alert-info">
-          此处为受管理员权限保护的自动化邮件模板管理入口。保存后将立即覆盖对应事件的默认邮件内容，发送时自动替换动态变量（如 <code>{{email}}</code>）。
+          受管理员权限保护的自动化邮件模板管理入口。保存后将立即生效，发送时自动替换动态变量（如 <code>{{email}}</code>）。
         </div>
         <div id="templates-list" class="subpage-box"></div>
       </div>
-    </section>
-  </main>
+    </main>
+  </div>
+
   <script>
     (async function () {
       const bootLoading = document.getElementById('admin-boot-loading');
       const authSection = document.getElementById('admin-auth-section');
       const dashSection = document.getElementById('admin-dashboard-section');
-      const userBar = document.getElementById('admin-user-bar');
       const usernameDisplay = document.getElementById('admin-username-display');
       const authFeedback = document.getElementById('admin-auth-feedback');
       const dashFeedback = document.getElementById('admin-dash-feedback');
+      const authTabsWrap = document.getElementById('admin-auth-tabs');
+      const cardTitle = document.getElementById('admin-card-title');
+      const cardSubtitle = document.getElementById('admin-card-subtitle');
       let dashData = { appeals: [], exports: [] };
       let appealsFilter = 'all';
       let exportsFilter = 'all';
+
       function setBtnLoading(btn, loading, text) {
         btn.disabled = loading;
         btn.innerHTML = loading ? `<span class="gp-spinner" aria-hidden="true"></span><span>${text}</span>` : text;
       }
-      function showAlert(el, type, msg) {
-        el.className = 'subpage-alert subpage-alert-' + type;
-        el.textContent = msg;
-        el.hidden = false;
+      function showAuthMsg(msg, isSuccess = false) {
+        authFeedback.textContent = msg;
+        authFeedback.style.color = isSuccess ? '#1f5130' : '';
+        authFeedback.classList.toggle('is-visible', Boolean(msg));
+      }
+      function showDashAlert(type, msg) {
+        dashFeedback.className = 'subpage-alert subpage-alert-' + type;
+        dashFeedback.textContent = msg;
+        dashFeedback.hidden = false;
       }
       function esc(str) {
         return String(str ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
       }
+
       document.querySelectorAll('[data-auth-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
           const target = btn.dataset.authTab;
-          document.querySelectorAll('[data-auth-tab]').forEach(b => b.classList.toggle('is-active', b === btn));
+          authTabsWrap.dataset.mode = target;
+          document.querySelectorAll('[data-auth-tab]').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
           document.getElementById('admin-login-form').hidden = target !== 'login';
           document.getElementById('admin-register-form').hidden = target !== 'register';
-          authFeedback.hidden = true;
+          cardTitle.textContent = target === 'register' ? '创建管理员账号' : '管理员登录';
+          cardSubtitle.textContent = target === 'register' ? '需先经 ximeditor@outlook.com 邮箱验证码核验。' : '使用独立用户名和密码登录后台。';
+          showAuthMsg('');
         });
       });
+
       function switchDashTab(tab) {
         document.querySelectorAll('[data-dash-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.dashTab === tab));
         document.querySelectorAll('[data-dash-panel]').forEach(p => { p.hidden = p.dataset.dashPanel !== tab; });
         if (tab === 'templates') loadTemplates();
       }
       document.querySelectorAll('[data-dash-tab]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          history.replaceState(null, '', '#' + btn.dataset.dashTab);
-          switchDashTab(btn.dataset.dashTab);
-        });
+        btn.addEventListener('click', () => { history.replaceState(null, '', '#' + btn.dataset.dashTab); switchDashTab(btn.dataset.dashTab); });
       });
       document.querySelectorAll('[data-filter-appeals]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          appealsFilter = btn.dataset.filterAppeals;
-          document.querySelectorAll('[data-filter-appeals]').forEach(b => b.classList.toggle('is-active', b === btn));
-          renderAppeals();
-        });
+        btn.addEventListener('click', () => { appealsFilter = btn.dataset.filterAppeals; document.querySelectorAll('[data-filter-appeals]').forEach(b => b.classList.toggle('is-active', b === btn)); renderAppeals(); });
       });
       document.querySelectorAll('[data-filter-exports]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          exportsFilter = btn.dataset.filterExports;
-          document.querySelectorAll('[data-filter-exports]').forEach(b => b.classList.toggle('is-active', b === btn));
-          renderExports();
-        });
+        btn.addEventListener('click', () => { exportsFilter = btn.dataset.filterExports; document.querySelectorAll('[data-filter-exports]').forEach(b => b.classList.toggle('is-active', b === btn)); renderExports(); });
       });
+
       function renderAppeals() {
         const container = document.getElementById('appeals-list');
         const list = (dashData.appeals || []).filter(a => appealsFilter === 'all' || a.handledStatus === appealsFilter);
@@ -202,20 +273,20 @@
                 const res = await fetch('/api/admin?action=review-appeal', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appealId: item.id, decision: 'approve', note: noteInput.value }) });
                 const d = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(d.error || '批准失败');
-                showAlert(dashFeedback, 'success', '申诉已批准，账号已恢复并发送邮件通知。');
+                showDashAlert('success', '申诉已批准，账号已恢复并发送邮件通知。');
                 await loadDashboard();
-              } catch (err) { showAlert(dashFeedback, 'error', err.message); setBtnLoading(approveBtn, false, '批准并恢复账号'); rejectBtn.disabled = false; }
+              } catch (err) { showDashAlert('error', err.message); setBtnLoading(approveBtn, false, '批准并恢复账号'); rejectBtn.disabled = false; }
             });
             rejectBtn.addEventListener('click', async () => {
-              if (!noteInput.value.trim()) { showAlert(dashFeedback, 'error', '拒绝申诉前请先填写拒绝原因。'); noteInput.focus(); return; }
+              if (!noteInput.value.trim()) { showDashAlert('error', '拒绝申诉前请先填写拒绝原因。'); noteInput.focus(); return; }
               setBtnLoading(rejectBtn, true, '处理中…'); approveBtn.disabled = true;
               try {
                 const res = await fetch('/api/admin?action=review-appeal', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appealId: item.id, decision: 'reject', note: noteInput.value }) });
                 const d = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(d.error || '操作失败');
-                showAlert(dashFeedback, 'success', '已记录拒绝原因并发送审核结果邮件。');
+                showDashAlert('success', '已记录拒绝原因并发送审核结果邮件。');
                 await loadDashboard();
-              } catch (err) { showAlert(dashFeedback, 'error', err.message); setBtnLoading(rejectBtn, false, '拒绝申诉'); approveBtn.disabled = false; }
+              } catch (err) { showDashAlert('error', err.message); setBtnLoading(rejectBtn, false, '拒绝申诉'); approveBtn.disabled = false; }
             });
             actions.append(noteInput, approveBtn, rejectBtn);
             row.appendChild(actions);
@@ -223,6 +294,7 @@
           container.appendChild(row);
         });
       }
+
       function renderExports() {
         const container = document.getElementById('exports-list');
         const list = (dashData.exports || []).filter(e => exportsFilter === 'all' || e.handledStatus === exportsFilter);
@@ -261,15 +333,16 @@
               const res = await fetch('/api/admin?action=handle-export', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exportId: item.id, handledStatus: nextStatus, note: noteInput.value }) });
               const d = await res.json().catch(() => ({}));
               if (!res.ok) throw new Error(d.error || '更新失败');
-              showAlert(dashFeedback, 'success', '导出请求状态已更新。');
+              showDashAlert('success', '导出请求状态已更新。');
               await loadDashboard();
-            } catch (err) { showAlert(dashFeedback, 'error', err.message); setBtnLoading(toggleBtn, false, toggleBtn.textContent); }
+            } catch (err) { showDashAlert('error', err.message); setBtnLoading(toggleBtn, false, toggleBtn.textContent); }
           });
           actions.append(noteInput, toggleBtn);
           row.appendChild(actions);
           container.appendChild(row);
         });
       }
+
       async function loadTemplates() {
         const container = document.getElementById('templates-list');
         container.innerHTML = '<div class="admin-record"><div class="gp-loading-center"><span class="gp-spinner"></span><span>正在加载邮件模板…</span></div></div>';
@@ -294,7 +367,7 @@
             const subjInput = document.createElement('input');
             subjInput.type = 'text'; subjInput.className = 'admin-inline-input'; subjInput.value = tpl.subject; subjInput.placeholder = '邮件主题';
             const htmlArea = document.createElement('textarea');
-            htmlArea.rows = 6; htmlArea.style.cssText = 'width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d4d7de;border-radius:10px;font-family:ui-monospace,monospace;font-size:0.84rem;';
+            htmlArea.rows = 6; htmlArea.style.cssText = 'width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid rgba(46,48,54,0.12);border-radius:14px;background:rgba(255,255,255,0.82);font-family:ui-monospace,monospace;font-size:0.84rem;';
             htmlArea.value = tpl.htmlBody;
             const saveBtn = document.createElement('button');
             saveBtn.type = 'button'; saveBtn.className = 'subpage-btn-outline'; saveBtn.style.alignSelf = 'flex-start'; saveBtn.textContent = '保存模板';
@@ -304,9 +377,9 @@
                 const saveRes = await fetch('/api/admin?action=save-template', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eventType: tpl.eventType, subject: subjInput.value, htmlBody: htmlArea.value, fromAddress: tpl.fromAddress }) });
                 const d = await saveRes.json().catch(() => ({}));
                 if (!saveRes.ok) throw new Error(d.error || '保存失败');
-                showAlert(dashFeedback, 'success', `模板「${tpl.displayName}」已保存生效。`);
+                showDashAlert('success', `模板「${tpl.displayName}」已保存生效。`);
                 await loadTemplates();
-              } catch (err) { showAlert(dashFeedback, 'error', err.message); setBtnLoading(saveBtn, false, '保存模板'); }
+              } catch (err) { showDashAlert('error', err.message); setBtnLoading(saveBtn, false, '保存模板'); }
             });
             row.append(subjInput, htmlArea, saveBtn);
             container.appendChild(row);
@@ -315,56 +388,62 @@
           container.innerHTML = `<div class="admin-record"><p class="subpage-row-desc" style="color:#8f221e">${esc(err.message)}</p></div>`;
         }
       }
+
       async function loadDashboard() {
         const res = await fetch('/api/admin?action=dashboard', { credentials: 'include' });
         if (res.status === 401) { showAuthView(); return; }
-        if (!res.ok) { showAlert(dashFeedback, 'error', '无法加载后台数据，请稍后重试。'); return; }
+        if (!res.ok) { showDashAlert('error', '无法加载后台数据，请稍后重试。'); return; }
         dashData = await res.json();
         usernameDisplay.textContent = dashData.admin?.username || '';
         document.getElementById('count-appeals').textContent = String((dashData.appeals || []).length);
         document.getElementById('count-exports').textContent = String((dashData.exports || []).length);
         renderAppeals();
         renderExports();
-        authSection.hidden = true; dashSection.hidden = false; userBar.hidden = false;
+        authSection.hidden = true; dashSection.hidden = false;
         if (location.hash === '#templates') switchDashTab('templates');
         else if (location.hash === '#exports') switchDashTab('exports');
       }
-      function showAuthView() { dashSection.hidden = true; userBar.hidden = true; authSection.hidden = false; }
+
+      function showAuthView() { dashSection.hidden = true; authSection.hidden = false; }
+
       document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = document.getElementById('btn-admin-login');
-        authFeedback.hidden = true; setBtnLoading(btn, true, '正在验证登录…');
+        showAuthMsg(''); setBtnLoading(btn, true, '正在登录…');
         try {
           const res = await fetch('/api/admin?action=login', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: document.getElementById('login-username').value.trim(), password: document.getElementById('login-password').value }) });
           const d = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(d.error || '登录失败');
           await loadDashboard();
-        } catch (err) { showAlert(authFeedback, 'error', err.message); }
-        finally { setBtnLoading(btn, false, '登录后台'); }
+        } catch (err) { showAuthMsg(err.message); }
+        finally { setBtnLoading(btn, false, '登录'); }
       });
+
       document.getElementById('btn-send-setup-code').addEventListener('click', async () => {
         const btn = document.getElementById('btn-send-setup-code');
-        authFeedback.hidden = true; setBtnLoading(btn, true, '发送中…');
+        showAuthMsg(''); setBtnLoading(btn, true, '发送中…');
         try {
           const res = await fetch('/api/admin?action=request-setup-code', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
           const d = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(d.error || '发送失败');
-          showAlert(authFeedback, 'success', d.message || '验证码已发送至 ximeditor@outlook.com。');
-        } catch (err) { showAlert(authFeedback, 'error', err.message); }
+          showAuthMsg(d.message || '验证码已发送至 ximeditor@outlook.com。', true);
+        } catch (err) { showAuthMsg(err.message); }
         finally { setBtnLoading(btn, false, '发送验证码'); }
       });
+
       document.getElementById('admin-register-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = document.getElementById('btn-admin-register');
-        authFeedback.hidden = true; setBtnLoading(btn, true, '正在验证并创建…');
+        showAuthMsg(''); setBtnLoading(btn, true, '正在创建…');
         try {
           const res = await fetch('/api/admin?action=register', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ setupCode: document.getElementById('reg-code').value.trim(), username: document.getElementById('reg-username').value.trim(), password: document.getElementById('reg-password').value }) });
           const d = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(d.error || '创建失败');
           await loadDashboard();
-        } catch (err) { showAlert(authFeedback, 'error', err.message); }
-        finally { setBtnLoading(btn, false, '验证并创建管理员'); }
+        } catch (err) { showAuthMsg(err.message); }
+        finally { setBtnLoading(btn, false, '验证并创建账号'); }
       });
+
       document.getElementById('btn-admin-logout').addEventListener('click', async () => {
         const btn = document.getElementById('btn-admin-logout');
         setBtnLoading(btn, true, '退出中…');
@@ -372,12 +451,14 @@
         setBtnLoading(btn, false, '退出登录');
         showAuthView();
       });
+
       document.getElementById('btn-refresh-dash').addEventListener('click', async () => {
         const btn = document.getElementById('btn-refresh-dash');
         setBtnLoading(btn, true, '刷新中…');
         await loadDashboard();
         setBtnLoading(btn, false, '刷新列表');
       });
+
       try {
         const res = await fetch('/api/admin?action=me', { credentials: 'include' });
         bootLoading.hidden = true;

@@ -4,11 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>协议中心 · GPAway</title>
+  <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-compliance">
-  <link rel="stylesheet" href="/assets/public-terms.css?v=20261206-compliance">
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-polish">
+  <link rel="stylesheet" href="/assets/public-terms.css?v=20261206-polish">
 </head>
 <body class="terms-center-body">
+  <div class="lg-ambient-blobs" aria-hidden="true">
+    <span class="lg-blob lg-blob-1"></span>
+    <span class="lg-blob lg-blob-2"></span>
+    <span class="lg-blob lg-blob-3"></span>
+  </div>
+
   <header class="terms-topbar">
     <a href="https://gpaway.cn/" class="terms-logo-link" aria-label="返回 GPAway 首页">
       <img src="/assets/gpaway-logo.svg" alt="GPAway" class="terms-logo-img">
@@ -35,10 +43,6 @@
       <div class="terms-toc" id="terms-toc">
         <p class="terms-toc-title">本页目录</p>
         <ul id="terms-toc-list"></ul>
-      </div>
-
-      <div class="terms-sidebar-note">
-        GPAway 是面向温州肯恩大学学生的独立学业规划平台，非学校官方系统，与温州肯恩大学及美国肯恩大学无隶属或官方授权关系。
       </div>
     </aside>
 
@@ -218,11 +222,6 @@
     </main>
   </div>
 
-  <footer class="terms-footer">
-    <p>GPAway 协议中心 · 独立面向温州肯恩大学学生的学业规划平台（非学校官方系统）</p>
-    <p><a href="https://gpaway.cn/">返回主站</a> · <a href="mailto:support@gpaway.cn">support@gpaway.cn</a> · <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a></p>
-  </footer>
-
   <script>
     (function () {
       const tabs = document.querySelectorAll('[data-doc]');
@@ -265,11 +264,8 @@
 
       function syncFromHash() {
         const hash = (location.hash || '').replace(/^#/, '').toLowerCase();
-        if (hash === 'privacy' || hash.startsWith('privacy-')) {
-          activateDoc('privacy', false);
-        } else {
-          activateDoc('terms', false);
-        }
+        if (hash === 'privacy' || hash.startsWith('privacy-')) activateDoc('privacy', false);
+        else activateDoc('terms', false);
         if (hash) {
           requestAnimationFrame(() => {
             const el = document.getElementById(hash);
@@ -278,9 +274,7 @@
         }
       }
 
-      tabs.forEach(btn => {
-        btn.addEventListener('click', () => activateDoc(btn.dataset.doc, true));
-      });
+      tabs.forEach(btn => btn.addEventListener('click', () => activateDoc(btn.dataset.doc, true)));
       window.addEventListener('hashchange', syncFromHash);
       syncFromHash();
     })();
