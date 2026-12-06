@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>数据导出 · GPAway</title>
+  <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-compliance">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-compliance">
+</head>
+<body class="gpaway-subpage">
+  <header class="subpage-topbar">
+    <a href="https://gpaway.cn/" class="subpage-logo" aria-label="GPAway">
+      <img src="/assets/gpaway-logo.svg" alt="GPAway">
+    </a>
+  </header>
+  <main class="subpage-main">
+    <svg class="subpage-icon-top" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/>
+    </svg>
+    <h1 class="subpage-title">导出您的数据</h1>
+    <p class="subpage-lead">您可以随时申请打包导出您的个人学业规划数据（包括账号暂停期间）。导出文件存放在私有存储空间中，不对外公开访问，下载链接具有时效保护。</p>
+    <div id="export-loading" class="gp-loading-center">
+      <span class="gp-spinner" aria-hidden="true"></span>
+      <span>正在读取账号与导出任务记录…</span>
+    </div>
+    <div id="export-auth-error" class="subpage-alert subpage-alert-warn" hidden>
+      请先登录您的 GPAway 账号以申请导出数据。<a href="https://gpaway.cn/">前往登录</a>
+    </div>
+    <div id="export-meta" class="subpage-meta-grid" hidden>
+      <div class="subpage-meta-item"><small>用户 ID</small><strong id="meta-uid">—</strong></div>
+      <div class="subpage-meta-item"><small>通知邮箱</small><strong id="meta-email">—</strong></div>
+    </div>
+    <div id="export-feedback" class="subpage-alert" hidden></div>
+    <button type="button" id="btn-request-export" class="subpage-btn-black" hidden>申请导出个人学业数据</button>
+    <section id="export-list-section" hidden>
+      <h2 class="subpage-section-title">导出记录</h2>
+      <div id="export-list" class="subpage-box"></div>
+    </section>
+  </main>
+  <footer class="subpage-footer">
+    查看我们的<a href="https://terms.gpaway.cn/#terms">服务条款</a>和<a href="https://terms.gpaway.cn/#privacy">隐私权政策</a>，了解GPAway的使用范围。
+  </footer>
+  <script>
+    (async function () {
+      const loadingEl = document.getElementById('export-loading');
+      const authErrorEl = document.getElementById('export-auth-error');
+      const metaEl = document.getElementById('export-meta');
+      const feedbackEl = document.getElementById('export-feedback');
+      const reqBtn = document.getElementById('btn-request-export');
+      const listSection = document.getElementById('export-list-section');
+      const listEl = document.getElementById('export-list');
+      function setButtonLoading(btn, loading, text) {
+        btn.disabled = loading;
+        btn.innerHTML = loading ? `<span class="gp-spinner" aria-hidden="true"></span><span>${text}</span>` : text;
+      }
+      function showFeedback(type, msg) {
+        feedbackEl.className = 'subpage-alert subpage-alert-' + type;
+        feedbackEl.textContent = msg;
+        feedbackEl.hidden = false;
+      }
+      function statusBadge(item) {
+        if (item.status === 'completed' && item.expired) return '<span class="subpage-badge subpage-badge-fail">已过期</span>';
+        if (item.status === 'completed') return '<span class="subpage-badge subpage-badge-done">已完成</span>';
+        if (item.status === 'failed') return '<span class="subpage-badge subpage-badge-fail">导出失败</span>';
+        return '<span class="subpage-badge subpage-badge-pending">处理中</span>';
+      }
+      function renderList(items) {
+        listSection.hidden = false;
+        if (!items.length) {
+          listEl.innerHTML = '<div class="subpage-row"><p class="subpage-row-desc">暂无导出记录。点击上方按钮即可生成新的学业数据包。</p></div>';
+          return;
+        }
+        listEl.innerHTML = '';
+        items.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'subpage-row';
+          row.innerHTML = `
+            <div class="subpage-row-body">
+              <p class="subpage-row-title">导出任务 ${item.id.slice(0, 8)} &nbsp; ${statusBadge(item)}</p>
+              <p class="subpage-row-desc">申请时间：${item.createdAtFormatted}${item.completedAtFormatted ? ' · 完成时间：' + item.completedAtFormatted : ''}${item.expiresAtFormatted ? ' · 保留至：' + item.expiresAtFormatted : ''}</p>
+              ${item.errorMessage ? `<p class="subpage-row-desc" style="color:#8f221e">失败原因：${item.errorMessage}</p>` : ''}
+            </div>`;
+          if (item.status === 'completed' && !item.expired) {
+            const dlBtn = document.createElement('button');
+            dlBtn.type = 'button';
+            dlBtn.className = 'subpage-btn-outline';
+            dlBtn.textContent = '安全下载';
+            dlBtn.addEventListener('click', async () => {
+              setButtonLoading(dlBtn, true, '生成链接…');
+              try {
+                const res = await fetch('/api/export-data?action=download&id=' + encodeURIComponent(item.id), { credentials: 'include' });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.downloadUrl) showFeedback('error', data.error || '无法生成安全下载链接，请重试。');
+                else {
+                  showFeedback('success', '已生成 15 分钟有效期的私有安全下载链接，正在开始下载。');
+                  window.open(data.downloadUrl, '_blank', 'noopener,noreferrer');
+                }
+              } catch { showFeedback('error', '网络异常，获取下载链接失败。'); }
+              finally { setButtonLoading(dlBtn, false, '安全下载'); }
+            });
+            row.appendChild(dlBtn);
+          }
+          listEl.appendChild(row);
+        });
+      }
+      async function loadExports() {
+        const res = await fetch('/api/export-data', { credentials: 'include' });
+        loadingEl.hidden = true;
+        if (res.status === 401) { authErrorEl.hidden = false; return; }
+        if (!res.ok) { showFeedback('error', '无法加载导出记录，请刷新重试。'); return; }
+        const data = await res.json();
+        document.getElementById('meta-uid').textContent = data.user.id;
+        document.getElementById('meta-email').textContent = data.user.email;
+        metaEl.hidden = false;
+        reqBtn.hidden = false;
+        renderList(data.exports || []);
+      }
+      reqBtn.addEventListener('click', async () => {
+        feedbackEl.hidden = true;
+        setButtonLoading(reqBtn, true, '正在打包并加密存储学业数据…');
+        try {
+          const res = await fetch('/api/export-data', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) showFeedback('error', data.error || '导出请求失败，请稍后重试。');
+          else {
+            showFeedback('success', '您的数据已导出完成并存入私有存储空间，同时已发送通知邮件至您的邮箱。请点击下方「安全下载」获取文件。');
+            await loadExports();
+          }
+        } catch { showFeedback('error', '网络异常，导出请求未完成。'); }
+        finally { setButtonLoading(reqBtn, false, '申请导出个人学业数据'); }
+      });
+      await loadExports();
+    })();
+  </script>
+</body>
+</html>
