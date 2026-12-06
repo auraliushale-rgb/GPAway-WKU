@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run build:cloud",
+  "buildCommand": "npm run build",
   "outputDirectory": ".",
   "rewrites": [
     {
