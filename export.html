@@ -8,11 +8,11 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v6">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v6">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v6">
-  <script src="/assets/auth-sketch.js?v=20261206-v6" defer></script>
-  <script src="/assets/subpage-auth.js?v=20261206-v6" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v7">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v7">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v7">
+  <script src="/assets/auth-sketch.js?v=20261206-v7" defer></script>
+  <script src="/assets/subpage-auth.js?v=20261206-v7" defer></script>
   <style>
     .subpage-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f5f6f8; }
     .subpage-boot[hidden] { display: none !important; }
@@ -31,7 +31,7 @@
   <div id="subpage-login-host" hidden></div>
   <div id="subpage-content-wrap" hidden>
     <header class="subpage-topbar">
-      <a href="https://gpaway.cn/" class="subpage-logo" aria-label="GPAway">
+      <a href="/" class="subpage-logo" aria-label="GPAway">
         <img src="/assets/gpaway-logo.svg" alt="GPAway">
       </a>
       <button type="button" id="btn-subpage-logout" class="subpage-btn-outline">退出登录</button>
@@ -54,13 +54,12 @@
       </section>
     </main>
     <footer class="subpage-footer">
-      查看我们的<a href="https://terms.gpaway.cn/#terms">服务条款</a>和<a href="https://terms.gpaway.cn/#privacy">隐私权政策</a>，了解GPAway的使用范围。
+      查看我们的<a href="/legal/terms">服务条款</a>和<a href="/legal/privacy">隐私权政策</a>，了解GPAway的使用范围。
     </footer>
   </div>
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
       window.GPAwaySubpageLogin.ensureTabSession();
-      await window.GPAwaySubpageLogin.handleGoogleCallback();
       document.getElementById('btn-subpage-logout').addEventListener('click', () => window.GPAwaySubpageLogin.logout());
       const bootEl = document.getElementById('subpage-boot');
       const loginHost = document.getElementById('subpage-login-host');
