@@ -8,10 +8,47 @@ let saveInFlight;
 let pendingUser;
 let profileWrites = Promise.resolve();
 const pendingKey = 'gpaway.pending-email-verification';
-const agreementVersion = 'v1.0';
+const agreementVersion = 'v2.0';
+const privacyVersion = 'v2.0';
+const googleRequestKey = 'gpaway.google-login';
+const googleStatePrefix = 'gpaway-google-';
+
+function isGpawayDomain() {
+  return location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
+}
+
+function getSubdomainUrl(sub, fallbackPath) {
+  if (isGpawayDomain()) return `https://${sub}.gpaway.cn/`;
+  return fallbackPath;
+}
+
+function setSharedCookie(name, value, maxAgeSeconds = 60 * 60 * 24 * 7) {
+  const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
+  const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/${domainAttr}${secureAttr}; SameSite=Lax; Max-Age=${maxAgeSeconds}`;
+}
+
+function clearSharedCookie(name) {
+  const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
+  const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${name}=; Path=/${domainAttr}${secureAttr}; SameSite=Lax; Max-Age=0`;
+}
+
+function syncSessionCookie(session) {
+  if (session?.access_token) {
+    const ttl = Math.max(60, Math.min(60 * 60 * 24 * 7, Number(session.expires_in) || 3600));
+    setSharedCookie('gpaway_at', session.access_token, ttl);
+  } else {
+    clearSharedCookie('gpaway_at');
+  }
+}
 
 function notify(message) {
   window.__gpawayAnnounce?.(message);
+}
+
+function redirectToSuspended() {
+  location.assign(getSubdomainUrl('suspended', '/suspended.html'));
 }
 
 async function readState() {
@@ -54,30 +91,58 @@ async function flushSave() {
   try { await saveInFlight; } finally { saveInFlight = undefined; }
 }
 
-async function attach(user) {
+async function recordServerConsent() {
+  const { error: rpcError } = await client.rpc('gpaway_record_agreement_consent', {
+    p_terms_version: agreementVersion,
+    p_privacy_version: privacyVersion,
+    p_user_agent: navigator.userAgent || ''
+  });
+  if (!rpcError) return;
+  const { error } = await client.auth.updateUser({
+    data: {
+      gpaway_agreement: agreementVersion,
+      gpaway_privacy_version: privacyVersion,
+      gpaway_agreement_accepted_at: new Date().toISOString()
+    }
+  });
+  if (error) throw error;
+}
+
+async function attach(user, session) {
   if (!user || active?.id === user.id) return;
+  if (session) syncSessionCookie(session);
+  else {
+    const { data } = await client.auth.getSession();
+    if (data?.session) syncSessionCookie(data.session);
+  }
+
   const { data: suspended, error: suspensionError } = await client.rpc('gpaway_is_suspended');
   if (suspensionError) throw suspensionError;
   if (suspended) {
-    await client.auth.signOut({ scope: 'local' }).catch(() => {});
-    window.__gpawayShowSuspension?.();
+    redirectToSuspended();
     return;
   }
-  if (user.user_metadata?.gpaway_agreement !== agreementVersion) {
+
+  const meta = user.user_metadata || {};
+  if (meta.gpaway_agreement !== agreementVersion || meta.gpaway_privacy_version !== privacyVersion) {
+    window.__gpawaySetAuthBootLoading?.(false);
     if (!await window.__gpawayReadCloudAgreement()) {
       await client.auth.signOut({ scope: 'local' });
+      clearSharedCookie('gpaway_at');
       return;
     }
-    const { data, error } = await client.auth.updateUser({ data: { gpaway_agreement: agreementVersion, gpaway_agreement_accepted_at: new Date().toISOString() } });
-    if (error) throw error;
-    user = data.user;
+    await recordServerConsent();
+    const refreshed = await client.auth.getUser();
+    if (refreshed.data?.user) user = refreshed.data.user;
   }
+
   const keyId = 'cloud-' + user.id;
   const profileKey = 'gpaway.profile.v1:' + keyId;
   const metadata = user.user_metadata || {};
   if ('gpaway_display_name' in metadata || 'gpaway_avatar' in metadata) {
     localStorage.setItem(profileKey, JSON.stringify({
-      displayName: metadata.gpaway_display_name || '', avatar: metadata.gpaway_avatar || ''
+      displayName: metadata.gpaway_display_name || '',
+      avatar: metadata.gpaway_avatar || ''
     }));
   }
   const storageKey = 'gpaway.v1:' + keyId;
@@ -88,14 +153,21 @@ async function attach(user) {
   const remote = cloud ? JSON.stringify(cloud.state) : null;
   const dirty = local !== null && local !== synced;
   const equivalent = remote && synced && sameState(JSON.parse(remote), JSON.parse(synced));
-  active = { id: user.id, storageKey, syncKey, synced, revision: cloud?.revision ?? null,
-    conflict: Boolean(dirty && cloud && !equivalent) };
+  active = {
+    id: user.id,
+    storageKey,
+    syncKey,
+    synced,
+    revision: cloud?.revision ?? null,
+    conflict: Boolean(dirty && cloud && !equivalent)
+  };
   if (!dirty && remote !== null) {
     localStorage.setItem(storageKey, remote);
     localStorage.setItem(syncKey, remote);
     active.synced = remote;
   }
   window.__gpawayEnterCloud({ keyId, username: user.email || '云端账号', cloud: true });
+  window.__gpawaySetAuthBootLoading?.(false);
   if (!('gpaway_display_name' in metadata || 'gpaway_avatar' in metadata)) {
     const profile = JSON.parse(localStorage.getItem(profileKey) || '{}');
     if (profile.displayName || profile.avatar) window.__gpawayCloud.saveProfile(profile);
@@ -113,9 +185,6 @@ function sameState(left, right) {
     keys.every(key => Object.hasOwn(right, key) && sameState(left[key], right[key]));
 }
 
-const googleRequestKey = 'gpaway.google-login';
-const googleStatePrefix = 'gpaway-google-';
-
 function randomHex() {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
     byte.toString(16).padStart(2, '0')).join('');
@@ -130,6 +199,7 @@ function readGoogleCallback() {
   const state = url.searchParams.get('state');
   if (!state?.startsWith(googleStatePrefix)) return;
   const code = url.searchParams.get('code');
+  const oauthError = url.searchParams.get('error');
   for (const key of ['state', 'code', 'scope', 'authuser', 'prompt', 'error', 'error_description', 'hd']) {
     url.searchParams.delete(key);
   }
@@ -137,36 +207,54 @@ function readGoogleCallback() {
   const saved = sessionStorage.getItem(googleRequestKey);
   sessionStorage.removeItem(googleRequestKey);
   const request = saved ? JSON.parse(saved) : null;
-  if (request?.state !== state || !code || Date.now() - request.startedAt > 600_000) return {};
+  if (oauthError || request?.state !== state || !code || Date.now() - request.startedAt > 600_000) {
+    return { cancelled: true };
+  }
   return { code, verifier: request.verifier, nonce: request.nonce };
 }
 
 async function finishGoogleLogin(callback) {
-  if (!callback.code) throw new Error('Google authorization was cancelled or expired');
+  if (!callback.code) throw new Error('Google 授权已取消或已过期，请重试。');
   const response = await fetch('/api/google-exchange', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ code: callback.code, verifier: callback.verifier }),
     signal: AbortSignal.timeout(16000)
   });
-  if (!response.ok) throw new Error('Google authorization exchange failed');
+  if (!response.ok) throw new Error('Google 登录验证失败，请重试。');
   const { idToken } = await response.json();
   const { data, error } = await client.auth.signInWithIdToken({
-    provider: 'google', token: idToken, nonce: callback.nonce
+    provider: 'google',
+    token: idToken,
+    nonce: callback.nonce
   });
-  if (error || !data?.user) throw error || new Error('Google account unavailable');
-  await attach(data.user);
+  if (error || !data?.user) throw error || new Error('Google 账号暂不可用，请重试。');
+  await attach(data.user, data.session);
 }
 
 async function initialize() {
   if (!window.__gpawayEnterCloud) return;
   const googleCallback = readGoogleCallback();
+  if (googleCallback) {
+    window.__gpawaySetAuthBootLoading?.(true, '正在完成 Google 登录验证…');
+  }
+
   const configResponse = await fetch('/api/cloud-config');
-  if (!configResponse.ok) return;
+  if (!configResponse.ok) {
+    window.__gpawaySetAuthBootLoading?.(false);
+    window.__gpawayRevealAuthPage?.();
+    return;
+  }
   const config = await configResponse.json();
   const authOrigin = new URL(config.url).origin;
   client = createClient(config.url, config.key, {
-    auth: { flowType: 'pkce' },
+    auth: {
+      flowType: 'pkce',
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true
+    },
     global: {
       fetch(input, options) {
         const url = new URL(input instanceof Request ? input.url : input);
@@ -179,6 +267,15 @@ async function initialize() {
       }
     }
   });
+
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
+      syncSessionCookie(session);
+    } else if (event === 'SIGNED_OUT') {
+      clearSharedCookie('gpaway_at');
+    }
+  });
+
   async function requestMajorChange(payload, account) {
     const { data, error } = await client.auth.getSession();
     if (error || !account || active !== account || data.session?.user?.id !== account.id) {
@@ -186,6 +283,7 @@ async function initialize() {
     }
     const response = await fetch('/api/major-change', {
       method: 'POST',
+      credentials: 'include',
       headers: { Authorization: 'Bearer ' + data.session.access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
@@ -230,6 +328,7 @@ async function initialize() {
         throw error || new Error('Missing verified user');
       }
       pendingUser = data.user;
+      syncSessionCookie(data.session);
     },
     async finishEmailLogin() {
       const user = pendingUser;
@@ -241,6 +340,7 @@ async function initialize() {
     async discardPending() {
       pendingUser = undefined;
       const { error } = await client.auth.signOut({ scope: 'local' });
+      clearSharedCookie('gpaway_at');
       if (error) throw error;
       localStorage.removeItem(pendingKey);
     },
@@ -253,16 +353,18 @@ async function initialize() {
     async passwordLogin(email, password) {
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      await attach(data.user);
+      await attach(data.user, data.session);
     },
     saveProfile(profile) {
       const account = active;
       profileWrites = profileWrites.then(async () => {
         if (!account || account !== active) return;
-        const { error } = await client.auth.updateUser({ data: {
-          gpaway_display_name: profile.displayName || '',
-          gpaway_avatar: profile.avatar || ''
-        } });
+        const { error } = await client.auth.updateUser({
+          data: {
+            gpaway_display_name: profile.displayName || '',
+            gpaway_avatar: profile.avatar || ''
+          }
+        });
         if (error) throw error;
       }).catch(() => notify('资料尚未同步到云端，请重试保存。'));
     },
@@ -310,9 +412,15 @@ async function initialize() {
       sessionStorage.setItem(googleRequestKey, JSON.stringify({ verifier, nonce, state, startedAt: Date.now() }));
       const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
       url.search = new URLSearchParams({
-        client_id: config.googleClientId, redirect_uri: config.googleRedirectUri, response_type: 'code',
-        scope: 'openid email profile', state, nonce: googleNonce, prompt: 'select_account',
-        code_challenge: challenge, code_challenge_method: 'S256'
+        client_id: config.googleClientId,
+        redirect_uri: config.googleRedirectUri,
+        response_type: 'code',
+        scope: 'openid email',
+        state,
+        nonce: googleNonce,
+        prompt: 'select_account',
+        code_challenge: challenge,
+        code_challenge_method: 'S256'
       });
       return url.href;
     },
@@ -372,7 +480,7 @@ async function initialize() {
       if (data?.status === 'invalid_code') throw new Error('验证码不正确、已过期，或与所选专业不匹配，请重新发送。');
       if (data?.status === 'suspended') {
         active = undefined;
-        await client.auth.signOut({ scope: 'local' }).catch(() => {});
+        redirectToSuspended();
         return 'suspended';
       }
       if (data?.status !== 'saved') throw new Error('云端记录已变更，请重新登录后重试。');
@@ -393,6 +501,7 @@ async function initialize() {
         localStorage.removeItem('gpaway.profile.v1:cloud-' + account.id);
         sessionStorage.removeItem('gpaway.email-change.v1:cloud-' + account.id);
       } finally {
+        clearSharedCookie('gpaway_at');
         await client.auth.signOut({ scope: 'local' });
       }
     },
@@ -401,25 +510,59 @@ async function initialize() {
       await saveInFlight;
       await profileWrites;
       await flushSave();
+      clearSharedCookie('gpaway_at');
       const { error } = await client.auth.signOut({ scope: 'local' });
       if (error) throw error;
       active = undefined;
     }
   };
+
   if (localStorage.getItem(pendingKey)) {
-    await window.__gpawayCloud.discardPending();
+    await window.__gpawayCloud.discardPending().catch(() => {});
   }
   window.addEventListener('online', queueSave);
-  if (googleCallback) {
-    try { await finishGoogleLogin(googleCallback); }
-    catch (error) {
-      if (error?.code === 'user_banned') window.__gpawayShowSuspension?.();
-      else notify('Google 登录未完成，请重试。');
+
+  try {
+    if (googleCallback) {
+      try {
+        await finishGoogleLogin(googleCallback);
+      } catch (error) {
+        window.__gpawaySetAuthBootLoading?.(false);
+        window.__gpawayRevealAuthPage?.();
+        if (error?.code === 'user_banned') redirectToSuspended();
+        else window.__gpawayShowAuthError?.(error?.message || 'Google 登录未完成，请重试。');
+      }
+      return;
     }
-  } else {
-    const { data, error } = await client.auth.getUser();
-    if (!error && data.user) await attach(data.user);
+
+    const { data: sessionData } = await client.auth.getSession();
+    if (sessionData?.session) {
+      window.__gpawaySetAuthBootLoading?.(true, '正在恢复登录状态…');
+      syncSessionCookie(sessionData.session);
+      const { data: userData, error: userErr } = await client.auth.getUser();
+      if (!userErr && userData?.user) {
+        await attach(userData.user, sessionData.session);
+        return;
+      }
+      const { data: refreshed, error: refreshErr } = await client.auth.refreshSession();
+      if (!refreshErr && refreshed?.session?.user) {
+        await attach(refreshed.session.user, refreshed.session);
+        return;
+      }
+      clearSharedCookie('gpaway_at');
+    }
+
+    window.__gpawaySetAuthBootLoading?.(false);
+    window.__gpawayRevealAuthPage?.();
+  } catch {
+    window.__gpawaySetAuthBootLoading?.(false);
+    window.__gpawayRevealAuthPage?.();
+    notify('登录状态检查失败，请重新登录。');
   }
 }
 
-initialize().catch(() => notify('云端账号暂不可用。请稍后重试。'));
+initialize().catch(() => {
+  window.__gpawaySetAuthBootLoading?.(false);
+  window.__gpawayRevealAuthPage?.();
+  notify('云端账号暂不可用。请稍后重试。');
+});

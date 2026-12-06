@@ -1,0 +1,63 @@
+/* GPAway 2026-12-06 合规升级、启动加载遮罩与协议确认样式 */
+.auth-boot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f6f8;
+}
+.auth-boot-overlay[hidden] { display: none !important; }
+.auth-boot-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 28px 32px;
+}
+.auth-boot-logo { height: 34px; width: auto; display: block; }
+.auth-boot-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2.2px solid rgba(46, 48, 54, 0.16);
+  border-top-color: #2E3036;
+  border-radius: 50%;
+  animation: gpaway-boot-spin 0.72s linear infinite;
+}
+@keyframes gpaway-boot-spin { to { transform: rotate(360deg); } }
+.auth-boot-label { margin: 0; font-size: 0.92rem; color: rgba(46, 48, 54, 0.68); }
+
+.auth-independent-notice {
+  margin: 10px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: rgba(46, 48, 54, 0.46);
+}
+
+.agreement-doc-heading {
+  margin: 18px 0 10px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink-strong, #22242A);
+}
+.agreement-divider {
+  border: none;
+  border-top: 1px solid rgba(46, 48, 54, 0.12);
+  margin: 22px 0;
+}
+.agreement-modal-consent-row {
+  padding: 12px 24px 4px;
+  border-top: 1px solid rgba(46, 48, 54, 0.08);
+}
+.agreement-modal-consent-row[hidden] { display: none !important; }
+.agreement-modal-check-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--ink, #2E3036);
+  cursor: pointer;
+}
+.agreement-modal-check-label input { margin-top: 3px; width: 16px; height: 16px; }

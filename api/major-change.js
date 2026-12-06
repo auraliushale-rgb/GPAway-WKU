@@ -1,17 +1,26 @@
 const { createHmac, randomInt } = require('node:crypto');
+const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { sendAutomatedEmail, sendRawTransactionalEmail } = require('./_lib/email');
 
 module.exports = async function majorChange(request, response) {
-  response.setHeader('Cache-Control', 'no-store');
+  applyCors(request, response, 'POST, OPTIONS');
+  if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'POST') {
-    response.setHeader('Allow', 'POST');
+    response.setHeader('Allow', 'POST, OPTIONS');
     return response.status(405).end();
   }
-  const authorization = request.headers.authorization;
-  if (!authorization?.startsWith('Bearer ')) return response.status(401).json({ error: '请重新登录。' });
-  const { GPAWAY_SUPABASE_URL: url, GPAWAY_SUPABASE_SERVICE_ROLE_KEY: key,
-    GPAWAY_SUPABASE_PUBLISHABLE_KEY: publicKey, GPAWAY_RESEND_API_KEY: mailKey,
-    GPAWAY_SUSPENDED_CODE_SECRET: secret } = process.env;
-  if (!url || !key || !publicKey || !mailKey || !secret) return response.status(503).json({ error: '服务暂不可用。' });
+
+  const secret = process.env.GPAWAY_SUSPENDED_CODE_SECRET;
+  const mailKey = process.env.GPAWAY_RESEND_API_KEY;
+  if (!secret || !mailKey) return response.status(503).json({ error: '服务暂不可用。' });
+
+  const authResult = await getAuthenticatedUser(request);
+  if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
+  const { user, env } = authResult;
+  if (!user.email_confirmed_at) {
+    return response.status(403).json({ error: '请先验证账号邮箱。' });
+  }
+
   const { step, major, code, next, revision } = request.body || {};
   const issue = step === 'code';
   if (typeof major !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(major) ||
@@ -21,44 +30,61 @@ module.exports = async function majorChange(request, response) {
   }
 
   try {
-    const auth = await fetch(new URL('/auth/v1/user', url), {
-      headers: { apikey: publicKey, Authorization: authorization }, signal: AbortSignal.timeout(8000)
-    });
-    if (!auth.ok) return response.status(401).json({ error: '请重新登录。' });
-    const user = await auth.json();
-    if (!user.id || !user.email || !user.email_confirmed_at) {
-      return response.status(403).json({ error: '请先验证帐号邮箱。' });
-    }
-
     const token = issue ? String(randomInt(1000000)).padStart(6, '0') : code;
     const proof = createHmac('sha256', secret)
       .update(JSON.stringify(['major-change', user.id, user.email, major, token])).digest('hex');
     const params = { account_id: user.id, address: user.email, proof };
-    const change = await fetch(new URL('/rest/v1/rpc/' +
-      (issue ? 'gpaway_issue_major_change_code' : 'gpaway_commit_verified_major_change'), url), {
-      method: 'POST',
-      headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify(issue ? { ...params, destination: major } :
-        { ...params, next_state: next, expected_revision: revision }),
-      signal: AbortSignal.timeout(8000)
-    });
+
+    const change = await supabaseRest(
+      env,
+      '/rest/v1/rpc/' + (issue ? 'gpaway_issue_major_change_code' : 'gpaway_commit_verified_major_change'),
+      {
+        method: 'POST',
+        body: issue
+          ? { ...params, destination: major }
+          : { ...params, next_state: next, expected_revision: revision }
+      }
+    );
     if (!change.ok) throw new Error('Major change RPC failed');
     const result = await change.json();
-    if (!issue) return response.json(result);
-    if (result !== true) return response.status(429).json({ error: '暂时无法发送验证码，请稍后重试。' });
 
-    const sent = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + mailKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: 'GPAway <no-reply@gpaway.cn>',
-        to: [user.email],
-        subject: '您的 GPAway 更换专业验证码',
-        text: '您正在验证更换专业请求。验证码：' + token + '。验证码 5 分钟内有效，仅用于确认本次专业更换。\n\n如非您本人操作，请忽略此邮件。\n\nGPAway 团队'
-      }),
-      signal: AbortSignal.timeout(8000)
+    if (!issue) {
+      if (result?.status === 'suspended') {
+        const suspensionId = result.suspensionId || `${user.id}-${Date.now()}`;
+        const suspendedAtText = formatBeijingTime(result.suspendedAt || new Date().toISOString());
+        await sendAutomatedEmail(env, {
+          eventKey: `account_suspended:${suspensionId}`,
+          eventType: 'account_suspended',
+          to: user.email,
+          variables: {
+            email: user.email,
+            suspended_at: suspendedAtText,
+            reason: '1个月内频繁更换专业三次',
+            suspended_url: 'https://suspended.gpaway.cn/',
+            appeal_url: 'https://appeal.gpaway.cn/',
+            terms_url: 'https://terms.gpaway.cn/#terms'
+          }
+        }).catch(() => {});
+
+        if (result.suspensionId) {
+          await supabaseRest(env, `/rest/v1/gpaway_account_suspensions?id=eq.${encodeURIComponent(result.suspensionId)}`, {
+            method: 'PATCH',
+            body: { notification_sent_at: new Date().toISOString() }
+          }).catch(() => {});
+        }
+      }
+      return response.json(result);
+    }
+
+    if (result !== true) {
+      return response.status(429).json({ error: '暂时无法发送验证码，请稍后重试。' });
+    }
+
+    await sendRawTransactionalEmail({
+      to: user.email,
+      subject: '您的 GPAway 更换专业验证码',
+      text: '您正在验证更换专业请求。验证码：' + token + '。验证码 5 分钟内有效，仅用于确认本次专业更换。\n\n如非您本人操作，请忽略此邮件。\n\nGPAway 团队'
     });
-    if (!sent.ok) throw new Error('Major change email rejected');
     return response.json({ ok: true });
   } catch {
     return response.status(503).json({ error: '更换专业服务暂不可用，请稍后重试。' });
