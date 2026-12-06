@@ -1,4 +1,4 @@
-/* GPAway 2026-12-06 合规升级、启动加载遮罩与协议确认样式 */
+/* GPAway 合规与启动加载样式（严格沿用主站 Liquid Glass 规范） */
 .auth-boot-overlay {
   position: fixed;
   inset: 0;
@@ -28,11 +28,18 @@
 @keyframes gpaway-boot-spin { to { transform: rotate(360deg); } }
 .auth-boot-label { margin: 0; font-size: 0.92rem; color: rgba(46, 48, 54, 0.68); }
 
-.auth-independent-notice {
-  margin: 10px 0 0;
-  font-size: 0.82rem;
-  line-height: 1.55;
-  color: rgba(46, 48, 54, 0.46);
+/* 首页底部极低调独立运营声明 */
+.auth-bottom-disclaimer {
+  width: 100%;
+  text-align: center;
+  padding: 12px 20px 20px;
+  margin-top: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(46, 48, 54, 0.36);
+  box-sizing: border-box;
+  pointer-events: none;
+  user-select: none;
 }
 
 .agreement-doc-heading {

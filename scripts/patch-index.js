@@ -16,10 +16,8 @@ function extractArticleInner(source, articleId) {
   const end = source.indexOf('</article>', start);
   if (end < 0) throw new Error('Unclosed article #' + articleId);
   return source.slice(start, end)
-    // Strip anchor spans and duplicate doc headers/kickers for clean modal flow
     .replace(/<span[^>]*class="terms-anchor"[^>]*><\/span>/g, '')
     .replace(/<header class="terms-doc-header">[\s\S]*?<\/header>/g, '')
-    // Avoid duplicate IDs inside index.html
     .replace(/\sid="[^"]*"/g, '');
 }
 
@@ -29,8 +27,10 @@ const fullPrivacyContent = extractArticleInner(termsHtml, 'panel-privacy');
 if (!html.includes('compliance-overrides.css')) {
   html = html.replace(
     '<link rel="stylesheet" href="./assets/account-support.css">',
-    '<link rel="stylesheet" href="./assets/account-support.css">\n  <link rel="stylesheet" href="./assets/compliance-overrides.css?v=20261206-compliance">'
+    '<link rel="stylesheet" href="./assets/account-support.css">\n  <link rel="stylesheet" href="./assets/compliance-overrides.css?v=20261206-polish">'
   );
+} else {
+  html = html.replace(/compliance-overrides\.css\?v=[^"]+/g, 'compliance-overrides.css?v=20261206-polish');
 }
 
 if (!html.includes('id="auth-boot-overlay"')) {
@@ -48,10 +48,12 @@ if (!html.includes('id="auth-boot-overlay"')) {
   );
 }
 
-if (!html.includes('auth-independent-notice')) {
+// Remove any prominent notice under hero subtitle; place quietly at the very bottom of #auth-page
+html = html.replace(/\s*<p class="auth-independent-notice">[\s\S]*?<\/p>/g, '');
+if (!html.includes('auth-bottom-disclaimer')) {
   html = html.replace(
-    '<p class="auth-subheadline">个人四年学业管理系统</p>',
-    '<p class="auth-subheadline">个人四年学业管理系统</p>\n          <p class="auth-independent-notice">GPAway 是面向温州肯恩大学学生的独立学业规划平台，非学校官方系统。</p>'
+    '      </form>\n    </div>\n  </section>',
+    '      </form>\n    </div>\n    <p class="auth-bottom-disclaimer">GPAway 是面向温州肯恩大学学生的独立学业规划平台，非学校官方系统。</p>\n  </section>'
   );
 }
 
@@ -64,7 +66,6 @@ html = html.replaceAll(
   '<a class="auth-terms-link" href="https://terms.gpaway.cn/#terms">《服务条款》</a>和<a class="auth-terms-link" href="https://terms.gpaway.cn/#privacy">《隐私权政策》</a>'
 );
 
-// Always inject the complete Terms of Service and Privacy Policy from terms.html into #agreement-dialog
 const startMarker = '<dialog id="agreement-dialog" aria-labelledby="agreement-title">';
 const endMarker = '</dialog>';
 const startIdx = html.indexOf(startMarker);
@@ -77,10 +78,10 @@ if (startIdx >= 0 && endIdx > startIdx) {
       </header>
       <div class="dialog-body agreement-body">
         <p class="agreement-meta"><strong>请完整滚动阅读以下全部《服务条款》与《隐私权政策》内容</strong> · <a href="https://terms.gpaway.cn/#terms" target="_blank" rel="noopener noreferrer">在独立协议中心打开</a></p>
-        <h3 class="agreement-doc-heading">第一部分：GPAway 服务条款（完整全文）</h3>
+        <h3 class="agreement-doc-heading">第一部分：GPAway 服务条款</h3>
         <div class="agreement-full-doc">${fullTermsContent}</div>
         <hr class="agreement-divider">
-        <h3 class="agreement-doc-heading">第二部分：GPAway 隐私权政策（完整全文）</h3>
+        <h3 class="agreement-doc-heading">第二部分：GPAway 隐私权政策</h3>
         <div class="agreement-full-doc">${fullPrivacyContent}</div>
       </div>
       <div class="agreement-modal-consent-row" id="agreement-modal-consent-row">
@@ -133,9 +134,9 @@ html = html.replace(
 if (!html.includes('compliance-auth-patch.js')) {
   html = html.replace(
     '<script src="./assets/cloud-account.js?v=20261205-major-code" defer></script>',
-    '<script src="./assets/compliance-auth-patch.js?v=20261206-compliance" defer></script>\n  <script src="./assets/cloud-account.js?v=20261206-compliance" defer></script>'
+    '<script src="./assets/compliance-auth-patch.js?v=20261206-polish" defer></script>\n  <script src="./assets/cloud-account.js?v=20261206-polish" defer></script>'
   );
 }
 
 fs.writeFileSync(indexPath, html, 'utf8');
-console.log('Patched index.html successfully with full terms and privacy policy.');
+console.log('Patched index.html successfully.');
