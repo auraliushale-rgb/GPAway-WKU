@@ -26,6 +26,13 @@ function formatProviderLabel(user) {
   if (all.has('google')) return 'Google 登录';
   if (all.has('apple')) return 'Apple 登录';
   if (all.has('azure')) return 'Microsoft 登录';
+  return '邮箱注册';
+}
+
+function formatLogProvider(p) {
+  if (p === 'google') return 'Google 登录';
+  if (p === 'apple') return 'Apple 登录';
+  if (p === 'microsoft') return 'Microsoft 登录';
   return '邮箱登录';
 }
 
@@ -34,14 +41,14 @@ function formatSuspensionReasonLabel(raw) {
   if (s === 'repeat_major_change') return '1个月内频繁更换专业三次（自动）';
   if (s.startsWith('manual_admin:')) {
     const detail = s.slice('manual_admin:'.length).trim();
-    return detail ? `管理员手动暂停：${detail}` : '管理员手动暂停';
+    return detail ? `管理员暂停：${detail}` : '管理员暂停';
   }
-  if (s === 'manual_admin') return '管理员手动暂停';
+  if (s === 'manual_admin') return '管理员暂停';
   return s || '违规暂停';
 }
 
 async function listAllAuthUsers(env) {
-  const users = [];
+  const byId = new Map();
   for (let page = 1; page <= 5; page++) {
     const res = await fetch(new URL(`/auth/v1/admin/users?page=${page}&per_page=200`, env.url), {
       headers: {
@@ -53,10 +60,22 @@ async function listAllAuthUsers(env) {
     if (!res.ok) break;
     const data = await res.json();
     const batch = Array.isArray(data?.users) ? data.users : (Array.isArray(data) ? data : []);
-    users.push(...batch);
+    for (const u of batch) {
+      if (u?.id && !u.deleted_at) byId.set(u.id, u);
+    }
     if (batch.length < 200) break;
   }
-  return users;
+
+  /* 按邮箱严格去重（保留最新活跃/已验证账号），避免重复邮箱显示 */
+  const byEmail = new Map();
+  const sorted = Array.from(byId.values()).sort(
+    (a, b) => new Date(b.last_sign_in_at || b.created_at || 0).getTime() - new Date(a.last_sign_in_at || a.created_at || 0).getTime()
+  );
+  for (const u of sorted) {
+    const emailKey = String(u.email || '').trim().toLowerCase() || u.id;
+    if (!byEmail.has(emailKey)) byEmail.set(emailKey, u);
+  }
+  return Array.from(byEmail.values());
 }
 
 module.exports = async function adminHandler(request, response) {
@@ -238,6 +257,57 @@ module.exports = async function adminHandler(request, response) {
       return response.json({ ok: true, admin: { username: session.username } });
     }
 
+    if (request.method === 'GET' && action === 'user-detail') {
+      const userId = request.query?.userId;
+      if (typeof userId !== 'string' || !UUID_RE.test(userId)) {
+        return response.status(400).json({ error: '无效的用户 ID。' });
+      }
+      const [userRes, suspRes, logsRes] = await Promise.all([
+        fetch(new URL(`/auth/v1/admin/users/${encodeURIComponent(userId)}`, env.url), {
+          headers: { apikey: env.serviceKey, Authorization: 'Bearer ' + env.serviceKey },
+          signal: AbortSignal.timeout(8000)
+        }),
+        supabaseRest(
+          env,
+          `/rest/v1/gpaway_account_suspensions?user_id=eq.${encodeURIComponent(userId)}&released_at=is.null&order=suspended_at.desc&limit=1`
+        ),
+        supabaseRest(
+          env,
+          `/rest/v1/gpaway_login_logs?user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=100`
+        )
+      ]);
+      if (!userRes.ok) return response.status(404).json({ error: '未找到该用户账号。' });
+      const u = await userRes.json();
+      const susp = suspRes.ok ? (await suspRes.json())?.[0] || null : null;
+      const logs = logsRes.ok ? await logsRes.json() : [];
+
+      const regLog = [...logs].reverse().find(l => l.event_type === 'register') || logs[logs.length - 1] || null;
+
+      return response.json({
+        ok: true,
+        user: {
+          id: u.id,
+          email: u.email || '（无邮箱）',
+          provider: formatProviderLabel(u),
+          createdAtFormatted: u.created_at ? formatBeijingTime(u.created_at) : '—',
+          lastSignInFormatted: u.last_sign_in_at ? formatBeijingTime(u.last_sign_in_at) : '尚未登录',
+          registerIp: regLog?.ip_address || '未记录（日志上线前注册）',
+          suspended: Boolean(susp),
+          suspensionId: susp?.id || null,
+          suspensionReasonLabel: susp ? formatSuspensionReasonLabel(susp.reason) : null,
+          suspendedAtFormatted: susp?.suspended_at ? formatBeijingTime(susp.suspended_at) : null,
+          loginLogs: logs.map(l => ({
+            id: l.id,
+            eventType: l.event_type === 'register' ? '注册并登录' : '账号登录',
+            provider: formatLogProvider(l.provider),
+            ipAddress: l.ip_address || '未知 IP',
+            userAgent: l.user_agent || '',
+            createdAtFormatted: formatBeijingTime(l.created_at)
+          }))
+        }
+      });
+    }
+
     if (request.method === 'GET' && action === 'dashboard') {
       const [appealsRes, exportsRes, activityRes, activeSuspRes, authUsers] = await Promise.all([
         supabaseRest(env, '/rest/v1/gpaway_appeals?order=created_at.desc&limit=100'),
@@ -264,13 +334,8 @@ module.exports = async function adminHandler(request, response) {
           return {
             id: u.id,
             email: u.email || '（无邮箱）',
-            provider: formatProviderLabel(u),
-            createdAtFormatted: u.created_at ? formatBeijingTime(u.created_at) : '—',
-            lastSignInFormatted: u.last_sign_in_at ? formatBeijingTime(u.last_sign_in_at) : '尚未登录',
             suspended: Boolean(susp),
-            suspensionId: susp?.id || null,
-            suspensionReasonLabel: susp ? formatSuspensionReasonLabel(susp.reason) : null,
-            suspendedAtFormatted: susp?.suspended_at ? formatBeijingTime(susp.suspended_at) : null
+            suspensionId: susp?.id || null
           };
         });
 
@@ -326,11 +391,10 @@ module.exports = async function adminHandler(request, response) {
     }
 
     if (request.method === 'POST' && action === 'suspend-user') {
-      const { userId, reason = '' } = request.body || {};
+      const { userId } = request.body || {};
       if (typeof userId !== 'string' || !UUID_RE.test(userId)) {
         return response.status(400).json({ error: '无效的用户 ID。' });
       }
-      const cleanReason = typeof reason === 'string' ? reason.trim().slice(0, 500) : '';
 
       const userRes = await fetch(new URL(`/auth/v1/admin/users/${encodeURIComponent(userId)}`, env.url), {
         headers: { apikey: env.serviceKey, Authorization: 'Bearer ' + env.serviceKey },
@@ -352,14 +416,13 @@ module.exports = async function adminHandler(request, response) {
       }
 
       const nowIso = new Date().toISOString();
-      const storedReason = cleanReason ? `manual_admin:${cleanReason}` : 'manual_admin';
       const insRes = await supabaseRest(env, '/rest/v1/gpaway_account_suspensions', {
         method: 'POST',
         headers: { Prefer: 'return=representation' },
         body: {
           user_id: targetUser.id,
           email: targetUser.email,
-          reason: storedReason,
+          reason: 'manual_admin',
           suspended_at: nowIso,
           appeal_reference: `admin_suspend:${session.username}`,
           notification_sent_at: nowIso
@@ -368,21 +431,22 @@ module.exports = async function adminHandler(request, response) {
       if (!insRes.ok) throw new Error('Manual suspend insert failed');
       const created = (await insRes.json())?.[0];
 
-      await sendAutomatedEmail(env, {
+      const mailRes = await sendAutomatedEmail(env, {
         eventKey: `account_suspended:${created?.id || targetUser.id + '-' + Date.now()}`,
         eventType: 'account_suspended',
         to: targetUser.email,
+        replyTo: 'support@gpaway.cn',
         variables: {
           email: targetUser.email,
           suspended_at: formatBeijingTime(nowIso),
-          reason: cleanReason || '经管理员人工复核违反平台服务条款',
+          reason: '经安全核查触发平台使用条款保护机制',
           suspended_url: 'https://gpaway.cn/account/suspended',
           appeal_url: 'https://gpaway.cn/account/appeal',
           terms_url: 'https://gpaway.cn/legal/terms'
         }
-      }).catch(() => {});
+      }).catch(() => ({ sent: false }));
 
-      return response.json({ ok: true });
+      return response.json({ ok: true, emailSent: Boolean(mailRes?.sent) });
     }
 
     if (request.method === 'POST' && action === 'unsuspend-user') {
@@ -411,6 +475,7 @@ module.exports = async function adminHandler(request, response) {
           eventKey: `account_restored:${targetSuspId}`,
           eventType: 'account_restored',
           to: activeSusp.email,
+          replyTo: 'support@gpaway.cn',
           variables: {
             email: activeSusp.email,
             restored_at: formatBeijingTime(new Date().toISOString()),
@@ -462,6 +527,7 @@ module.exports = async function adminHandler(request, response) {
           eventKey: `appeal_approved:${appeal.id}`,
           eventType: 'appeal_approved',
           to: appeal.email,
+          replyTo: 'support@gpaway.cn',
           variables: {
             email: appeal.email,
             appeal_id: appeal.id,
@@ -475,6 +541,7 @@ module.exports = async function adminHandler(request, response) {
           eventKey: `account_restored:${appeal.suspension_id}`,
           eventType: 'account_restored',
           to: appeal.email,
+          replyTo: 'support@gpaway.cn',
           variables: {
             email: appeal.email,
             restored_at: formatBeijingTime(nowIso),
@@ -500,6 +567,7 @@ module.exports = async function adminHandler(request, response) {
         eventKey: `appeal_rejected:${appeal.id}`,
         eventType: 'appeal_rejected',
         to: appeal.email,
+        replyTo: 'support@gpaway.cn',
         variables: {
           email: appeal.email,
           appeal_id: appeal.id,

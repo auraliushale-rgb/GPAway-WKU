@@ -1,4 +1,4 @@
-const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
 
 function parseSuspensionReason(rawReason) {
   const raw = String(rawReason || '');
@@ -14,17 +14,56 @@ function parseSuspensionReason(rawReason) {
   return { type: 'manual_admin', detail: raw || null };
 }
 
+function detectProvider(user) {
+  const providers = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [];
+  const primary = user.app_metadata?.provider || '';
+  if (primary === 'google' || (providers.includes('google') && !providers.includes('email'))) return 'google';
+  if (primary === 'apple') return 'apple';
+  if (primary === 'azure') return 'microsoft';
+  return 'email';
+}
+
 module.exports = async function accountStatus(request, response) {
-  applyCors(request, response, 'GET, OPTIONS');
+  applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();
-  if (request.method !== 'GET') {
-    response.setHeader('Allow', 'GET, OPTIONS');
+  if (!['GET', 'POST'].includes(request.method)) {
+    response.setHeader('Allow', 'GET, POST, OPTIONS');
     return response.status(405).end();
   }
 
   const authResult = await getAuthenticatedUser(request);
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
   const { user, env } = authResult;
+
+  if (request.method === 'POST') {
+    try {
+      const requested = request.body?.eventType === 'register' ? 'register' : 'login';
+      const recentRes = await supabaseRest(
+        env,
+        `/rest/v1/gpaway_login_logs?user_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=1`
+      );
+      const latest = recentRes.ok ? (await recentRes.json())?.[0] : null;
+      if (latest && latest.event_type === requested && Date.now() - new Date(latest.created_at).getTime() < 15_000) {
+        return response.json({ ok: true, deduped: true });
+      }
+      const ipAddress = getClientIp(request);
+      const userAgent = String(request.headers['user-agent'] || '').slice(0, 300);
+      await supabaseRest(env, '/rest/v1/gpaway_login_logs', {
+        method: 'POST',
+        body: {
+          user_id: user.id,
+          email: user.email,
+          event_type: requested,
+          provider: detectProvider(user),
+          ip_address: ipAddress,
+          user_agent: userAgent
+        }
+      });
+      return response.json({ ok: true });
+    } catch {
+      return response.json({ ok: false });
+    }
+  }
 
   try {
     const [suspRes, appealRes] = await Promise.all([
