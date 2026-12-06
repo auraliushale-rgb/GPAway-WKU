@@ -1,6 +1,11 @@
 const { applyCors } = require('./_lib/supabase');
 
-const redirectUri = 'https://gpaway.cn/';
+const ALLOWED_ORIGINS = new Set([
+  'https://gpaway.cn',
+  'https://appeal.gpaway.cn',
+  'https://export.gpaway.cn',
+  'https://delete.gpaway.cn'
+]);
 
 module.exports = async function googleExchange(request, response) {
   applyCors(request, response, 'POST, OPTIONS');
@@ -9,7 +14,10 @@ module.exports = async function googleExchange(request, response) {
     response.setHeader('Allow', 'POST, OPTIONS');
     return response.status(405).end();
   }
-  if (request.headers.origin !== new URL(redirectUri).origin) return response.status(403).end();
+
+  const origin = request.headers.origin;
+  if (!ALLOWED_ORIGINS.has(origin)) return response.status(403).end();
+  const redirectUri = origin + '/';
 
   const clientId = process.env.GPAWAY_GOOGLE_WEB_CLIENT_ID;
   const clientSecret = process.env.GPAWAY_GOOGLE_WEB_CLIENT_SECRET;

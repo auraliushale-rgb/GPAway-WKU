@@ -1,10 +1,21 @@
-/* GPAway 独立子域名统一登录组件（100% 复刻主站 gpaway.cn 的 Liquid Glass 双栏登录、双场景动画与两步展开交互；仅允许登录、禁止注册） */
+/* GPAway 独立子域名统一登录组件（直连 Google OAuth + 原版 Liquid Glass 双栏双场景动画 + 仅登录） */
 (function () {
   let cachedConfig = null;
   let stopSketch = null;
+  let pendingAuthError = '';
+  const GOOGLE_REQ_KEY = 'gpaway.sub.google-login';
+  const GOOGLE_STATE_PREFIX = 'gpaway-sub-google-';
 
   function isGpawayHost() {
     return location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
+  }
+
+  function randomHex() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function sha256Bytes(value) {
+    return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
   }
 
   async function getCloudConfig() {
@@ -36,8 +47,13 @@
   /* 关闭标签页/网址后重新打开自动退出登录（同标签页刷新、子域名跳转、Google 回调均保持登录） */
   function ensureTabSession() {
     try {
+      const url = new URL(location.href);
+      const isGoogleReturn = Boolean(url.searchParams.get('state')?.startsWith(GOOGLE_STATE_PREFIX));
       const alive = sessionStorage.getItem('gpaway_tab_alive');
-      if (alive === '1') return;
+      if (alive === '1' || isGoogleReturn) {
+        sessionStorage.setItem('gpaway_tab_alive', '1');
+        return;
+      }
       const ref = document.referrer || '';
       let fromInternal = false;
       if (ref) {
@@ -53,13 +69,63 @@
     } catch {}
   }
 
+  /* 直接在当前子域名完成 Google OAuth 回调交换（无中转跳转） */
+  async function handleGoogleCallback() {
+    const url = new URL(location.href);
+    const state = url.searchParams.get('state');
+    if (!state || !state.startsWith(GOOGLE_STATE_PREFIX)) return false;
+
+    const code = url.searchParams.get('code');
+    const oauthError = url.searchParams.get('error');
+    for (const k of ['state', 'code', 'scope', 'authuser', 'prompt', 'error', 'error_description', 'hd']) {
+      url.searchParams.delete(k);
+    }
+    history.replaceState(history.state, '', url.pathname + (url.search || ''));
+
+    const savedRaw = sessionStorage.getItem(GOOGLE_REQ_KEY);
+    sessionStorage.removeItem(GOOGLE_REQ_KEY);
+    const req = savedRaw ? JSON.parse(savedRaw) : null;
+
+    if (oauthError || !code || !req || req.state !== state || Date.now() - req.startedAt > 600_000) {
+      pendingAuthError = '登录失败';
+      return false;
+    }
+
+    try {
+      const cfg = await getCloudConfig();
+      const exRes = await fetch('/api/google-exchange', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, verifier: req.verifier })
+      });
+      if (!exRes.ok) throw new Error('登录失败');
+      const { idToken } = await exRes.json();
+      if (!idToken) throw new Error('登录失败');
+
+      const sbRes = await fetch(`${cfg.url.replace(/\/$/, '')}/auth/v1/token?grant_type=id_token`, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.key,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ provider: 'google', id_token: idToken, nonce: req.nonce })
+      });
+      const sbData = await sbRes.json().catch(() => ({}));
+      if (!sbRes.ok || !sbData?.access_token) throw new Error('登录失败');
+
+      setSessionCookie(sbData.access_token);
+      return true;
+    } catch {
+      pendingAuthError = '登录失败';
+      return false;
+    }
+  }
+
   function logout(redirectUrl) {
     clearSessionCookies();
-    if (redirectUrl) {
-      location.replace(redirectUrl);
-    } else {
-      location.reload();
-    }
+    if (redirectUrl) location.replace(redirectUrl);
+    else location.reload();
   }
 
   function mount(containerId, { title, subtitle = '温州肯恩大学个人学业系统', onSuccess }) {
@@ -186,7 +252,6 @@
       errEl.classList.toggle('is-visible', Boolean(msg));
     }
 
-    /* 仅转圈，不显示多余加载文字 */
     function setBtnSpinner(btn, loading, restoreHtml) {
       btn.disabled = loading;
       btn.innerHTML = loading
@@ -194,7 +259,10 @@
         : restoreHtml;
     }
 
-    /* 检查是否从 Google 授权取消返回 */
+    if (pendingAuthError) {
+      showErr(pendingAuthError);
+      pendingAuthError = '';
+    }
     const urlParams = new URLSearchParams(location.search);
     if (urlParams.get('auth_error')) {
       urlParams.delete('auth_error');
@@ -203,7 +271,6 @@
       showErr('登录失败');
     }
 
-    /* 若用户点 Google 登录后未授权直接按浏览器返回，恢复按钮并提示登录失败 */
     window.addEventListener('pageshow', () => {
       if (googleInFlight) {
         googleInFlight = false;
@@ -248,15 +315,41 @@
       showErr('Apple 登录暂不可用，请使用邮箱密码或 Google 账号登录。');
     });
 
-    /* 统一通过 gpaway.cn 的直连 Google OAuth（Google 页面显示 gpaway.cn 而非 supabase.co） */
-    googleBtn.addEventListener('click', () => {
+    /* 直接从当前子域名跳转 Google OAuth（不经主域名中转） */
+    googleBtn.addEventListener('click', async () => {
       showErr('');
       googleInFlight = true;
       setBtnSpinner(googleBtn, true, googleDefaultHtml);
-      try { sessionStorage.setItem('gpaway_tab_alive', '1'); } catch {}
-      const returnTo = location.origin + location.pathname;
-      const entry = isGpawayHost() ? 'https://gpaway.cn/' : '/';
-      location.href = `${entry}?google_login=1&return_to=${encodeURIComponent(returnTo)}`;
+      try {
+        const cfg = await getCloudConfig();
+        if (!cfg.googleClientId || !window.crypto?.subtle) throw new Error('Google sign-in unavailable');
+        const verifier = randomHex();
+        const nonce = randomHex();
+        const state = GOOGLE_STATE_PREFIX + randomHex();
+        const challenge = btoa(String.fromCharCode(...await sha256Bytes(verifier)))
+          .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+        const googleNonce = Array.from(await sha256Bytes(nonce), b => b.toString(16).padStart(2, '0')).join('');
+        sessionStorage.setItem(GOOGLE_REQ_KEY, JSON.stringify({ verifier, nonce, state, startedAt: Date.now() }));
+        sessionStorage.setItem('gpaway_tab_alive', '1');
+
+        const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+        authUrl.search = new URLSearchParams({
+          client_id: cfg.googleClientId,
+          redirect_uri: location.origin + '/',
+          response_type: 'code',
+          scope: 'openid email',
+          state,
+          nonce: googleNonce,
+          prompt: 'select_account',
+          code_challenge: challenge,
+          code_challenge_method: 'S256'
+        });
+        location.href = authUrl.href;
+      } catch {
+        googleInFlight = false;
+        setBtnSpinner(googleBtn, false, googleDefaultHtml);
+        showErr('登录失败');
+      }
     });
 
     form.addEventListener('submit', async (e) => {
@@ -299,5 +392,5 @@
     });
   }
 
-  window.GPAwaySubpageLogin = { mount, ensureTabSession, logout, clearSessionCookies };
+  window.GPAwaySubpageLogin = { mount, ensureTabSession, handleGoogleCallback, logout, clearSessionCookies };
 })();
