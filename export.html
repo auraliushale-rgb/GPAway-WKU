@@ -8,9 +8,15 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v3">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v3">
-  <script src="/assets/subpage-auth.js?v=20261206-v3" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v4">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v4">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v4">
+  <script src="/assets/auth-sketch.js?v=20261206-v4" defer></script>
+  <script src="/assets/subpage-auth.js?v=20261206-v4" defer></script>
+  <style>
+    .subpage-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f5f6f8; }
+    .subpage-boot[hidden] { display: none !important; }
+  </style>
 </head>
 <body class="gpaway-subpage">
   <div class="lg-ambient-blobs" aria-hidden="true">
@@ -18,8 +24,13 @@
     <span class="lg-blob lg-blob-2"></span>
     <span class="lg-blob lg-blob-3"></span>
   </div>
+  <div id="subpage-boot" class="subpage-boot" role="status" aria-live="polite">
+    <img src="/assets/gpaway-logo.svg" alt="GPAway" style="height:32px;width:auto;">
+    <span class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
+    <span style="font-size:0.9rem;color:rgba(46,48,54,0.66);">正在验证登录状态…</span>
+  </div>
   <div id="subpage-login-host" hidden></div>
-  <div id="subpage-content-wrap">
+  <div id="subpage-content-wrap" hidden>
     <header class="subpage-topbar">
       <a href="https://gpaway.cn/" class="subpage-logo" aria-label="GPAway">
         <img src="/assets/gpaway-logo.svg" alt="GPAway">
@@ -31,10 +42,6 @@
       </svg>
       <h1 class="subpage-title">导出您的数据</h1>
       <p class="subpage-lead">您可以随时申请打包导出您的个人学业规划数据（包括账号暂停期间）。导出文件存放在私有存储空间中，不对外公开访问，下载链接具有时效保护。</p>
-      <div id="export-loading" class="gp-loading-center">
-        <span class="gp-spinner" aria-hidden="true"></span>
-        <span>正在读取账号与导出任务记录…</span>
-      </div>
       <div id="export-meta" class="subpage-meta-grid" hidden>
         <div class="subpage-meta-item"><small>用户 ID</small><strong id="meta-uid">—</strong></div>
         <div class="subpage-meta-item"><small>通知邮箱</small><strong id="meta-email">—</strong></div>
@@ -52,9 +59,18 @@
   </div>
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
+      if (location.hash && location.hash.includes('access_token=')) {
+        const hp = new URLSearchParams(location.hash.slice(1));
+        const at = hp.get('access_token');
+        if (at) {
+          const dom = (location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn')) ? '; Domain=.gpaway.cn' : '';
+          document.cookie = `gpaway_at=${encodeURIComponent(at)}; Path=/${dom}; Secure; SameSite=Lax; Max-Age=2592000`;
+          history.replaceState(null, '', location.pathname);
+        }
+      }
+      const bootEl = document.getElementById('subpage-boot');
       const loginHost = document.getElementById('subpage-login-host');
       const contentWrap = document.getElementById('subpage-content-wrap');
-      const loadingEl = document.getElementById('export-loading');
       const metaEl = document.getElementById('export-meta');
       const feedbackEl = document.getElementById('export-feedback');
       const reqBtn = document.getElementById('btn-request-export');
@@ -70,11 +86,13 @@
         feedbackEl.hidden = false;
       }
       function showLogin() {
+        bootEl.hidden = true;
         contentWrap.hidden = true;
         loginHost.hidden = false;
         window.GPAwaySubpageLogin.mount('subpage-login-host', {
-          subtitle: '个人学业数据导出',
-          onSuccess: () => { contentWrap.hidden = false; loadExports(); }
+          title: '个人学业数据导出',
+          subtitle: '温州肯恩大学个人学业系统',
+          onSuccess: () => { bootEl.hidden = false; loadExports(); }
         });
       }
       function statusBadge(item) {
@@ -123,17 +141,21 @@
         });
       }
       async function loadExports() {
-        loadingEl.hidden = false;
-        const res = await fetch('/api/export-data', { credentials: 'include' });
-        loadingEl.hidden = true;
-        if (res.status === 401) { showLogin(); return; }
-        if (!res.ok) { showFeedback('error', '无法加载导出记录，请刷新重试。'); return; }
-        const data = await res.json();
-        document.getElementById('meta-uid').textContent = data.user.id;
-        document.getElementById('meta-email').textContent = data.user.email;
-        metaEl.hidden = false;
-        reqBtn.hidden = false;
-        renderList(data.exports || []);
+        try {
+          const res = await fetch('/api/export-data', { credentials: 'include' });
+          if (res.status === 401) { showLogin(); return; }
+          bootEl.hidden = true;
+          contentWrap.hidden = false;
+          if (!res.ok) { showFeedback('error', '无法加载导出记录，请刷新重试。'); return; }
+          const data = await res.json();
+          document.getElementById('meta-uid').textContent = data.user.id;
+          document.getElementById('meta-email').textContent = data.user.email;
+          metaEl.hidden = false;
+          reqBtn.hidden = false;
+          renderList(data.exports || []);
+        } catch {
+          showLogin();
+        }
       }
       reqBtn.addEventListener('click', async () => {
         feedbackEl.hidden = true;

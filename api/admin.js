@@ -67,7 +67,7 @@ module.exports = async function adminHandler(request, response) {
         subject: '管理员操作确认',
         html: renderAdminAuthorizeCodeEmail(ADMIN_APPROVER_EMAIL, code)
       });
-      return response.json({ ok: true, message: `验证码已发送至 ${ADMIN_APPROVER_EMAIL}` });
+      return response.json({ ok: true, message: '授权验证码已发送，请查收邮箱。' });
     }
 
     if (request.method === 'POST' && action === 'register') {
@@ -88,7 +88,7 @@ module.exports = async function adminHandler(request, response) {
         return response.status(400).json({ error: '管理员密码长度须为 10 至 128 位。' });
       }
       if (typeof setupCode !== 'string' || !/^\d{6}$/.test(setupCode.trim())) {
-        return response.status(400).json({ error: '请输入发送至 ximeditor@outlook.com 的 6 位验证码。' });
+        return response.status(400).json({ error: '请输入 6 位授权验证码。' });
       }
 
       const codeRes = await supabaseRest(
@@ -98,7 +98,7 @@ module.exports = async function adminHandler(request, response) {
       const latest = codeRes.ok ? (await codeRes.json())?.[0] : null;
       if (!latest || latest.attempts >= 5 || Date.now() - new Date(latest.issued_at).getTime() > 5 * 60_000) {
         await recordFailedLogin(env, bfKey, bf.row);
-        return response.status(400).json({ error: '验证码无效或已过期，请重新向 ximeditor@outlook.com 获取。' });
+        return response.status(400).json({ error: '验证码无效或已过期，请重新获取。' });
       }
 
       const expectedDigest = hmacSetupCode(setupCode.trim());

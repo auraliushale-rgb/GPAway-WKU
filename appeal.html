@@ -8,9 +8,15 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v3">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v3">
-  <script src="/assets/subpage-auth.js?v=20261206-v3" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v4">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v4">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v4">
+  <script src="/assets/auth-sketch.js?v=20261206-v4" defer></script>
+  <script src="/assets/subpage-auth.js?v=20261206-v4" defer></script>
+  <style>
+    .subpage-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f5f6f8; }
+    .subpage-boot[hidden] { display: none !important; }
+  </style>
 </head>
 <body class="gpaway-subpage">
   <div class="lg-ambient-blobs" aria-hidden="true">
@@ -18,8 +24,13 @@
     <span class="lg-blob lg-blob-2"></span>
     <span class="lg-blob lg-blob-3"></span>
   </div>
+  <div id="subpage-boot" class="subpage-boot" role="status" aria-live="polite">
+    <img src="/assets/gpaway-logo.svg" alt="GPAway" style="height:32px;width:auto;">
+    <span class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
+    <span style="font-size:0.9rem;color:rgba(46,48,54,0.66);">正在验证登录状态…</span>
+  </div>
   <div id="subpage-login-host" hidden></div>
-  <div id="subpage-content-wrap">
+  <div id="subpage-content-wrap" hidden>
     <header class="subpage-topbar">
       <a href="https://gpaway.cn/" class="subpage-logo" aria-label="GPAway">
         <img src="/assets/gpaway-logo.svg" alt="GPAway">
@@ -31,10 +42,6 @@
       </svg>
       <h1 class="subpage-title">提交账号申诉</h1>
       <p class="subpage-lead">如果您的账号因触发自动化检测而被暂停，请填写下方申诉说明。系统已通过您当前的登录会话自动关联账号与暂停记录，无需额外邮箱验证。</p>
-      <div id="appeal-loading" class="gp-loading-center">
-        <span class="gp-spinner" aria-hidden="true"></span>
-        <span>正在验证当前会话与暂停记录…</span>
-      </div>
       <div id="appeal-not-suspended" class="subpage-alert subpage-alert-success" hidden>
         您的账号目前状态正常，未处于暂停状态。<a href="https://gpaway.cn/">返回 GPAway 主站</a>
       </div>
@@ -85,14 +92,23 @@
   </div>
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
+      if (location.hash && location.hash.includes('access_token=')) {
+        const hp = new URLSearchParams(location.hash.slice(1));
+        const at = hp.get('access_token');
+        if (at) {
+          const dom = (location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn')) ? '; Domain=.gpaway.cn' : '';
+          document.cookie = `gpaway_at=${encodeURIComponent(at)}; Path=/${dom}; Secure; SameSite=Lax; Max-Age=2592000`;
+          history.replaceState(null, '', location.pathname);
+        }
+      }
       const isGpaway = location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
       if (!isGpaway) {
         document.getElementById('link-go-export').href = '/export.html';
         document.getElementById('link-go-delete').href = '/delete.html';
       }
+      const bootEl = document.getElementById('subpage-boot');
       const loginHost = document.getElementById('subpage-login-host');
       const contentWrap = document.getElementById('subpage-content-wrap');
-      const loadingEl = document.getElementById('appeal-loading');
       const notSuspEl = document.getElementById('appeal-not-suspended');
       const metaEl = document.getElementById('appeal-account-meta');
       const existingEl = document.getElementById('appeal-existing');
@@ -110,19 +126,21 @@
         feedbackEl.hidden = false;
       }
       function showLogin() {
+        bootEl.hidden = true;
         contentWrap.hidden = true;
         loginHost.hidden = false;
         window.GPAwaySubpageLogin.mount('subpage-login-host', {
-          subtitle: '账号申诉中心',
-          onSuccess: () => { contentWrap.hidden = false; loadAppeal(); }
+          title: '账号申诉中心',
+          subtitle: '温州肯恩大学个人学业系统',
+          onSuccess: () => { bootEl.hidden = false; loadAppeal(); }
         });
       }
       async function loadAppeal() {
-        loadingEl.hidden = false;
         try {
           const res = await fetch('/api/appeal', { credentials: 'include' });
-          loadingEl.hidden = true;
           if (res.status === 401) { showLogin(); return; }
+          bootEl.hidden = true;
+          contentWrap.hidden = false;
           if (!res.ok) { showFeedback('error', '无法加载申诉状态，请刷新页面重试。'); return; }
           const data = await res.json();
           if (!data.suspension) { notSuspEl.hidden = false; return; }
@@ -138,8 +156,7 @@
           }
           formEl.hidden = false;
         } catch {
-          loadingEl.hidden = true;
-          showFeedback('error', '网络异常，无法加载申诉页面，请稍后重试。');
+          showLogin();
         }
       }
       let submitting = false;

@@ -8,8 +8,10 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-polish">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-polish">
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v4">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v4">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v4">
+  <script src="/assets/auth-sketch.js?v=20261206-v4" defer></script>
   <style>
     .admin-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #f5f6f8; }
     .admin-boot[hidden] { display: none !important; }
@@ -48,7 +50,7 @@
     <span style="font-size:0.9rem;color:rgba(46,48,54,0.66);">正在检查管理员会话…</span>
   </div>
 
-  <!-- 严格沿用主站 gpaway.cn 的 Liquid Glass 双栏登录结构与滑块动效 -->
+  <!-- 100% 复刻主站 gpaway.cn 的 Liquid Glass 双栏登录、手绘花枝动效与滑块选项卡 -->
   <section id="admin-auth-section" class="auth-page admin-auth-page" aria-labelledby="admin-hero-heading" hidden>
     <header class="auth-topbar">
       <div class="auth-topbar-brand">
@@ -61,8 +63,15 @@
     <div class="auth-stage">
       <div class="auth-editorial">
         <div class="auth-intro">
-          <h1 id="admin-hero-heading">GPAway</h1>
-          <p class="auth-subheadline">独立管理员后台</p>
+          <h1 id="admin-hero-heading">管理员后台</h1>
+          <p class="auth-subheadline">温州肯恩大学个人学业系统</p>
+        </div>
+        <div class="auth-scenes" aria-hidden="true">
+          <figure class="auth-scene auth-scene-sketch is-active" id="auth-scene-sketch">
+            <div class="sketch-canvas-wrap">
+              <canvas id="auth-sketch-canvas" class="sketch-canvas" width="936" height="420"></canvas>
+            </div>
+          </figure>
         </div>
       </div>
 
@@ -95,7 +104,7 @@
 
         <form id="admin-register-form" class="auth-fields" hidden novalidate autocomplete="off">
           <label class="auth-field">
-            <span>ximeditor@outlook.com 授权验证码</span>
+            <span>授权验证码</span>
             <div class="admin-code-row">
               <input id="reg-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" required>
               <button type="button" id="btn-send-setup-code" class="subpage-btn-outline" style="white-space:nowrap;padding:0 16px;">发送验证码</button>
@@ -113,9 +122,11 @@
         </form>
       </div>
     </div>
+
+    <p class="auth-bottom-disclaimer">GPAway 是面向温州肯恩大学学生的独立学业规划平台，非学校官方系统。</p>
   </section>
 
-  <!-- 管理员工作台（沿用主站 masthead 与 Liquid Glass 卡片规范） -->
+  <!-- 管理员工作台 -->
   <div id="admin-dashboard-section" class="admin-dash-shell" hidden>
     <header class="masthead">
       <div class="wrap masthead-inner">
@@ -161,7 +172,7 @@
   </div>
 
   <script>
-    (async function () {
+    window.addEventListener('DOMContentLoaded', async function () {
       const bootLoading = document.getElementById('admin-boot-loading');
       const authSection = document.getElementById('admin-auth-section');
       const dashSection = document.getElementById('admin-dashboard-section');
@@ -174,6 +185,7 @@
       let dashData = { appeals: [], exports: [] };
       let appealsFilter = 'all';
       let exportsFilter = 'all';
+      let stopSketch = null;
 
       function setBtnLoading(btn, loading, text) {
         btn.disabled = loading;
@@ -201,7 +213,7 @@
           document.getElementById('admin-login-form').hidden = target !== 'login';
           document.getElementById('admin-register-form').hidden = target !== 'register';
           cardTitle.textContent = target === 'register' ? '创建管理员账号' : '管理员登录';
-          cardSubtitle.textContent = target === 'register' ? '需先经 ximeditor@outlook.com 邮箱验证码核验。' : '使用独立用户名和密码登录后台。';
+          cardSubtitle.textContent = target === 'register' ? '需先通过授权验证码核验。' : '使用独立用户名和密码登录后台。';
           showAuthMsg('');
         });
       });
@@ -342,11 +354,19 @@
         document.getElementById('count-exports').textContent = String((dashData.exports || []).length);
         renderAppeals();
         renderExports();
+        if (stopSketch) { stopSketch(); stopSketch = null; }
         authSection.hidden = true; dashSection.hidden = false;
         if (location.hash === '#exports') switchDashTab('exports');
       }
 
-      function showAuthView() { dashSection.hidden = true; authSection.hidden = false; }
+      function showAuthView() {
+        dashSection.hidden = true;
+        authSection.hidden = false;
+        if (window.GPAwayAuthSketch) {
+          if (stopSketch) stopSketch();
+          stopSketch = window.GPAwayAuthSketch.start(authSection);
+        }
+      }
 
       document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -368,7 +388,7 @@
           const res = await fetch('/api/admin?action=request-setup-code', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
           const d = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(d.error || '发送失败');
-          showAuthMsg(d.message || '验证码已发送至 ximeditor@outlook.com。', true);
+          showAuthMsg(d.message || '授权验证码已发送，请查收邮箱。', true);
         } catch (err) { showAuthMsg(err.message); }
         finally { setBtnLoading(btn, false, '发送验证码'); }
       });
@@ -406,7 +426,7 @@
         bootLoading.hidden = true;
         if (res.ok) await loadDashboard(); else showAuthView();
       } catch { bootLoading.hidden = true; showAuthView(); }
-    })();
+    });
   </script>
 </body>
 </html>
