@@ -18,6 +18,47 @@ const {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,40}$/;
 
+function formatProviderLabel(user) {
+  const providers = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [];
+  const primary = user.app_metadata?.provider || '';
+  const all = new Set([...providers, primary].filter(Boolean));
+  if (all.has('google') && all.has('email')) return '邮箱 + Google';
+  if (all.has('google')) return 'Google 登录';
+  if (all.has('apple')) return 'Apple 登录';
+  if (all.has('azure')) return 'Microsoft 登录';
+  return '邮箱登录';
+}
+
+function formatSuspensionReasonLabel(raw) {
+  const s = String(raw || '');
+  if (s === 'repeat_major_change') return '1个月内频繁更换专业三次（自动）';
+  if (s.startsWith('manual_admin:')) {
+    const detail = s.slice('manual_admin:'.length).trim();
+    return detail ? `管理员手动暂停：${detail}` : '管理员手动暂停';
+  }
+  if (s === 'manual_admin') return '管理员手动暂停';
+  return s || '违规暂停';
+}
+
+async function listAllAuthUsers(env) {
+  const users = [];
+  for (let page = 1; page <= 5; page++) {
+    const res = await fetch(new URL(`/auth/v1/admin/users?page=${page}&per_page=200`, env.url), {
+      headers: {
+        apikey: env.serviceKey,
+        Authorization: 'Bearer ' + env.serviceKey
+      },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!res.ok) break;
+    const data = await res.json();
+    const batch = Array.isArray(data?.users) ? data.users : (Array.isArray(data) ? data : []);
+    users.push(...batch);
+    if (batch.length < 200) break;
+  }
+  return users;
+}
+
 module.exports = async function adminHandler(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -198,20 +239,45 @@ module.exports = async function adminHandler(request, response) {
     }
 
     if (request.method === 'GET' && action === 'dashboard') {
-      const [appealsRes, exportsRes, activityRes] = await Promise.all([
+      const [appealsRes, exportsRes, activityRes, activeSuspRes, authUsers] = await Promise.all([
         supabaseRest(env, '/rest/v1/gpaway_appeals?order=created_at.desc&limit=100'),
         supabaseRest(env, '/rest/v1/gpaway_export_requests?select=id,user_id,email,status,error_message,handled_status,handled_by,handled_at,handled_note,created_at,completed_at,expires_at&order=created_at.desc&limit=100'),
-        supabaseRest(env, '/rest/v1/gpaway_major_change_activity?limit=200')
+        supabaseRest(env, '/rest/v1/gpaway_major_change_activity?limit=200'),
+        supabaseRest(env, '/rest/v1/gpaway_account_suspensions?released_at=is.null&order=suspended_at.desc&limit=500'),
+        listAllAuthUsers(env)
       ]);
 
       const appeals = appealsRes.ok ? await appealsRes.json() : [];
       const exportsList = exportsRes.ok ? await exportsRes.json() : [];
       const activities = activityRes.ok ? await activityRes.json() : [];
+      const activeSuspensions = activeSuspRes.ok ? await activeSuspRes.json() : [];
       const activityByUser = new Map(activities.map(a => [a.user_id, a]));
+      const suspByUser = new Map();
+      for (const s of activeSuspensions) {
+        if (!suspByUser.has(s.user_id)) suspByUser.set(s.user_id, s);
+      }
+
+      const users = authUsers
+        .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+        .map(u => {
+          const susp = suspByUser.get(u.id) || null;
+          return {
+            id: u.id,
+            email: u.email || '（无邮箱）',
+            provider: formatProviderLabel(u),
+            createdAtFormatted: u.created_at ? formatBeijingTime(u.created_at) : '—',
+            lastSignInFormatted: u.last_sign_in_at ? formatBeijingTime(u.last_sign_in_at) : '尚未登录',
+            suspended: Boolean(susp),
+            suspensionId: susp?.id || null,
+            suspensionReasonLabel: susp ? formatSuspensionReasonLabel(susp.reason) : null,
+            suspendedAtFormatted: susp?.suspended_at ? formatBeijingTime(susp.suspended_at) : null
+          };
+        });
 
       return response.json({
         ok: true,
         admin: { username: session.username },
+        users,
         appeals: appeals.map(a => {
           const act = activityByUser.get(a.user_id);
           return {
@@ -221,6 +287,7 @@ module.exports = async function adminHandler(request, response) {
             email: a.email,
             requestType: '申诉请求',
             suspensionReason: a.suspension_reason,
+            suspensionReasonLabel: formatSuspensionReasonLabel(a.suspension_reason),
             suspendedAt: a.suspended_at,
             suspendedAtFormatted: formatBeijingTime(a.suspended_at),
             appealReason: a.appeal_reason,
@@ -256,6 +323,103 @@ module.exports = async function adminHandler(request, response) {
           expiresAtFormatted: e.expires_at ? formatBeijingTime(e.expires_at) : null
         }))
       });
+    }
+
+    if (request.method === 'POST' && action === 'suspend-user') {
+      const { userId, reason = '' } = request.body || {};
+      if (typeof userId !== 'string' || !UUID_RE.test(userId)) {
+        return response.status(400).json({ error: '无效的用户 ID。' });
+      }
+      const cleanReason = typeof reason === 'string' ? reason.trim().slice(0, 500) : '';
+
+      const userRes = await fetch(new URL(`/auth/v1/admin/users/${encodeURIComponent(userId)}`, env.url), {
+        headers: { apikey: env.serviceKey, Authorization: 'Bearer ' + env.serviceKey },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!userRes.ok) return response.status(404).json({ error: '该用户账号不存在。' });
+      const targetUser = await userRes.json();
+      if (!targetUser?.id || !targetUser?.email) {
+        return response.status(404).json({ error: '无法读取该用户的邮箱信息。' });
+      }
+
+      const existingRes = await supabaseRest(
+        env,
+        `/rest/v1/gpaway_account_suspensions?user_id=eq.${encodeURIComponent(userId)}&released_at=is.null&limit=1`
+      );
+      const existing = existingRes.ok ? (await existingRes.json())?.[0] : null;
+      if (existing) {
+        return response.status(409).json({ error: '该账号当前已处于暂停状态。' });
+      }
+
+      const nowIso = new Date().toISOString();
+      const storedReason = cleanReason ? `manual_admin:${cleanReason}` : 'manual_admin';
+      const insRes = await supabaseRest(env, '/rest/v1/gpaway_account_suspensions', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: {
+          user_id: targetUser.id,
+          email: targetUser.email,
+          reason: storedReason,
+          suspended_at: nowIso,
+          appeal_reference: `admin_suspend:${session.username}`,
+          notification_sent_at: nowIso
+        }
+      });
+      if (!insRes.ok) throw new Error('Manual suspend insert failed');
+      const created = (await insRes.json())?.[0];
+
+      await sendAutomatedEmail(env, {
+        eventKey: `account_suspended:${created?.id || targetUser.id + '-' + Date.now()}`,
+        eventType: 'account_suspended',
+        to: targetUser.email,
+        variables: {
+          email: targetUser.email,
+          suspended_at: formatBeijingTime(nowIso),
+          reason: cleanReason || '经管理员人工复核违反平台服务条款',
+          suspended_url: 'https://gpaway.cn/account/suspended',
+          appeal_url: 'https://gpaway.cn/account/appeal',
+          terms_url: 'https://gpaway.cn/legal/terms'
+        }
+      }).catch(() => {});
+
+      return response.json({ ok: true });
+    }
+
+    if (request.method === 'POST' && action === 'unsuspend-user') {
+      const { userId, suspensionId } = request.body || {};
+      if (typeof userId !== 'string' || !UUID_RE.test(userId)) {
+        return response.status(400).json({ error: '无效的用户 ID。' });
+      }
+      const lookupRes = await supabaseRest(
+        env,
+        `/rest/v1/gpaway_account_suspensions?user_id=eq.${encodeURIComponent(userId)}&released_at=is.null&order=suspended_at.desc&limit=1`
+      );
+      const activeSusp = lookupRes.ok ? (await lookupRes.json())?.[0] : null;
+      const targetSuspId = (typeof suspensionId === 'string' && UUID_RE.test(suspensionId)) ? suspensionId : activeSusp?.id;
+      if (!targetSuspId) {
+        return response.status(404).json({ error: '该账号当前未处于暂停状态。' });
+      }
+
+      const relRes = await supabaseRest(env, '/rest/v1/rpc/gpaway_release_suspension', {
+        method: 'POST',
+        body: { suspension_id: targetSuspId, reviewed_appeal: `admin_manual_restore:${session.username}` }
+      });
+      if (!relRes.ok) throw new Error('Release suspension RPC failed');
+
+      if (activeSusp?.email) {
+        await sendAutomatedEmail(env, {
+          eventKey: `account_restored:${targetSuspId}`,
+          eventType: 'account_restored',
+          to: activeSusp.email,
+          variables: {
+            email: activeSusp.email,
+            restored_at: formatBeijingTime(new Date().toISOString()),
+            login_url: 'https://gpaway.cn/'
+          }
+        }).catch(() => {});
+      }
+
+      return response.json({ ok: true });
     }
 
     if (request.method === 'POST' && action === 'review-appeal') {
@@ -341,12 +505,30 @@ module.exports = async function adminHandler(request, response) {
           appeal_id: appeal.id,
           reviewed_at: formatBeijingTime(nowIso),
           decision_reason: cleanNote,
-          export_url: 'https://gpaway.cn/account/export',
-          delete_url: 'https://gpaway.cn/account/delete'
+          export_url: 'https://privacy.gpaway.cn/?view=submit&tab=export',
+          delete_url: 'https://privacy.gpaway.cn/?view=submit&tab=delete'
         }
       }).catch(() => {});
 
       return response.json({ ok: true, status: 'rejected' });
+    }
+
+    if (request.method === 'POST' && action === 'delete-appeal-record') {
+      const { appealId } = request.body || {};
+      if (typeof appealId !== 'string' || !UUID_RE.test(appealId)) {
+        return response.status(400).json({ error: '无效的申诉记录编号。' });
+      }
+      const lookup = await supabaseRest(env, `/rest/v1/gpaway_appeals?id=eq.${encodeURIComponent(appealId)}&limit=1`);
+      const appeal = lookup.ok ? (await lookup.json())?.[0] : null;
+      if (!appeal) return response.status(404).json({ error: '该申诉记录不存在或已被删除。' });
+      if (appeal.handled_status !== 'processed') {
+        return response.status(409).json({ error: '仅已审批完成的申诉记录允许手动删除。' });
+      }
+      const delRes = await supabaseRest(env, `/rest/v1/gpaway_appeals?id=eq.${encodeURIComponent(appealId)}`, {
+        method: 'DELETE'
+      });
+      if (!delRes.ok) throw new Error('Delete appeal record failed');
+      return response.json({ ok: true });
     }
 
     if (request.method === 'POST' && action === 'handle-export') {

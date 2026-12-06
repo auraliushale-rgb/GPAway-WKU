@@ -1,5 +1,19 @@
 const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 
+function parseSuspensionReason(rawReason) {
+  const raw = String(rawReason || '');
+  if (raw === 'repeat_major_change') {
+    return { type: 'repeat_major_change', detail: null };
+  }
+  if (raw.startsWith('manual_admin:')) {
+    return { type: 'manual_admin', detail: raw.slice('manual_admin:'.length).trim() || null };
+  }
+  if (raw === 'manual_admin') {
+    return { type: 'manual_admin', detail: null };
+  }
+  return { type: 'manual_admin', detail: raw || null };
+}
+
 module.exports = async function accountStatus(request, response) {
   applyCors(request, response, 'GET, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -30,6 +44,8 @@ module.exports = async function accountStatus(request, response) {
     const latestAppeal = Array.isArray(appeals) ? appeals[0] || null : null;
     const googleLinked = Boolean(user.identities?.some(item => item.provider === 'google'));
 
+    const parsed = activeSuspension ? parseSuspensionReason(activeSuspension.reason) : null;
+
     return response.json({
       user: {
         id: user.id,
@@ -43,6 +59,8 @@ module.exports = async function accountStatus(request, response) {
             suspended: true,
             id: activeSuspension.id,
             reason: activeSuspension.reason,
+            type: parsed.type,
+            detail: parsed.detail,
             suspendedAt: activeSuspension.suspended_at,
             suspendedAtFormatted: formatBeijingTime(activeSuspension.suspended_at)
           }
