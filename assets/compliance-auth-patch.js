@@ -7,10 +7,9 @@
   const authForm = document.getElementById('auth-form');
   const submitBtn = document.getElementById('auth-submit');
 
-  // 1. Suspension redirect (never popup modal)
+  // 1. Suspension redirect (path-based under gpaway.cn)
   window.__gpawayShowSuspension = () => {
-    const isGpaway = location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
-    location.assign(isGpaway ? 'https://suspended.gpaway.cn/' : '/suspended.html');
+    location.assign('/account/suspended');
   };
 
   // 2. Auth boot overlay & error helpers
@@ -59,7 +58,6 @@
   //    AND show 登录失败 if user clicks 暂不同意
   const agreeDialog = document.getElementById('agreement-dialog');
   const agreeConfirmBtn = document.getElementById('agreement-confirm-btn');
-  const agreeCancelBtn = document.getElementById('agreement-cancel-btn');
   const agreeModalCheck = document.getElementById('agreement-modal-check');
   const agreeConsentRow = document.getElementById('agreement-modal-consent-row');
   const agreeRegisterActions = document.getElementById('agreement-register-actions');
@@ -89,11 +87,6 @@
         userConfirmed = true;
       }
     });
-    if (agreeCancelBtn) {
-      agreeCancelBtn.addEventListener('click', () => {
-        userConfirmed = false;
-      });
-    }
 
     const btnObserver = new MutationObserver(() => {
       const text = agreeConfirmBtn.textContent || '';

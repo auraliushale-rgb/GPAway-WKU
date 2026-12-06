@@ -27,10 +27,10 @@ const fullPrivacyContent = extractArticleInner(termsHtml, 'panel-privacy');
 if (!html.includes('compliance-overrides.css')) {
   html = html.replace(
     '<link rel="stylesheet" href="./assets/account-support.css">',
-    '<link rel="stylesheet" href="./assets/account-support.css">\n  <link rel="stylesheet" href="./assets/compliance-overrides.css?v=20261206-polish">'
+    '<link rel="stylesheet" href="./assets/account-support.css">\n  <link rel="stylesheet" href="./assets/compliance-overrides.css?v=20261206-v7">'
   );
 } else {
-  html = html.replace(/compliance-overrides\.css\?v=[^"]+/g, 'compliance-overrides.css?v=20261206-polish');
+  html = html.replace(/compliance-overrides\.css\?v=[^"]+/g, 'compliance-overrides.css?v=20261206-v7');
 }
 
 if (!html.includes('id="auth-boot-overlay"')) {
@@ -40,7 +40,7 @@ if (!html.includes('id="auth-boot-overlay"')) {
     <div class="auth-boot-card">
       <img src="./assets/gpaway-logo.svg" alt="GPAway" class="auth-boot-logo">
       <span class="auth-boot-spinner" aria-hidden="true"></span>
-      <p id="auth-boot-label" class="auth-boot-label">正在恢复登录状态…</p>
+      <p id="auth-boot-label" class="auth-boot-label">正在核验登录状态…</p>
     </div>
   </div>
 
@@ -48,7 +48,6 @@ if (!html.includes('id="auth-boot-overlay"')) {
   );
 }
 
-// Remove any prominent notice under hero subtitle; place quietly at the very bottom of #auth-page
 html = html.replace(/\s*<p class="auth-independent-notice">[\s\S]*?<\/p>/g, '');
 if (!html.includes('auth-bottom-disclaimer')) {
   html = html.replace(
@@ -59,11 +58,11 @@ if (!html.includes('auth-bottom-disclaimer')) {
 
 html = html.replaceAll(
   '<a id="m-open-terms" class="auth-terms-link" href="https://terms.gpaway.cn/terms.html">《用户服务协议与免责声明》</a>',
-  '<a id="m-open-terms" class="auth-terms-link" href="https://terms.gpaway.cn/#terms">《服务条款》</a>和<a class="auth-terms-link" href="https://terms.gpaway.cn/#privacy">《隐私权政策》</a>'
+  '<a id="m-open-terms" class="auth-terms-link" href="/legal/terms">《服务条款》</a>和<a class="auth-terms-link" href="/legal/privacy">《隐私权政策》</a>'
 );
 html = html.replaceAll(
   '<a class="auth-terms-link" href="https://terms.gpaway.cn/terms.html">《用户服务协议与免责声明》</a>',
-  '<a class="auth-terms-link" href="https://terms.gpaway.cn/#terms">《服务条款》</a>和<a class="auth-terms-link" href="https://terms.gpaway.cn/#privacy">《隐私权政策》</a>'
+  '<a class="auth-terms-link" href="/legal/terms">《服务条款》</a>和<a class="auth-terms-link" href="/legal/privacy">《隐私权政策》</a>'
 );
 
 const startMarker = '<dialog id="agreement-dialog" aria-labelledby="agreement-title">';
@@ -77,7 +76,7 @@ if (startIdx >= 0 && endIdx > startIdx) {
         <div><p class="kicker">生效日期：2026年12月6日</p><h2 id="agreement-title">服务条款与隐私权政策</h2></div>
       </header>
       <div class="dialog-body agreement-body">
-        <p class="agreement-meta"><strong>请完整滚动阅读以下全部《服务条款》与《隐私权政策》内容</strong> · <a href="https://terms.gpaway.cn/#terms" target="_blank" rel="noopener noreferrer">在独立协议中心打开</a></p>
+        <p class="agreement-meta"><strong>请完整滚动阅读以下全部《服务条款》与《隐私权政策》内容</strong> · <a href="/legal/terms" target="_blank" rel="noopener noreferrer">在独立协议中心打开</a></p>
         <h3 class="agreement-doc-heading">第一部分：GPAway 服务条款</h3>
         <div class="agreement-full-doc">${fullTermsContent}</div>
         <hr class="agreement-divider">
@@ -114,9 +113,9 @@ html = html.replace(
     var hasOAuth = /[?&]state=gpaway-google-|access_token=/.test(location.search + location.hash);
     var hasSbSession = false;
     try {
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i);
-        if (k && /^sb-.*-auth-token$/.test(k) && localStorage.getItem(k)) { hasSbSession = true; break; }
+      for (var i = 0; i < sessionStorage.length; i++) {
+        var k = sessionStorage.key(i);
+        if (k && /^sb-.*-auth-token$/.test(k) && sessionStorage.getItem(k)) { hasSbSession = true; break; }
       }
     } catch (e) {}
     if (hasOAuth || hasSbSession) {
@@ -134,7 +133,7 @@ html = html.replace(
 if (!html.includes('compliance-auth-patch.js')) {
   html = html.replace(
     '<script src="./assets/cloud-account.js?v=20261205-major-code" defer></script>',
-    '<script src="./assets/compliance-auth-patch.js?v=20261206-polish" defer></script>\n  <script src="./assets/cloud-account.js?v=20261206-polish" defer></script>'
+    '<script src="./assets/compliance-auth-patch.js?v=20261206-v7" defer></script>\n  <script src="./assets/cloud-account.js?v=20261206-v7" defer></script>'
   );
 }
 

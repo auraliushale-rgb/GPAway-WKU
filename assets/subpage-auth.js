@@ -1,10 +1,9 @@
-/* GPAway 独立子域名统一登录组件（直连 Google OAuth + 原版 Liquid Glass 双栏双场景动画 + 仅登录） */
+/* GPAway 账号子路径统一登录组件（同源直连 Google OAuth + 原版 Liquid Glass 双栏双场景动画 + 仅登录） */
 (function () {
   let cachedConfig = null;
   let stopSketch = null;
-  let pendingAuthError = '';
-  const GOOGLE_REQ_KEY = 'gpaway.sub.google-login';
-  const GOOGLE_STATE_PREFIX = 'gpaway-sub-google-';
+  const GOOGLE_REQ_KEY = 'gpaway.google-login';
+  const GOOGLE_STATE_PREFIX = 'gpaway-google-';
 
   function isGpawayHost() {
     return location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
@@ -44,22 +43,17 @@
     try { sessionStorage.removeItem('gpaway_tab_alive'); } catch {}
   }
 
-  /* 关闭标签页/网址后重新打开自动退出登录（同标签页刷新、子域名跳转、Google 回调均保持登录） */
+  /* 关闭标签页/网址后重新打开自动退出登录（同标签页刷新、站内跳转、Google 回调均保持登录） */
   function ensureTabSession() {
     try {
-      const url = new URL(location.href);
-      const isGoogleReturn = Boolean(url.searchParams.get('state')?.startsWith(GOOGLE_STATE_PREFIX));
       const alive = sessionStorage.getItem('gpaway_tab_alive');
-      if (alive === '1' || isGoogleReturn) {
-        sessionStorage.setItem('gpaway_tab_alive', '1');
-        return;
-      }
+      if (alive === '1') return;
       const ref = document.referrer || '';
       let fromInternal = false;
       if (ref) {
         try {
           const refHost = new URL(ref).hostname;
-          fromInternal = refHost === 'gpaway.cn' || refHost.endsWith('.gpaway.cn') || refHost === 'accounts.google.com';
+          fromInternal = refHost === location.hostname || refHost === 'gpaway.cn' || refHost.endsWith('.gpaway.cn') || refHost === 'accounts.google.com';
         } catch {}
       }
       if (!fromInternal) {
@@ -69,61 +63,14 @@
     } catch {}
   }
 
-  /* 直接在当前子域名完成 Google OAuth 回调交换（无中转跳转） */
-  async function handleGoogleCallback() {
-    const url = new URL(location.href);
-    const state = url.searchParams.get('state');
-    if (!state || !state.startsWith(GOOGLE_STATE_PREFIX)) return false;
-
-    const code = url.searchParams.get('code');
-    const oauthError = url.searchParams.get('error');
-    for (const k of ['state', 'code', 'scope', 'authuser', 'prompt', 'error', 'error_description', 'hd']) {
-      url.searchParams.delete(k);
-    }
-    history.replaceState(history.state, '', url.pathname + (url.search || ''));
-
-    const savedRaw = sessionStorage.getItem(GOOGLE_REQ_KEY);
-    sessionStorage.removeItem(GOOGLE_REQ_KEY);
-    const req = savedRaw ? JSON.parse(savedRaw) : null;
-
-    if (oauthError || !code || !req || req.state !== state || Date.now() - req.startedAt > 600_000) {
-      pendingAuthError = '登录失败';
-      return false;
-    }
-
-    try {
-      const cfg = await getCloudConfig();
-      const exRes = await fetch('/api/google-exchange', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, verifier: req.verifier })
-      });
-      if (!exRes.ok) throw new Error('登录失败');
-      const { idToken } = await exRes.json();
-      if (!idToken) throw new Error('登录失败');
-
-      const sbRes = await fetch(`${cfg.url.replace(/\/$/, '')}/auth/v1/token?grant_type=id_token`, {
-        method: 'POST',
-        headers: {
-          apikey: cfg.key,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ provider: 'google', id_token: idToken, nonce: req.nonce })
-      });
-      const sbData = await sbRes.json().catch(() => ({}));
-      if (!sbRes.ok || !sbData?.access_token) throw new Error('登录失败');
-
-      setSessionCookie(sbData.access_token);
-      return true;
-    } catch {
-      pendingAuthError = '登录失败';
-      return false;
-    }
-  }
-
   function logout(redirectUrl) {
     clearSessionCookies();
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const k = sessionStorage.key(i);
+        if (k && /^sb-.*-auth-token$/.test(k)) sessionStorage.removeItem(k);
+      }
+    } catch {}
     if (redirectUrl) location.replace(redirectUrl);
     else location.reload();
   }
@@ -142,7 +89,7 @@
       <section class="auth-page" aria-labelledby="sub-auth-heading">
         <header class="auth-topbar">
           <div class="auth-topbar-brand">
-            <a href="https://gpaway.cn/" aria-label="返回 GPAway 首页">
+            <a href="/" aria-label="返回 GPAway 首页">
               <img src="/assets/gpaway-logo.svg" alt="GPAway" class="auth-topbar-logo">
             </a>
           </div>
@@ -219,7 +166,7 @@
             </section>
 
             <div class="auth-footnote-reveal">
-              <p class="auth-footnote">继续即表示您同意 GPAway 的<a class="auth-terms-link" href="https://terms.gpaway.cn/#terms" target="_blank" rel="noopener noreferrer">《服务条款》</a>和<a class="auth-terms-link" href="https://terms.gpaway.cn/#privacy" target="_blank" rel="noopener noreferrer">《隐私权政策》</a>。</p>
+              <p class="auth-footnote">继续即表示您同意 GPAway 的<a class="auth-terms-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">《服务条款》</a>和<a class="auth-terms-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">《隐私权政策》</a>。</p>
             </div>
           </form>
         </div>
@@ -259,10 +206,6 @@
         : restoreHtml;
     }
 
-    if (pendingAuthError) {
-      showErr(pendingAuthError);
-      pendingAuthError = '';
-    }
     const urlParams = new URLSearchParams(location.search);
     if (urlParams.get('auth_error')) {
       urlParams.delete('auth_error');
@@ -315,27 +258,35 @@
       showErr('Apple 登录暂不可用，请使用邮箱密码或 Google 账号登录。');
     });
 
-    /* 直接从当前子域名跳转 Google OAuth（不经主域名中转） */
+    /* 同源直连 Google OAuth（不跳转主站页面，直接进入 accounts.google.com，授权后自动回到当前路径） */
     googleBtn.addEventListener('click', async () => {
       showErr('');
       googleInFlight = true;
       setBtnSpinner(googleBtn, true, googleDefaultHtml);
       try {
         const cfg = await getCloudConfig();
-        if (!cfg.googleClientId || !window.crypto?.subtle) throw new Error('Google sign-in unavailable');
+        if (!cfg.googleClientId || !cfg.googleRedirectUri || !window.crypto?.subtle) {
+          throw new Error('Google sign-in unavailable');
+        }
         const verifier = randomHex();
         const nonce = randomHex();
         const state = GOOGLE_STATE_PREFIX + randomHex();
         const challenge = btoa(String.fromCharCode(...await sha256Bytes(verifier)))
           .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
         const googleNonce = Array.from(await sha256Bytes(nonce), b => b.toString(16).padStart(2, '0')).join('');
-        sessionStorage.setItem(GOOGLE_REQ_KEY, JSON.stringify({ verifier, nonce, state, startedAt: Date.now() }));
+        sessionStorage.setItem(GOOGLE_REQ_KEY, JSON.stringify({
+          verifier,
+          nonce,
+          state,
+          returnTo: location.pathname,
+          startedAt: Date.now()
+        }));
         sessionStorage.setItem('gpaway_tab_alive', '1');
 
         const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
         authUrl.search = new URLSearchParams({
           client_id: cfg.googleClientId,
-          redirect_uri: location.origin + '/',
+          redirect_uri: cfg.googleRedirectUri,
           response_type: 'code',
           scope: 'openid email',
           state,
@@ -392,5 +343,5 @@
     });
   }
 
-  window.GPAwaySubpageLogin = { mount, ensureTabSession, handleGoogleCallback, logout, clearSessionCookies };
+  window.GPAwaySubpageLogin = { mount, ensureTabSession, logout, clearSessionCookies };
 })();
