@@ -180,7 +180,7 @@
       font-size: 14px;
     }
 
-    /* 账号管理列表行（对齐主站设置分组行） */
+    /* 账号管理 & 收件箱列表行 */
     .admin-user-email {
       font-size: 16px;
       font-weight: 700;
@@ -190,11 +190,45 @@
     .admin-user-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-shrink: 0;
     }
+    .admin-inbox-row-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+    .admin-inbox-subject {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-strong);
+      overflow-wrap: anywhere;
+    }
+    .admin-inbox-meta {
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+    .admin-mailbox-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: var(--radius-capsule);
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(46, 48, 54, 0.075);
+      color: var(--ink);
+    }
+    .admin-mailbox-pill.is-privacy {
+      background: rgba(58, 126, 202, 0.10);
+      color: #2f5e94;
+    }
 
-    /* 账号详情子页（对齐主站设置子页） */
+    /* 详情子页 */
     .admin-detail-head {
       display: flex;
       align-items: center;
@@ -254,6 +288,68 @@
       flex-wrap: wrap;
     }
     .admin-log-row:first-child { border-top: 0; }
+
+    /* 来信正文与回复框 */
+    .admin-mail-card {
+      padding: var(--panel-padding);
+      margin-bottom: var(--page-gap);
+    }
+    .admin-mail-meta {
+      font-size: 13.8px;
+      color: var(--ink-secondary);
+      line-height: 1.75;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--separator);
+    }
+    .admin-mail-text {
+      font-size: 15px;
+      line-height: 1.78;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .admin-mail-iframe {
+      width: 100%;
+      min-height: 320px;
+      border: 1px solid var(--separator);
+      border-radius: var(--radius-md);
+      background: #FFFFFF;
+    }
+    .admin-reply-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .admin-reply-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13.8px;
+      color: var(--ink-secondary);
+    }
+    .admin-reply-field input,
+    .admin-reply-field textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid rgba(46, 48, 54, 0.13);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.86);
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink-strong);
+    }
+    .admin-reply-field textarea {
+      min-height: 160px;
+      resize: vertical;
+    }
+    .admin-reply-field input:focus,
+    .admin-reply-field textarea:focus {
+      outline: none;
+      border-color: rgba(46, 48, 54, 0.28);
+      background: #FFFFFF;
+    }
 
     .admin-empty {
       padding: 28px 26px;
@@ -374,7 +470,7 @@
     <p class="auth-bottom-disclaimer">GPAway 是面向温州肯恩大学学生的独立学业规划平台，非学校官方系统。</p>
   </section>
 
-  <!-- 管理员工作台（完全复刻主站左侧悬浮 Liquid Glass 侧栏 + main.wrap 布局） -->
+  <!-- 管理员工作台（复刻主站左侧悬浮 Liquid Glass 侧栏 + main.wrap 布局） -->
   <div id="admin-dashboard-section" hidden>
     <header class="masthead">
       <div class="wrap masthead-inner">
@@ -396,6 +492,11 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             <span class="admin-nav-label">账号管理</span>
             <span class="admin-nav-count" id="count-users">0</span>
+          </button>
+          <button type="button" data-dash-tab="inbox">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
+            <span class="admin-nav-label">邮件收件箱</span>
+            <span class="admin-nav-count" id="count-inbox">0</span>
           </button>
         </nav>
         <div class="sidebar-foot">
@@ -486,6 +587,59 @@
           <div id="detail-login-logs" class="card admin-list-card"></div>
         </div>
       </section>
+
+      <!-- 面板 4：邮件收件箱（support@gpaway.cn & privacy@gpaway.cn） -->
+      <section id="panel-inbox" data-dash-panel="inbox" hidden>
+        <div id="inbox-list-view">
+          <header class="page-heading">
+            <p class="kicker">管理中心</p>
+            <h1>邮件收件箱</h1>
+            <p class="lede">查看发送至 support@gpaway.cn 与 privacy@gpaway.cn 的全部来信，并直接以统一邮件模板回复。</p>
+          </header>
+          <div class="admin-toolbar">
+            <div class="admin-filter-group">
+              <button type="button" class="admin-filter-btn is-active" data-filter-inbox="all">全部邮件</button>
+              <button type="button" class="admin-filter-btn" data-filter-inbox="support@gpaway.cn">support@gpaway.cn</button>
+              <button type="button" class="admin-filter-btn" data-filter-inbox="privacy@gpaway.cn">privacy@gpaway.cn</button>
+            </div>
+            <input type="search" id="inbox-search-input" class="admin-search-input" placeholder="搜索发件人或主题…">
+          </div>
+          <div id="inbox-list" class="card settings-group-card"></div>
+        </div>
+
+        <div id="inbox-detail-view" hidden>
+          <div class="admin-detail-head">
+            <div class="admin-detail-head-left">
+              <button type="button" id="btn-back-inbox" class="settings-back-btn">‹ 返回邮件收件箱</button>
+              <h1 class="admin-detail-email" id="inbox-detail-subject">来信详情</h1>
+            </div>
+            <div id="inbox-detail-badge"></div>
+          </div>
+
+          <div id="inbox-detail-card" class="card admin-mail-card"></div>
+
+          <h2 class="admin-section-subhead" id="inbox-replies-heading" hidden>历史回复记录</h2>
+          <div id="inbox-replies-list" class="card admin-list-card" hidden style="margin-bottom:var(--page-gap);"></div>
+
+          <h2 class="admin-section-subhead">回复此邮件</h2>
+          <div class="card admin-mail-card">
+            <p id="inbox-reply-sender-note" class="admin-record-meta" style="margin-top:0;margin-bottom:14px;"></p>
+            <form id="inbox-reply-form" class="admin-reply-form" novalidate>
+              <label class="admin-reply-field">
+                <span>回复主题</span>
+                <input id="inbox-reply-subject" type="text" maxlength="200" required>
+              </label>
+              <label class="admin-reply-field">
+                <span>回复正文（将自动套用 GPAway 标准邮件模板发送）</span>
+                <textarea id="inbox-reply-body" placeholder="请输入回复内容…" required></textarea>
+              </label>
+              <div class="admin-actions">
+                <button type="submit" id="btn-send-inbox-reply" class="button primary admin-btn-sm">发送回复</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -514,12 +668,18 @@
       const usersSearchInput = document.getElementById('users-search-input');
       const usersListView = document.getElementById('users-list-view');
       const userDetailView = document.getElementById('user-detail-view');
-      let dashData = { appeals: [], exports: [], users: [] };
+      const inboxSearchInput = document.getElementById('inbox-search-input');
+      const inboxListView = document.getElementById('inbox-list-view');
+      const inboxDetailView = document.getElementById('inbox-detail-view');
+      let dashData = { appeals: [], exports: [], users: [], inbox: [] };
       let appealsFilter = 'all';
       let exportsFilter = 'all';
       let usersFilter = 'all';
       let usersQuery = '';
+      let inboxFilter = 'all';
+      let inboxQuery = '';
       let selectedUserId = null;
+      let selectedEmailId = null;
       let stopSketch = null;
 
       function setBtnLoading(btn, loading, text) {
@@ -566,6 +726,11 @@
           userDetailView.hidden = true;
           usersListView.hidden = false;
         }
+        if (tab === 'inbox') {
+          selectedEmailId = null;
+          inboxDetailView.hidden = true;
+          inboxListView.hidden = false;
+        }
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
       document.querySelectorAll('[data-dash-tab]').forEach(btn => {
@@ -580,14 +745,27 @@
       document.querySelectorAll('[data-filter-users]').forEach(btn => {
         btn.addEventListener('click', () => { usersFilter = btn.dataset.filterUsers; document.querySelectorAll('[data-filter-users]').forEach(b => b.classList.toggle('is-active', b === btn)); renderUsers(); });
       });
+      document.querySelectorAll('[data-filter-inbox]').forEach(btn => {
+        btn.addEventListener('click', () => { inboxFilter = btn.dataset.filterInbox; document.querySelectorAll('[data-filter-inbox]').forEach(b => b.classList.toggle('is-active', b === btn)); renderInbox(); });
+      });
       usersSearchInput.addEventListener('input', () => {
         usersQuery = usersSearchInput.value.trim().toLowerCase();
         renderUsers();
+      });
+      inboxSearchInput.addEventListener('input', () => {
+        inboxQuery = inboxSearchInput.value.trim().toLowerCase();
+        renderInbox();
       });
       document.getElementById('btn-back-users').addEventListener('click', () => {
         selectedUserId = null;
         userDetailView.hidden = true;
         usersListView.hidden = false;
+        dashFeedback.hidden = true;
+      });
+      document.getElementById('btn-back-inbox').addEventListener('click', () => {
+        selectedEmailId = null;
+        inboxDetailView.hidden = true;
+        inboxListView.hidden = false;
         dashFeedback.hidden = true;
       });
 
@@ -766,7 +944,7 @@
                 });
                 const sd = await sRes.json().catch(() => ({}));
                 if (!sRes.ok) throw new Error(sd.error || '暂停失败');
-                showDashAlert('success', sd.emailSent ? `已暂停账号 ${u.email}，并已发送状态通知邮件。` : `已暂停账号 ${u.email}（通知邮件投递失败，请检查目标邮箱）。`);
+                showDashAlert('success', sd.emailSent ? `已暂停账号 ${u.email}，并已发送通知邮件。` : `已暂停账号 ${u.email}。`);
                 await loadDashboard();
                 await openUserDetail(u.id);
               } catch (err) {
@@ -857,6 +1035,144 @@
         });
       }
 
+      async function openInboxDetail(emailId) {
+        selectedEmailId = emailId;
+        inboxListView.hidden = true;
+        inboxDetailView.hidden = false;
+        dashFeedback.hidden = true;
+        document.getElementById('inbox-detail-subject').textContent = '正在加载…';
+        document.getElementById('inbox-detail-badge').innerHTML = '';
+        document.getElementById('inbox-detail-card').innerHTML = '<div style="padding:12px;"><span class="gp-spinner" aria-hidden="true"></span></div>';
+        document.getElementById('inbox-replies-heading').hidden = true;
+        document.getElementById('inbox-replies-list').hidden = true;
+        document.getElementById('inbox-reply-body').value = '';
+
+        try {
+          const res = await fetch('/api/admin?action=inbox-detail&emailId=' + encodeURIComponent(emailId), { credentials: 'include' });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok || !d.email) throw new Error(d.error || '无法读取来信详情');
+          const m = d.email;
+
+          document.getElementById('inbox-detail-subject').textContent = m.subject;
+          document.getElementById('inbox-detail-badge').innerHTML = `<span class="admin-mailbox-pill ${m.mailbox === 'privacy@gpaway.cn' ? 'is-privacy' : ''}">${esc(m.mailbox)}</span>`;
+
+          const cardEl = document.getElementById('inbox-detail-card');
+          const metaHtml = `
+            <div class="admin-mail-meta">
+              发件人：<strong style="color:var(--ink-strong);">${esc(m.from)}</strong><br>
+              收件邮箱：<strong>${esc(m.mailbox)}</strong> · 收信时间：${esc(m.createdAtFormatted)}
+            </div>`;
+          if (m.text && m.text.trim()) {
+            cardEl.innerHTML = metaHtml + `<div class="admin-mail-text">${esc(m.text)}</div>`;
+          } else if (m.html) {
+            cardEl.innerHTML = metaHtml;
+            const frame = document.createElement('iframe');
+            frame.className = 'admin-mail-iframe';
+            frame.setAttribute('sandbox', '');
+            frame.srcdoc = m.html;
+            cardEl.appendChild(frame);
+          } else {
+            cardEl.innerHTML = metaHtml + '<div class="admin-mail-text" style="color:var(--ink-secondary);">（此邮件无正文内容）</div>';
+          }
+
+          const replies = m.replies || [];
+          const repliesHeading = document.getElementById('inbox-replies-heading');
+          const repliesList = document.getElementById('inbox-replies-list');
+          if (replies.length) {
+            repliesHeading.hidden = false;
+            repliesList.hidden = false;
+            repliesList.innerHTML = replies.map(r => `
+              <div class="admin-record">
+                <div class="admin-record-head">
+                  <div>
+                    <div class="admin-record-title">${esc(r.subject)}</div>
+                    <div class="admin-record-meta">发件邮箱：${esc(r.mailbox)} · 处理人：<strong>${esc(r.repliedBy)}</strong> · 发送时间：${esc(r.createdAtFormatted)}</div>
+                  </div>
+                  <span class="subpage-badge subpage-badge-done">已发送</span>
+                </div>
+                <div class="admin-record-body">${esc(r.bodyText)}</div>
+              </div>
+            `).join('');
+          }
+
+          const senderLabel = m.mailbox === 'privacy@gpaway.cn' ? 'GPAway 隐私事务 <privacy@gpaway.cn>' : 'GPAway 支持 <support@gpaway.cn>';
+          document.getElementById('inbox-reply-sender-note').textContent = `发件身份：${senderLabel} · 收件人：${m.fromEmail}`;
+          const defaultSubj = /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`;
+          document.getElementById('inbox-reply-subject').value = defaultSubj;
+        } catch (err) {
+          showDashAlert('error', err.message);
+        }
+      }
+
+      function renderInbox() {
+        const container = document.getElementById('inbox-list');
+        const list = (dashData.inbox || []).filter(m => {
+          if (inboxFilter !== 'all' && m.mailbox !== inboxFilter) return false;
+          if (inboxQuery) {
+            const hay = `${m.from || ''} ${m.subject || ''} ${m.mailbox || ''}`.toLowerCase();
+            if (!hay.includes(inboxQuery)) return false;
+          }
+          return true;
+        });
+        if (!list.length) {
+          container.innerHTML = '<div class="admin-empty">当前收件箱暂无来信。</div>';
+          return;
+        }
+        container.innerHTML = '';
+        list.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'settings-group-row';
+          const boxPill = `<span class="admin-mailbox-pill ${item.mailbox === 'privacy@gpaway.cn' ? 'is-privacy' : ''}">${item.mailbox === 'privacy@gpaway.cn' ? 'privacy' : 'support'}</span>`;
+          const statusBadge = item.replied
+            ? '<span class="subpage-badge subpage-badge-done">已回复</span>'
+            : '<span class="subpage-badge subpage-badge-pending">未回复</span>';
+          btn.innerHTML = `
+            <span class="admin-inbox-row-main">
+              <span class="admin-inbox-subject">${esc(item.subject)}</span>
+              <span class="admin-inbox-meta">
+                <span>${esc(item.from)}</span>
+                <span>${esc(item.createdAtFormatted)}</span>
+              </span>
+            </span>
+            <span class="admin-user-right">${boxPill}${statusBadge}<span class="subpage-row-arrow" aria-hidden="true">›</span></span>`;
+          btn.addEventListener('click', () => openInboxDetail(item.id));
+          container.appendChild(btn);
+        });
+      }
+
+      document.getElementById('inbox-reply-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!selectedEmailId) return;
+        const bodyText = document.getElementById('inbox-reply-body').value.trim();
+        const subject = document.getElementById('inbox-reply-subject').value.trim();
+        if (!bodyText) {
+          showDashAlert('error', '请先填写回复内容。');
+          document.getElementById('inbox-reply-body').focus();
+          return;
+        }
+        const btn = document.getElementById('btn-send-inbox-reply');
+        setBtnLoading(btn, true, '发送回复');
+        dashFeedback.hidden = true;
+        try {
+          const res = await fetch('/api/admin?action=inbox-reply', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emailId: selectedEmailId, subject, bodyText })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || '回复发送失败');
+          showDashAlert('success', '回复已按 GPAway 标准邮件模板发送。');
+          await loadDashboard();
+          await openInboxDetail(selectedEmailId);
+        } catch (err) {
+          showDashAlert('error', err.message);
+        } finally {
+          setBtnLoading(btn, false, '发送回复');
+        }
+      });
+
       async function loadDashboard() {
         const res = await fetch('/api/admin?action=dashboard', { credentials: 'include' });
         if (res.status === 401) { showAuthView(); return; }
@@ -868,13 +1184,16 @@
         document.getElementById('count-appeals').textContent = String((dashData.appeals || []).length);
         document.getElementById('count-exports').textContent = String((dashData.exports || []).length);
         document.getElementById('count-users').textContent = String((dashData.users || []).length);
+        document.getElementById('count-inbox').textContent = String((dashData.inbox || []).length);
         renderAppeals();
         renderExports();
         renderUsers();
+        renderInbox();
         if (stopSketch) { stopSketch(); stopSketch = null; }
         authSection.hidden = true; dashSection.hidden = false;
         if (location.hash === '#exports') switchDashTab('exports');
         else if (location.hash === '#users' && !selectedUserId) switchDashTab('users');
+        else if (location.hash === '#inbox' && !selectedEmailId) switchDashTab('inbox');
       }
 
       function showAuthView() {
@@ -934,6 +1253,7 @@
         setBtnLoading(btn, true, '刷新');
         await loadDashboard();
         if (selectedUserId) await openUserDetail(selectedUserId);
+        if (selectedEmailId) await openInboxDetail(selectedEmailId);
         setBtnLoading(btn, false, '刷新');
       }
 
