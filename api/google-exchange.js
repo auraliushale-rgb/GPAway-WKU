@@ -38,14 +38,12 @@ module.exports = async function googleExchange(request, response) {
     const payload = await result.json();
     const idToken = payload?.id_token;
     const accessToken = payload?.access_token;
-    const expiresIn = Number(payload?.expires_in) || 3500;
     if (typeof idToken !== 'string' || !idToken) return response.status(502).end();
 
     if (typeof accessToken === 'string' && accessToken.length > 10 && accessToken.length < 4096) {
-      const maxAge = Math.max(60, Math.min(3500, Math.floor(expiresIn)));
       response.setHeader(
         'Set-Cookie',
-        `gpaway_google_at=${encodeURIComponent(accessToken)}; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`
+        `gpaway_google_at=${encodeURIComponent(accessToken)}; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax`
       );
     }
 

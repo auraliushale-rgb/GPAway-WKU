@@ -1,4 +1,26 @@
-/* GPAway 合规与启动加载样式（严格沿用主站 Liquid Glass 规范） */
+/* GPAway 合规、字体规范、登录卡片留白平衡与协议弹窗排版样式 */
+
+/* 全局英文统一采用 Times New Roman（除 Logo 图片外） */
+html, body, button, input, textarea, select, [lang="en"], .auth-provider-label, .pv-card, .subpage-badge, .subpage-meta-item {
+  font-family: "GPAway Times New Roman", "Times New Roman", "GPAway Song", SimSun, STSong, serif !important;
+}
+
+/* 登录卡片上下留白对称平衡 */
+.auth-card {
+  padding-top: 32px !important;
+  padding-bottom: 30px !important;
+}
+.auth-card-head {
+  margin-bottom: 20px;
+}
+.auth-footnote-reveal {
+  margin-top: 16px;
+}
+.auth-footnote {
+  margin-bottom: 0 !important;
+}
+
+/* 启动核验遮罩 */
 .auth-boot-overlay {
   position: fixed;
   inset: 0;
@@ -28,7 +50,7 @@
 @keyframes gpaway-boot-spin { to { transform: rotate(360deg); } }
 .auth-boot-label { margin: 0; font-size: 0.92rem; color: rgba(46, 48, 54, 0.68); }
 
-/* 首页底部极低调独立运营声明 */
+/* 首页与子域名底部极低调独立运营声明 */
 .auth-bottom-disclaimer {
   width: 100%;
   text-align: center;
@@ -42,19 +64,92 @@
   user-select: none;
 }
 
-.agreement-doc-heading {
-  margin: 18px 0 10px;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--ink-strong, #22242A);
+/* ==================== 15 秒注册协议弹窗精细排版 ==================== */
+#agreement-dialog {
+  max-width: min(720px, calc(100vw - 28px));
+  width: 100%;
 }
-.agreement-divider {
+#agreement-dialog .agreement-scroll {
+  padding: 20px 28px 28px !important;
+  line-height: 1.82;
+  color: #2E3036;
+  font-size: 0.94rem;
+}
+#agreement-dialog .terms-doc-header {
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid rgba(46, 48, 54, 0.1);
+}
+#agreement-dialog .terms-doc-kicker {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  color: rgba(46, 48, 54, 0.56);
+}
+#agreement-dialog .terms-doc-header h1 {
+  margin: 0 0 6px;
+  font-size: 1.38rem;
+  line-height: 1.32;
+  color: #1c1e24;
+}
+#agreement-dialog .terms-doc-meta {
+  margin: 0;
+  font-size: 0.82rem;
+  color: rgba(46, 48, 54, 0.62);
+}
+#agreement-dialog .terms-callout,
+#agreement-dialog .terms-highlight-box {
+  margin: 14px 0 18px;
+  padding: 14px 18px;
+  border-radius: 14px;
   border: none;
-  border-top: 1px solid rgba(46, 48, 54, 0.12);
-  margin: 22px 0;
+  background: rgba(46, 48, 54, 0.045);
+  font-size: 0.89rem;
+  line-height: 1.76;
+  color: #2E3036;
+}
+#agreement-dialog .terms-section {
+  margin-bottom: 22px;
+}
+#agreement-dialog .terms-section h2 {
+  margin: 0 0 10px;
+  font-size: 1.08rem;
+  line-height: 1.4;
+  color: #1c1e24;
+}
+#agreement-dialog .terms-section p {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  line-height: 1.8;
+}
+#agreement-dialog .terms-section ul {
+  margin: 8px 0 12px;
+  padding-inline-start: 1.35em;
+}
+#agreement-dialog .terms-section li {
+  margin-bottom: 6px;
+  font-size: 0.91rem;
+  line-height: 1.76;
+}
+#agreement-dialog .terms-section a,
+#agreement-dialog .terms-doc-meta a {
+  color: #1c1e24;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#agreement-dialog .terms-section code {
+  font-family: "GPAway Times New Roman", "Times New Roman", serif !important;
+  font-size: 0.92em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(46, 48, 54, 0.06);
+}
+#agreement-dialog .agreement-divider {
+  border: none;
+  border-top: 1px solid rgba(46, 48, 54, 0.14);
+  margin: 28px 0;
 }
 .agreement-modal-consent-row {
-  padding: 12px 24px 4px;
+  padding: 12px 26px 6px;
   border-top: 1px solid rgba(46, 48, 54, 0.08);
 }
 .agreement-modal-consent-row[hidden] { display: none !important; }

@@ -1,4 +1,4 @@
-/* GPAway 原版手绘花枝/燕子/太阳一笔画变形动画引擎（与主站 gpaway.cn 100% 一致） */
+/* GPAway 原版双场景交替引擎：手绘花枝/燕子/太阳变形动画 <-> Liquid Glass UI 预览卡片（与主站 gpaway.cn 100% 一致） */
 (function () {
   function prng(n) {
     const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -9,10 +9,51 @@
     return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
   }
 
+  const PREVIEW_SCENE_HTML = `
+    <div class="auth-scene auth-scene-preview" id="auth-scene-preview">
+      <div class="pv-card pv-main">
+        <div class="pv-head">
+          <span class="pv-title">美方课程</span>
+          <span class="pv-chip">大三 · 春季学期</span>
+        </div>
+        <div class="pv-stats">
+          <div class="pv-stat"><small>累计绩点</small><b>3.78</b></div>
+          <div class="pv-stat"><small>已获学分</small><span class="pv-credit-val"><b class="pv-credits"></b><em>/ 120</em></span></div>
+          <div class="pv-ring-wrap">
+            <svg class="pv-ring" viewBox="0 0 56 56">
+              <circle class="pv-ring-track" cx="28" cy="28" r="22"/>
+              <circle class="pv-ring-fill" cx="28" cy="28" r="22"/>
+            </svg>
+            <span class="pv-ring-label"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pv-card pv-list">
+        <div class="pv-row" style="--r:0">
+          <div><b>商业及经济学微积分</b><small>MATH 2400 · 3 学分</small></div>
+          <span class="pv-badges"><i class="pv-b1">计划中</i><i class="pv-b2">在修</i><i class="pv-b3">已修</i></span>
+        </div>
+        <div class="pv-row" style="--r:1">
+          <div><b>会计学原理 I</b><small>ACCT 2200 · 3 学分</small></div>
+          <span class="pv-badges"><i class="pv-b1">计划中</i><i class="pv-b2">在修</i><i class="pv-b3">已修</i></span>
+        </div>
+        <div class="pv-row" style="--r:2">
+          <div><b>管理学原理</b><small>MGS 2030 · 3 学分</small></div>
+          <span class="pv-badges"><i class="pv-b1">计划中</i><i class="pv-b2">在修</i><i class="pv-b3">已修</i></span>
+        </div>
+      </div>
+
+      <div class="pv-toast"><span class="pv-check"></span>课程已完成，绩点已更新</div>
+    </div>
+  `;
+
   function start(authPageEl) {
     const root = authPageEl || document;
     const sketchCanvas = root.querySelector('#auth-sketch-canvas');
     const sceneSketch = root.querySelector('#auth-scene-sketch');
+    const scenePreview = root.querySelector('#auth-scene-preview');
+    const editorialEl = root.querySelector('.auth-editorial');
     if (!sketchCanvas || !sceneSketch) return () => {};
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -181,9 +222,7 @@
       const boilFrame = reduceMotion.matches ? 0 : Math.floor(elapsedMs / 150);
       const tSec = reduceMotion.matches ? 0 : elapsedMs * 0.001;
       const wavePhase = tSec * 3.1;
-      const morphGlobal = reduceMotion.matches
-        ? 1
-        : Math.max(0, Math.min(1, (elapsedMs - MORPH_START_MS) / MORPH_DUR_MS));
+      const morphGlobal = reduceMotion.matches ? 1 : Math.max(0, Math.min(1, (elapsedMs - MORPH_START_MS) / MORPH_DUR_MS));
       const glintT = Math.max(0, Math.min(1, (elapsedMs - (MORPH_START_MS + MORPH_DUR_MS - 180)) / 920));
       const glintX = 50 + glintT * 380;
 
@@ -202,9 +241,7 @@
           const wingFlap = -Math.sin(tSec * 3.8) * 6.4 * wingArea * wingArea;
           return { dx: (glideX + Math.cos(tSec * 2.1 + p.u * 3) * 1.6) * life, dy: (glideY + wingFlap) * life };
         }
-        if (sIdx === 6) {
-          return { dx: Math.sin(tSec * 1.9 + p.u * 2.5) * 4.0 * life, dy: Math.sin(p.u * 6.2 - tSec * 3.4) * 5.2 * life };
-        }
+        if (sIdx === 6) return { dx: Math.sin(tSec * 1.9 + p.u * 2.5) * 4.0 * life, dy: Math.sin(p.u * 6.2 - tSec * 3.4) * 5.2 * life };
         if (sIdx >= 1 && sIdx <= 3) {
           const bloom = Math.sin(tSec * 2.1 + sIdx * 0.9) * 3.4;
           const ang = Math.atan2(p.y - 84, p.x - 138);
@@ -220,25 +257,19 @@
 
       function liveLogoOffset(sIdx, p, life) {
         if (reduceMotion.matches || life <= 0) return { dx: 0, dy: 0 };
-        if (sIdx === 0) {
-          return { dx: Math.sin(tSec * 1.85 + p.u * 2.4) * 3.0 * life, dy: Math.sin(p.u * 5.6 - tSec * 3.1) * 4.2 * life };
-        }
+        if (sIdx === 0) return { dx: Math.sin(tSec * 1.85 + p.u * 2.4) * 3.0 * life, dy: Math.sin(p.u * 5.6 - tSec * 3.1) * 4.2 * life };
         const ph = sIdx * 0.68;
         return { dx: Math.sin(tSec * 1.55 + ph + p.u * 1.8) * 2.2 * life, dy: Math.cos(tSec * 2.15 + ph + p.u * 2.4) * 3.6 * life };
       }
 
       for (let sIdx = 0; sIdx < sketchStrokes.length; sIdx++) {
-        const stA = sketchStrokes[sIdx];
-        const stB = logoStrokes[sIdx];
+        const stA = sketchStrokes[sIdx], stB = logoStrokes[sIdx];
         if (!reduceMotion.matches && elapsedMs < stA.startMs) continue;
-
         const rawT = reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - stA.startMs) / stA.durMs);
         const prog = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
         const settleMs = Math.max(0, elapsedMs - (stA.startMs + stA.durMs * 0.68));
         const life = reduceMotion.matches ? 0 : Math.min(1, settleMs / 620);
-
-        const ptsA = stA.pts;
-        const ptsB = stB.pts;
+        const ptsA = stA.pts, ptsB = stB.pts;
         const endIdx = Math.max(2, Math.min(ptsA.length - 1, Math.floor(prog * (ptsA.length - 1))));
         const morphed = new Array(endIdx + 1);
         const swirlDir = (sIdx % 2 === 0 ? 1 : -1);
@@ -390,11 +421,8 @@
       ctx.restore();
     }
 
-    function runCycle() {
-      if (stopped) return;
+    function startCalligraphicDraw() {
       cancelAnimationFrame(sketchRaf);
-      clearTimeout(sceneTimer);
-      sceneSketch.classList.add('is-active');
       if (reduceMotion.matches) {
         renderCalligraphicFrame(5000);
         return;
@@ -402,7 +430,7 @@
       const startTs = performance.now();
       let lastDraw = -Infinity;
       function tick(now) {
-        if (stopped || (authPageEl && authPageEl.hidden)) return;
+        if (stopped || (authPageEl && authPageEl.hidden) || !sceneSketch.classList.contains('is-active')) return;
         const interval = window.innerWidth <= 760 ? 30 : 15;
         if (!document.hidden && now - lastDraw >= interval) {
           lastDraw = now;
@@ -411,10 +439,32 @@
         sketchRaf = requestAnimationFrame(tick);
       }
       sketchRaf = requestAnimationFrame(tick);
-      sceneTimer = setTimeout(runCycle, 9800);
     }
 
-    runCycle();
+    function playScene(name) {
+      if (stopped) return;
+      clearTimeout(sceneTimer);
+      cancelAnimationFrame(sketchRaf);
+      const isMobile = window.matchMedia('(max-width: 760px)').matches;
+      const showSketch = (!scenePreview || isMobile) ? true : (name === 'sketch');
+      if (editorialEl) editorialEl.classList.toggle('is-preview-mode', !showSketch);
+      sceneSketch.classList.remove('is-active');
+      if (scenePreview) scenePreview.classList.remove('is-active');
+      const target = showSketch ? sceneSketch : scenePreview;
+      if (!target) return;
+      void target.offsetWidth;
+      target.classList.add('is-active');
+      if (showSketch) startCalligraphicDraw();
+      if (reduceMotion.matches) return;
+      const holdMs = showSketch ? 9800 : 4400;
+      sceneTimer = setTimeout(() => {
+        if (!stopped && !document.hidden && !(authPageEl && authPageEl.hidden)) {
+          playScene((!scenePreview || isMobile) ? 'sketch' : (showSketch ? 'preview' : 'sketch'));
+        }
+      }, holdMs);
+    }
+
+    playScene('sketch');
     return function stop() {
       stopped = true;
       cancelAnimationFrame(sketchRaf);
@@ -422,5 +472,5 @@
     };
   }
 
-  window.GPAwayAuthSketch = { start };
+  window.GPAwayAuthSketch = { start, PREVIEW_SCENE_HTML };
 })();

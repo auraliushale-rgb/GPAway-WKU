@@ -39,7 +39,7 @@ function generateNumericCode() {
 }
 
 function setAdminSessionCookie(response, token) {
-  const cookie = `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_TTL_SECONDS}`;
+  const cookie = `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Strict`;
   response.setHeader('Set-Cookie', cookie);
 }
 

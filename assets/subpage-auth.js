@@ -1,7 +1,11 @@
-/* GPAway 独立子域名统一登录组件（100% 复刻主站 gpaway.cn 的 Liquid Glass 双栏登录、手绘花枝动效与两步展开交互；仅允许登录、禁止注册） */
+/* GPAway 独立子域名统一登录组件（100% 复刻主站 gpaway.cn 的 Liquid Glass 双栏登录、双场景动画与两步展开交互；仅允许登录、禁止注册） */
 (function () {
   let cachedConfig = null;
   let stopSketch = null;
+
+  function isGpawayHost() {
+    return location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
+  }
 
   async function getCloudConfig() {
     if (cachedConfig) return cachedConfig;
@@ -13,12 +17,49 @@
     return data;
   }
 
+  /* 会话级 Cookie（不设 Max-Age），关闭浏览器后自动失效 */
   function setSessionCookie(accessToken) {
     const secure = location.protocol === 'https:' ? '; Secure' : '';
-    const domain = (location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn'))
-      ? '; Domain=.gpaway.cn'
-      : '';
-    document.cookie = `gpaway_at=${encodeURIComponent(accessToken)}; Path=/${domain}${secure}; SameSite=Lax; Max-Age=2592000`;
+    const domain = isGpawayHost() ? '; Domain=.gpaway.cn' : '';
+    document.cookie = `gpaway_at=${encodeURIComponent(accessToken)}; Path=/${domain}${secure}; SameSite=Lax`;
+    try { sessionStorage.setItem('gpaway_tab_alive', '1'); } catch {}
+  }
+
+  function clearSessionCookies() {
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    const domain = isGpawayHost() ? '; Domain=.gpaway.cn' : '';
+    document.cookie = `gpaway_at=; Path=/${domain}${secure}; SameSite=Lax; Max-Age=0`;
+    document.cookie = `gpaway_google_at=; Path=/${domain}${secure}; SameSite=Lax; Max-Age=0`;
+    try { sessionStorage.removeItem('gpaway_tab_alive'); } catch {}
+  }
+
+  /* 关闭标签页/网址后重新打开自动退出登录（同标签页刷新、子域名跳转、Google 回调均保持登录） */
+  function ensureTabSession() {
+    try {
+      const alive = sessionStorage.getItem('gpaway_tab_alive');
+      if (alive === '1') return;
+      const ref = document.referrer || '';
+      let fromInternal = false;
+      if (ref) {
+        try {
+          const refHost = new URL(ref).hostname;
+          fromInternal = refHost === 'gpaway.cn' || refHost.endsWith('.gpaway.cn') || refHost === 'accounts.google.com';
+        } catch {}
+      }
+      if (!fromInternal) {
+        clearSessionCookies();
+      }
+      sessionStorage.setItem('gpaway_tab_alive', '1');
+    } catch {}
+  }
+
+  function logout(redirectUrl) {
+    clearSessionCookies();
+    if (redirectUrl) {
+      location.replace(redirectUrl);
+    } else {
+      location.reload();
+    }
   }
 
   function mount(containerId, { title, subtitle = '温州肯恩大学个人学业系统', onSuccess }) {
@@ -28,6 +69,7 @@
 
     const headingText = title || subtitle;
     const subText = title ? subtitle : '温州肯恩大学个人学业系统';
+    const previewHtml = window.GPAwayAuthSketch?.PREVIEW_SCENE_HTML || '';
 
     host.hidden = false;
     host.innerHTML = `
@@ -52,6 +94,7 @@
                   <canvas id="auth-sketch-canvas" class="sketch-canvas" width="936" height="420"></canvas>
                 </div>
               </figure>
+              ${previewHtml}
             </div>
           </div>
 
@@ -131,21 +174,43 @@
     const passInput = host.querySelector('#sub-login-password');
     const togglePassBtn = host.querySelector('#sub-toggle-pass');
     const submitBtn = host.querySelector('#sub-login-submit');
+    const googleBtn = host.querySelector('#sub-google-login');
     const errEl = host.querySelector('#sub-login-error');
     const subtitleEl = host.querySelector('#sub-auth-subtitle');
+    const googleDefaultHtml = googleBtn.innerHTML;
     let passwordStepOpen = false;
+    let googleInFlight = false;
 
     function showErr(msg) {
       errEl.textContent = msg || '';
       errEl.classList.toggle('is-visible', Boolean(msg));
     }
 
-    function setBtnLoading(btn, loading, text) {
+    /* 仅转圈，不显示多余加载文字 */
+    function setBtnSpinner(btn, loading, restoreHtml) {
       btn.disabled = loading;
       btn.innerHTML = loading
-        ? `<span class="gp-spinner" aria-hidden="true"></span><span>${text}</span>`
-        : text;
+        ? '<span class="gp-spinner" aria-hidden="true"></span>'
+        : restoreHtml;
     }
+
+    /* 检查是否从 Google 授权取消返回 */
+    const urlParams = new URLSearchParams(location.search);
+    if (urlParams.get('auth_error')) {
+      urlParams.delete('auth_error');
+      const cleanUrl = location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+      history.replaceState(null, '', cleanUrl);
+      showErr('登录失败');
+    }
+
+    /* 若用户点 Google 登录后未授权直接按浏览器返回，恢复按钮并提示登录失败 */
+    window.addEventListener('pageshow', () => {
+      if (googleInFlight) {
+        googleInFlight = false;
+        setBtnSpinner(googleBtn, false, googleDefaultHtml);
+        showErr('登录失败');
+      }
+    });
 
     function revealPasswordStep() {
       const email = emailInput.value.trim();
@@ -183,17 +248,15 @@
       showErr('Apple 登录暂不可用，请使用邮箱密码或 Google 账号登录。');
     });
 
-    host.querySelector('#sub-google-login').addEventListener('click', async () => {
-      const btn = host.querySelector('#sub-google-login');
+    /* 统一通过 gpaway.cn 的直连 Google OAuth（Google 页面显示 gpaway.cn 而非 supabase.co） */
+    googleBtn.addEventListener('click', () => {
       showErr('');
-      setBtnLoading(btn, true, '正在跳转 Google…');
-      try {
-        const cfg = await getCloudConfig();
-        const redirectTo = encodeURIComponent(location.origin + location.pathname);
-        location.href = `${cfg.url.replace(/\/$/, '')}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
-      } catch {
-        location.href = 'https://gpaway.cn/';
-      }
+      googleInFlight = true;
+      setBtnSpinner(googleBtn, true, googleDefaultHtml);
+      try { sessionStorage.setItem('gpaway_tab_alive', '1'); } catch {}
+      const returnTo = location.origin + location.pathname;
+      const entry = isGpawayHost() ? 'https://gpaway.cn/' : '/';
+      location.href = `${entry}?google_login=1&return_to=${encodeURIComponent(returnTo)}`;
     });
 
     form.addEventListener('submit', async (e) => {
@@ -209,7 +272,7 @@
         return;
       }
       showErr('');
-      setBtnLoading(submitBtn, true, '正在登录…');
+      setBtnSpinner(submitBtn, true, '登录');
       try {
         const cfg = await getCloudConfig();
         const res = await fetch(`${cfg.url.replace(/\/$/, '')}/auth/v1/token?grant_type=password`, {
@@ -222,19 +285,19 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data?.access_token) {
-          throw new Error(data?.error_description || data?.msg || '邮箱或密码不正确，请重试。');
+          throw new Error('登录失败');
         }
         setSessionCookie(data.access_token);
         if (stopSketch) { stopSketch(); stopSketch = null; }
         host.hidden = true;
         host.innerHTML = '';
         if (typeof onSuccess === 'function') onSuccess();
-      } catch (err) {
-        showErr(err?.message || '登录失败，请稍后重试。');
-        setBtnLoading(submitBtn, false, '登录');
+      } catch {
+        showErr('登录失败');
+        setBtnSpinner(submitBtn, false, '登录');
       }
     });
   }
 
-  window.GPAwaySubpageLogin = { mount };
+  window.GPAwaySubpageLogin = { mount, ensureTabSession, logout, clearSessionCookies };
 })();
