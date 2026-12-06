@@ -17,6 +17,22 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
+function stripHtmlToText(html) {
+  return String(html || '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|tr|div|h1|h2|h3|li)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
   const preheader = options.preheader || title;
   const greeting = options.greeting || '尊敬的用户：';
@@ -137,7 +153,7 @@ function renderDeleteAccountCodeEmail(email, token) {
     '确认删除账号',
     `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您正在删除 GPAway 账号，账号及云端数据将被永久删除，此操作无法撤销。账号邮箱：</td></tr>
     <tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">${escapeHtml(email)}</td></tr>
-    <tr><td align="left" style="padding:0 0 36px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">如需保留数据，请先在「设置」中导出。确认删除请输入下方验证码：</td></tr>
+    <tr><td align="left" style="padding:0 0 36px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">如需保留数据，请先在隐私门户导出。确认删除请输入下方验证码：</td></tr>
     <tr><td align="left" style="padding:0 0 4px 0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#8f7d5a; letter-spacing:4px;">验证码</td></tr>
     <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:38px; line-height:54px; color:#7a2a25; letter-spacing:6px;">${escapeHtml(token)}</td></tr>`,
     {
@@ -167,19 +183,18 @@ function renderAdminAuthorizeCodeEmail(email, token) {
 
 const DEFAULT_TEMPLATES = {
   account_suspended: {
-    display_name: '账号暂停通知',
+    display_name: '账号状态通知',
     from_address: FROM_NO_REPLY,
-    subject: '您的账号已被暂停',
+    subject: 'GPAway 账号状态通知',
     variables: ['email'],
     html_body: wrapEmailLayout(
-      '您的账号已被暂停',
-      `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您的 GPAway 账号已被暂停。账号邮箱：</td></tr>
+      '账号访问状态通知',
+      `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您的 GPAway 账号当前已暂时暂停访问。账号邮箱：</td></tr>
       <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
-      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">我们的自动化程序检测到该账号的使用行为违反了 GPAway 的用户协议。账号暂停期间，您将无法继续使用相关服务。</td></tr>
-      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">如果您认为这是误判，可以提交申诉。请点击下方按钮，在申诉页面填写账号邮箱和申诉理由。</td></tr>
-      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="https://gpaway.cn/account/appeal" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">提交申诉</a></td></tr>`,
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">经 GPAway 安全审核，该账号的使用行为触发了平台服务条款保护机制。暂停期间您的云端学业数据依然安全，不会被自动删除。</td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">如您希望申请复核或管理个人数据，请登录 GPAway（gpaway.cn）提交申诉，或前往 GPAway 隐私门户（privacy.gpaway.cn）办理数据导出与账号管理。</td></tr>`,
       {
-        preheader: '您的 GPAway 账号已被暂停，如有异议可提交申诉。',
+        preheader: '您的 GPAway 账号当前已暂时暂停访问，原有数据保持安全。',
         securityNote: '申诉时请勿提供任何密码或验证码。GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。'
       }
     )
@@ -250,8 +265,8 @@ const DEFAULT_TEMPLATES = {
       '数据导出已完成',
       `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您申请导出的 GPAway 账号数据已准备好。账号邮箱：</td></tr>
       <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
-      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">请在下方下载导出文件：</td></tr>
-      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="https://gpaway.cn/account/export" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">下载数据</a></td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">请前往 GPAway 隐私门户下载导出文件：</td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="https://privacy.gpaway.cn/?view=history" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">下载数据</a></td></tr>
       <tr><td align="left" style="padding:10px 0 0 0; font-family:${SERIF_FONT}; font-size:13px; line-height:24px; color:#7a6e5a; word-break:break-all;">下载链接将于 {{expires_at}} 失效。</td></tr>`,
       {
         preheader: '您的数据导出文件已准备好，请在有效期内下载。',
@@ -268,7 +283,7 @@ const DEFAULT_TEMPLATES = {
       '数据导出失败',
       `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您申请导出的 GPAway 账号数据未能生成。账号邮箱：</td></tr>
       <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
-      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">这可能是系统临时出错导致的。请稍后回到 GPAway，在「设置」中重新申请导出。</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">这可能是系统临时出错导致的。请稍后前往 GPAway 隐私门户重新申请导出。</td></tr>
       <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">如果多次失败，请发送邮件至 support@gpaway.cn，并写明账号邮箱。</td></tr>`,
       { preheader: '您的数据导出未能完成，请稍后重试。' }
     )
@@ -302,7 +317,7 @@ const DEFAULT_TEMPLATES = {
       <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{summary}}</td></tr>
       <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">请在生效前查阅完整条款：</td></tr>
       <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="https://gpaway.cn/legal/terms" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">查看完整条款</a></td></tr>
-      <tr><td align="left" style="padding:22px 0 0 0; font-family:${SERIF_FONT}; font-size:13px; line-height:24px; color:#7a6e5a;">生效日期之后继续使用 GPAway，即表示您同意更新后的条款。如果您不同意，可以在「设置」中删除账号。</td></tr>`,
+      <tr><td align="left" style="padding:22px 0 0 0; font-family:${SERIF_FONT}; font-size:13px; line-height:24px; color:#7a6e5a;">生效日期之后继续使用 GPAway，即表示您同意更新后的条款。如果您不同意，可以在隐私门户中删除账号。</td></tr>`,
       { preheader: 'GPAway 的用户协议和免责声明即将更新，请查阅。' }
     )
   }
@@ -373,6 +388,7 @@ async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}
   const tpl = await resolveTemplate(env, eventType);
   const subject = renderTemplateString(tpl.subject, variables);
   const html = renderTemplateString(tpl.html_body, variables);
+  const text = stripHtmlToText(html);
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -386,7 +402,8 @@ async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}
       to: [to],
       ...(replyTo ? { reply_to: replyTo } : {}),
       subject,
-      html
+      html,
+      text
     }),
     signal: AbortSignal.timeout(10000)
   });
@@ -425,7 +442,7 @@ async function sendRawTransactionalEmail({ to, from = FROM_NO_REPLY, replyTo, su
       ...(replyTo ? { reply_to: replyTo } : {}),
       subject,
       ...(html ? { html } : {}),
-      ...(text ? { text } : {})
+      text: text || stripHtmlToText(html)
     }),
     signal: AbortSignal.timeout(10000)
   });
