@@ -1,5 +1,12 @@
 const { applyCors, getSupabaseEnv, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
-const { sendAutomatedEmail, sendRawTransactionalEmail, renderAdminAuthorizeCodeEmail } = require('./_lib/email');
+const {
+  FROM_SUPPORT,
+  FROM_PRIVACY,
+  wrapEmailLayout,
+  sendAutomatedEmail,
+  sendRawTransactionalEmail,
+  renderAdminAuthorizeCodeEmail
+} = require('./_lib/email');
 const {
   ADMIN_APPROVER_EMAIL,
   hashPassword,
@@ -17,6 +24,88 @@ const {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,40}$/;
+const INBOX_MAILBOXES = ['support@gpaway.cn', 'privacy@gpaway.cn'];
+const SERIF_FONT = "'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif";
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function extractEmailAddress(raw) {
+  const s = String(raw || '').trim();
+  const m = s.match(/<([^>]+)>/);
+  return (m ? m[1] : s).trim().toLowerCase();
+}
+
+function detectTargetMailbox(emailObj) {
+  const recipients = [
+    ...(Array.isArray(emailObj?.to) ? emailObj.to : (emailObj?.to ? [emailObj.to] : [])),
+    ...(Array.isArray(emailObj?.cc) ? emailObj.cc : (emailObj?.cc ? [emailObj.cc] : []))
+  ].map(extractEmailAddress);
+  for (const box of INBOX_MAILBOXES) {
+    if (recipients.includes(box)) return box;
+  }
+  return null;
+}
+
+function renderInboxReplyHtml(title, replyText, mailbox) {
+  const paragraphs = String(replyText || '')
+    .replace(/\r\n/g, '\n')
+    .split(/\n{2,}/)
+    .map(p => p.trim())
+    .filter(Boolean);
+
+  const bodyRowsHtml = paragraphs
+    .map((p, idx) => {
+      const padBottom = idx === paragraphs.length - 1 ? 0 : 18;
+      const htmlLines = escapeHtml(p).replace(/\n/g, '<br>');
+      return `<tr><td align="left" style="padding:0 0 ${padBottom}px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32; word-break:break-word;">${htmlLines}</td></tr>`;
+    })
+    .join('\n');
+
+  const html = wrapEmailLayout(title, bodyRowsHtml, {
+    preheader: paragraphs[0] ? paragraphs[0].slice(0, 90) : title
+  });
+
+  return html.replace(
+    '此邮件由系统自动发送（no-reply@gpaway.cn），请勿直接回复。',
+    `如需进一步沟通，请直接回复此邮件（${escapeHtml(mailbox)}）。`
+  );
+}
+
+async function fetchResendReceivedList() {
+  const mailKey = process.env.GPAWAY_RESEND_API_KEY;
+  if (!mailKey) return [];
+  const res = await fetch('https://api.resend.com/emails/receiving?limit=100', {
+    headers: { Authorization: 'Bearer ' + mailKey },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!res.ok) return [];
+  const payload = await res.json().catch(() => ({}));
+  const list = Array.isArray(payload?.data) ? payload.data : [];
+  return list
+    .map(item => {
+      const mailbox = detectTargetMailbox(item);
+      if (!mailbox) return null;
+      return {
+        id: item.id,
+        mailbox,
+        from: item.from || '',
+        fromEmail: extractEmailAddress(item.from),
+        to: Array.isArray(item.to) ? item.to : [],
+        subject: item.subject || '（无主题）',
+        messageId: item.message_id || null,
+        createdAt: item.created_at || null,
+        createdAtFormatted: item.created_at ? formatBeijingTime(item.created_at) : '—'
+      };
+    })
+    .filter(Boolean);
+}
 
 function formatProviderLabel(user) {
   const providers = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [];
@@ -257,6 +346,131 @@ module.exports = async function adminHandler(request, response) {
       return response.json({ ok: true, admin: { username: session.username } });
     }
 
+    if (request.method === 'GET' && action === 'inbox-detail') {
+      const emailId = String(request.query?.emailId || '').trim();
+      if (!emailId || !/^[a-zA-Z0-9_-]{8,100}$/.test(emailId)) {
+        return response.status(400).json({ error: '无效的邮件编号。' });
+      }
+      const mailKey = process.env.GPAWAY_RESEND_API_KEY;
+      if (!mailKey) return response.status(503).json({ error: '邮件服务未配置。' });
+
+      const [emailRes, repliesRes] = await Promise.all([
+        fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`, {
+          headers: { Authorization: 'Bearer ' + mailKey },
+          signal: AbortSignal.timeout(10000)
+        }),
+        supabaseRest(
+          env,
+          `/rest/v1/gpaway_inbox_replies?received_email_id=eq.${encodeURIComponent(emailId)}&order=created_at.asc&limit=50`
+        )
+      ]);
+      if (!emailRes.ok) return response.status(404).json({ error: '未找到该封邮件。' });
+      const email = await emailRes.json();
+      const mailbox = detectTargetMailbox(email);
+      if (!mailbox) return response.status(404).json({ error: '该邮件不属于 support 或 privacy 收件箱。' });
+
+      const replies = repliesRes.ok ? await repliesRes.json() : [];
+      const replyToList = Array.isArray(email.reply_to) ? email.reply_to : (email.reply_to ? [email.reply_to] : []);
+      const replyTarget = extractEmailAddress(replyToList[0] || email.from);
+
+      return response.json({
+        ok: true,
+        email: {
+          id: email.id,
+          mailbox,
+          from: email.from || '',
+          fromEmail: replyTarget,
+          to: Array.isArray(email.to) ? email.to : [],
+          subject: email.subject || '（无主题）',
+          messageId: email.message_id || null,
+          text: email.text || '',
+          html: email.html || '',
+          createdAtFormatted: email.created_at ? formatBeijingTime(email.created_at) : '—',
+          replies: replies.map(r => ({
+            id: r.id,
+            mailbox: r.mailbox,
+            recipientEmail: r.recipient_email,
+            subject: r.subject,
+            bodyText: r.body_text,
+            repliedBy: r.replied_by,
+            createdAtFormatted: formatBeijingTime(r.created_at)
+          }))
+        }
+      });
+    }
+
+    if (request.method === 'POST' && action === 'inbox-reply') {
+      const { emailId, subject, bodyText } = request.body || {};
+      const cleanId = typeof emailId === 'string' ? emailId.trim() : '';
+      if (!cleanId || !/^[a-zA-Z0-9_-]{8,100}$/.test(cleanId)) {
+        return response.status(400).json({ error: '无效的邮件编号。' });
+      }
+      const cleanBody = typeof bodyText === 'string' ? bodyText.trim() : '';
+      if (!cleanBody || cleanBody.length > 10000) {
+        return response.status(400).json({ error: '请填写回复内容（不超过 10000 字）。' });
+      }
+
+      const mailKey = process.env.GPAWAY_RESEND_API_KEY;
+      if (!mailKey) return response.status(503).json({ error: '邮件服务未配置。' });
+
+      const emailRes = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(cleanId)}`, {
+        headers: { Authorization: 'Bearer ' + mailKey },
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!emailRes.ok) return response.status(404).json({ error: '原邮件不存在或无法读取。' });
+      const orig = await emailRes.json();
+      const mailbox = detectTargetMailbox(orig);
+      if (!mailbox) return response.status(400).json({ error: '仅支持回复发送至 support@gpaway.cn 或 privacy@gpaway.cn 的邮件。' });
+
+      const replyToList = Array.isArray(orig.reply_to) ? orig.reply_to : (orig.reply_to ? [orig.reply_to] : []);
+      const recipientEmail = extractEmailAddress(replyToList[0] || orig.from);
+      if (!recipientEmail || !recipientEmail.includes('@')) {
+        return response.status(400).json({ error: '无法识别原发件人邮箱地址。' });
+      }
+
+      const origSubject = String(orig.subject || '您的来信').trim();
+      const defaultSubject = /^re:/i.test(origSubject) ? origSubject : `Re: ${origSubject}`;
+      const finalSubject = (typeof subject === 'string' && subject.trim()) ? subject.trim().slice(0, 200) : defaultSubject;
+      const fromAddress = mailbox === 'privacy@gpaway.cn' ? FROM_PRIVACY : FROM_SUPPORT;
+      const html = renderInboxReplyHtml(finalSubject, cleanBody, mailbox);
+
+      const sendRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + mailKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [recipientEmail],
+          reply_to: mailbox,
+          subject: finalSubject,
+          html,
+          ...(orig.message_id ? { headers: { 'In-Reply-To': orig.message_id, References: orig.message_id } } : {})
+        }),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!sendRes.ok) {
+        return response.status(502).json({ error: '回复邮件发送失败，请稍后重试。' });
+      }
+      const sentData = await sendRes.json().catch(() => ({}));
+
+      await supabaseRest(env, '/rest/v1/gpaway_inbox_replies', {
+        method: 'POST',
+        body: {
+          received_email_id: cleanId,
+          mailbox,
+          recipient_email: recipientEmail,
+          subject: finalSubject,
+          body_text: cleanBody,
+          replied_by: session.username,
+          resend_email_id: sentData?.id || null
+        }
+      }).catch(() => {});
+
+      return response.json({ ok: true, id: sentData?.id || null });
+    }
+
     if (request.method === 'GET' && action === 'user-detail') {
       const userId = request.query?.userId;
       if (typeof userId !== 'string' || !UUID_RE.test(userId)) {
@@ -309,18 +523,26 @@ module.exports = async function adminHandler(request, response) {
     }
 
     if (request.method === 'GET' && action === 'dashboard') {
-      const [appealsRes, exportsRes, activityRes, activeSuspRes, authUsers] = await Promise.all([
+      const [appealsRes, exportsRes, activityRes, activeSuspRes, authUsers, inboxList, repliesRes] = await Promise.all([
         supabaseRest(env, '/rest/v1/gpaway_appeals?order=created_at.desc&limit=100'),
         supabaseRest(env, '/rest/v1/gpaway_export_requests?select=id,user_id,email,status,error_message,handled_status,handled_by,handled_at,handled_note,created_at,completed_at,expires_at&order=created_at.desc&limit=100'),
         supabaseRest(env, '/rest/v1/gpaway_major_change_activity?limit=200'),
         supabaseRest(env, '/rest/v1/gpaway_account_suspensions?released_at=is.null&order=suspended_at.desc&limit=500'),
-        listAllAuthUsers(env)
+        listAllAuthUsers(env),
+        fetchResendReceivedList().catch(() => []),
+        supabaseRest(env, '/rest/v1/gpaway_inbox_replies?select=received_email_id,created_at&order=created_at.desc&limit=500')
       ]);
 
       const appeals = appealsRes.ok ? await appealsRes.json() : [];
       const exportsList = exportsRes.ok ? await exportsRes.json() : [];
       const activities = activityRes.ok ? await activityRes.json() : [];
       const activeSuspensions = activeSuspRes.ok ? await activeSuspRes.json() : [];
+      const allReplies = repliesRes.ok ? await repliesRes.json() : [];
+      const replyCountByEmail = new Map();
+      for (const r of allReplies) {
+        replyCountByEmail.set(r.received_email_id, (replyCountByEmail.get(r.received_email_id) || 0) + 1);
+      }
+
       const activityByUser = new Map(activities.map(a => [a.user_id, a]));
       const suspByUser = new Map();
       for (const s of activeSuspensions) {
@@ -339,10 +561,17 @@ module.exports = async function adminHandler(request, response) {
           };
         });
 
+      const inbox = inboxList.map(m => ({
+        ...m,
+        replyCount: replyCountByEmail.get(m.id) || 0,
+        replied: (replyCountByEmail.get(m.id) || 0) > 0
+      }));
+
       return response.json({
         ok: true,
         admin: { username: session.username },
         users,
+        inbox,
         appeals: appeals.map(a => {
           const act = activityByUser.get(a.user_id);
           return {
