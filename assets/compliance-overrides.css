@@ -1,8 +1,21 @@
-/* GPAway 合规、字体规范、登录卡片留白平衡与协议弹窗排版样式 */
+/* GPAway 合规、字体规范、登录卡片垂直居中与留白平衡、协议弹窗排版样式 */
 
-/* 全局英文统一采用 Times New Roman（除 Logo 图片外） */
+/* 全局英文统一采用 Times New Roman（除 Logo 图片与黑体大标题外） */
 html, body, button, input, textarea, select, [lang="en"], .auth-provider-label, .pv-card, .subpage-badge, .subpage-meta-item {
   font-family: "GPAway Times New Roman", "Times New Roman", "GPAway Song", SimSun, STSong, serif !important;
+}
+
+/* 登录舞台垂直居中（解决登录卡片偏上问题，保持所有登录界面与主站一致） */
+.auth-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.auth-stage {
+  margin: auto !important;
+  padding-block: clamp(20px, 4dvh, 52px) !important;
+  align-items: center !important;
 }
 
 /* 登录卡片上下留白对称平衡 */
@@ -50,18 +63,26 @@ html, body, button, input, textarea, select, [lang="en"], .auth-provider-label, 
 @keyframes gpaway-boot-spin { to { transform: rotate(360deg); } }
 .auth-boot-label { margin: 0; font-size: 0.92rem; color: rgba(46, 48, 54, 0.68); }
 
-/* 首页与账号页面底部极低调独立运营声明 */
+/* 首页与账号页面底部极低调独立运营声明与隐私门户入口 */
 .auth-bottom-disclaimer {
   width: 100%;
   text-align: center;
   padding: 12px 20px 20px;
   margin-top: auto;
   font-size: 12px;
-  line-height: 1.5;
-  color: rgba(46, 48, 54, 0.36);
+  line-height: 1.7;
+  color: rgba(46, 48, 54, 0.42);
   box-sizing: border-box;
-  pointer-events: none;
-  user-select: none;
+  pointer-events: auto;
+}
+.auth-bottom-disclaimer a {
+  color: rgba(46, 48, 54, 0.64);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 0.18s ease;
+}
+.auth-bottom-disclaimer a:hover {
+  color: #1c1e24;
 }
 
 /* ==================== 15 秒注册协议弹窗精细排版 ==================== */

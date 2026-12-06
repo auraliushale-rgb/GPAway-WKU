@@ -1,4 +1,4 @@
-/* GPAway 原版手绘变形动画引擎：支持默认（花枝/燕子/太阳）与隐私门户（盾牌/锁具/密钥）两套橙色手绘简笔画 -> GPAway Logo 变形循环 */
+/* GPAway 原版双场景交替引擎：支持默认（花枝/燕子/太阳）与隐私门户（优雅流线守护盾/印章锁/羽翼钥匙）手绘变形 -> GPAway Logo + Liquid Glass 预览卡片 + 后台切回自动恢复 */
 (function () {
   function prng(n) {
     const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -48,12 +48,44 @@
     </div>
   `;
 
+  const PRIVACY_PREVIEW_SCENE_HTML = `
+    <div class="auth-scene auth-scene-preview" id="auth-scene-preview">
+      <div class="pv-card pv-main">
+        <div class="pv-head">
+          <span class="pv-title">个人数据守护</span>
+          <span class="pv-chip">隐私门户 · 仅本人可见</span>
+        </div>
+        <div class="pv-stats">
+          <div class="pv-stat"><small>存储隔离</small><b>私有加密</b></div>
+          <div class="pv-stat"><small>下载时效</small><span class="pv-credit-val"><b>15</b><em>分钟</em></span></div>
+        </div>
+      </div>
+
+      <div class="pv-card pv-list">
+        <div class="pv-row" style="--r:0">
+          <div><b>个人学业数据导出</b><small>结构化 JSON · 私有签名下载</small></div>
+          <span class="pv-badges"><i class="pv-b1">待核验</i><i class="pv-b2">打包中</i><i class="pv-b3">可下载</i></span>
+        </div>
+        <div class="pv-row" style="--r:1">
+          <div><b>账号与云端数据删除</b><small>邮箱验证码校验 · 不可撤销</small></div>
+          <span class="pv-badges"><i class="pv-b1">验证中</i><i class="pv-b2">清理中</i><i class="pv-b3">已清除</i></span>
+        </div>
+        <div class="pv-row" style="--r:2">
+          <div><b>会话与授权保护</b><small>关闭自动退出 · 零广告零训练</small></div>
+          <span class="pv-badges"><i class="pv-b1">检测中</i><i class="pv-b2">加密中</i><i class="pv-b3">已保护</i></span>
+        </div>
+      </div>
+
+      <div class="pv-toast"><span class="pv-check"></span>身份已核验，您的学业数据安全受保护</div>
+    </div>
+  `;
+
   function start(authPageEl, options = {}) {
     const root = authPageEl || document;
     const theme = options.theme === 'privacy' ? 'privacy' : 'default';
     const sketchCanvas = root.querySelector('#auth-sketch-canvas');
     const sceneSketch = root.querySelector('#auth-scene-sketch');
-    const scenePreview = theme === 'privacy' ? null : root.querySelector('#auth-scene-preview');
+    const scenePreview = root.querySelector('#auth-scene-preview');
     const editorialEl = root.querySelector('.auth-editorial');
     if (!sketchCanvas || !sceneSketch) return () => {};
 
@@ -141,18 +173,28 @@
       sampleStroke([[396, 58, 378, 66, 360, 76, 338, 84], [338, 84, 310, 94, 282, 98, 258, 104], [258, 104, 286, 92, 304, 86, 318, 84]], 1950, 880, 0.96, 683)
     ];
 
-    /* 隐私门户专属 10 笔手绘：守护地平弧 + 隐私盾牌左右轮廓 + 挂锁锁梁/锁身/锁孔 + 加密连弧 + 手绘钥匙环与齿 + 顶部守护光环 */
+    /* 隐私门户优雅手绘 10 笔（柔美连续流线，无生硬直角）：
+       0: 舒展丝带地平线
+       1: 优雅花瓣形守护盾左弧
+       2: 优雅花瓣形守护盾右弧
+       3: 丝带拱形锁梁
+       4: 温润水滴/椭圆护心锁身
+       5: 纤细精致锁孔与垂线
+       6: 飘逸流风加密波浪丝带
+       7: 古典花环水滴形钥匙柄
+       8: 舒展流线钥匙杆与双轻齿
+       9: 环绕盾牌的轻盈月桂护翼 */
     const privacyStrokes = [
-      sampleStroke([[46, 172, 138, 158, 272, 156, 406, 168]], 0, 1180, 1.12, 11),
-      sampleStroke([[176, 28, 152, 38, 128, 44, 112, 46], [112, 46, 110, 92, 128, 132, 176, 154]], 200, 1180, 1.14, 73),
-      sampleStroke([[176, 28, 200, 38, 224, 44, 240, 46], [240, 46, 242, 92, 224, 132, 176, 154]], 380, 1160, 1.14, 141),
-      sampleStroke([[160, 86, 160, 62, 166, 52, 176, 52], [176, 52, 186, 52, 192, 62, 192, 86]], 680, 920, 1.02, 209),
-      sampleStroke([[150, 86, 168, 85, 186, 85, 202, 86], [202, 86, 204, 100, 204, 112, 202, 122], [202, 122, 184, 124, 168, 124, 150, 122], [150, 122, 148, 110, 148, 98, 150, 86]], 900, 1020, 1.02, 277),
-      sampleStroke([[176, 96, 183, 96, 183, 106, 176, 106], [176, 106, 169, 106, 169, 96, 176, 96], [176, 106, 176, 110, 176, 113, 176, 116]], 1160, 760, 0.90, 349),
-      sampleStroke([[242, 104, 266, 114, 288, 102, 312, 92]], 1320, 860, 0.80, 419),
-      sampleStroke([[334, 60, 316, 62, 308, 80, 318, 96], [318, 96, 328, 110, 348, 106, 356, 90], [356, 90, 362, 74, 350, 58, 334, 60]], 1520, 980, 1.06, 503),
-      sampleStroke([[356, 80, 376, 72, 396, 64, 416, 56], [416, 56, 412, 62, 414, 68, 418, 74], [394, 65, 396, 72, 398, 78, 400, 82]], 1820, 920, 1.00, 593),
-      sampleStroke([[96, 64, 118, 24, 150, 14, 176, 14], [176, 14, 206, 14, 236, 26, 258, 60]], 1980, 880, 0.82, 683)
+      sampleStroke([[34, 168, 118, 150, 232, 146, 336, 156], [336, 156, 372, 160, 398, 154, 418, 144]], 0, 1220, 1.08, 11),
+      sampleStroke([[164, 26, 138, 42, 108, 52, 98, 62], [98, 62, 92, 104, 118, 142, 164, 160]], 220, 1180, 1.08, 73),
+      sampleStroke([[164, 26, 190, 42, 220, 52, 230, 62], [230, 62, 236, 104, 210, 142, 164, 160]], 380, 1160, 1.08, 141),
+      sampleStroke([[146, 92, 144, 64, 152, 50, 164, 50], [164, 50, 176, 50, 184, 64, 182, 92]], 660, 920, 0.98, 209),
+      sampleStroke([[142, 92, 134, 114, 144, 132, 164, 134], [164, 134, 184, 132, 194, 114, 186, 92], [186, 92, 174, 88, 154, 88, 142, 92]], 880, 1040, 0.98, 277),
+      sampleStroke([[164, 100, 171, 100, 171, 110, 164, 110], [164, 110, 157, 110, 157, 100, 164, 100], [164, 110, 164, 115, 164, 120, 164, 124]], 1160, 760, 0.88, 349),
+      sampleStroke([[224, 114, 254, 126, 282, 108, 306, 88], [306, 88, 322, 76, 336, 74, 348, 78]], 1300, 940, 0.78, 419),
+      sampleStroke([[334, 48, 314, 52, 304, 72, 316, 88], [316, 88, 330, 102, 352, 96, 358, 78], [358, 78, 362, 60, 348, 46, 334, 48]], 1520, 980, 1.02, 503),
+      sampleStroke([[356, 74, 378, 66, 398, 56, 420, 44], [420, 44, 412, 54, 410, 62, 414, 70], [396, 58, 392, 66, 392, 72, 396, 78]], 1800, 920, 0.96, 593),
+      sampleStroke([[86, 102, 76, 62, 102, 24, 146, 16], [184, 16, 226, 24, 252, 58, 244, 96]], 1940, 920, 0.80, 683)
     ];
 
     const sketchStrokes = theme === 'privacy' ? privacyStrokes : botanicalStrokes;
@@ -254,30 +296,30 @@
         if (theme === 'privacy') {
           if (sIdx === 7 || sIdx === 8) {
             return {
-              dx: Math.sin(tSec * 1.65) * 4.2 * life,
-              dy: Math.cos(tSec * 2.15 + p.u * 1.6) * 4.8 * life
+              dx: Math.sin(tSec * 1.55) * 4.5 * life,
+              dy: Math.cos(tSec * 2.1 + p.u * 1.6) * 5.2 * life
             };
           }
           if (sIdx === 6) {
             return {
-              dx: Math.sin(tSec * 2.0 + p.u * 2.8) * 3.2 * life,
-              dy: Math.sin(p.u * 5.8 - tSec * 3.2) * 4.4 * life
+              dx: Math.sin(tSec * 1.9 + p.u * 2.6) * 3.6 * life,
+              dy: Math.sin(p.u * 6.0 - tSec * 3.3) * 4.8 * life
             };
           }
           if (sIdx === 9) {
-            const breathe = Math.sin(tSec * 1.9) * 3.0;
-            const ang = Math.atan2(p.y - 86, p.x - 176);
+            const breathe = Math.sin(tSec * 1.9) * 3.4;
+            const ang = Math.atan2(p.y - 86, p.x - 164);
             return { dx: Math.cos(ang) * breathe * life, dy: Math.sin(ang) * breathe * life };
           }
           if (sIdx >= 1 && sIdx <= 5) {
             return {
-              dx: Math.sin(tSec * 1.4 + sIdx * 0.4) * 1.6 * life,
-              dy: Math.sin(tSec * 1.9) * 3.2 * life
+              dx: Math.sin(tSec * 1.4 + sIdx * 0.35) * 1.8 * life,
+              dy: Math.sin(tSec * 1.85) * 3.4 * life
             };
           }
           return {
-            dx: Math.sin(tSec * 1.4 + p.u * 2.2) * 2.2 * life,
-            dy: Math.cos(tSec * 1.7 + p.u * 2.8) * 2.8 * life
+            dx: Math.sin(tSec * 1.35 + p.u * 2.4) * 2.4 * life,
+            dy: Math.cos(tSec * 1.65 + p.u * 3.0) * 3.2 * life
           };
         }
 
@@ -427,17 +469,10 @@
 
       const botAlpha = Math.max(0, 1 - morphGlobal * 2.4);
       if (theme === 'privacy') {
-        if (botAlpha > 0.01 && (elapsedMs > 1650 || reduceMotion.matches)) {
-          const da = (reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 1650) / 340)) * botAlpha;
-          const nodes = [[264, 108], [282, 102], [298, 96]];
-          ctx.save();
-          ctx.fillStyle = 'rgba(194, 88, 52, ' + (da * 0.85).toFixed(3) + ')';
-          for (let k = 0; k < nodes.length; k++) {
-            ctx.beginPath();
-            ctx.arc(nodes[k][0] + Math.sin(tSec * 2.4 + k) * 1.6, nodes[k][1] + Math.cos(tSec * 2.6 + k) * 1.8, 2.0, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
+        if (botAlpha > 0.01 && (elapsedMs > 1600 || reduceMotion.matches)) {
+          const da = (reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 1600) / 360)) * botAlpha;
+          drawFourPointSpark(ctx, 268 + Math.sin(tSec * 2.1) * 2.4, 96 + Math.cos(tSec * 2.3) * 2.8, 3.8, da * 0.9);
+          drawFourPointSpark(ctx, 114 + Math.cos(tSec * 1.9) * 2.0, 34 + Math.sin(tSec * 2.2) * 2.2, 2.8, da * 0.78);
         }
       } else {
         if (botAlpha > 0.01 && (elapsedMs > 900 || reduceMotion.matches)) {
@@ -476,8 +511,8 @@
       if (elapsedMs > 1250 || reduceMotion.matches) {
         const p2 = reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 1250) / 580);
         const breathe2 = 0.78 + 0.30 * Math.sin(tSec * 3.1 + 1.5);
-        const sx2 = (theme === 'privacy' ? 76 : 248) * (1 - morphGlobal) + 64 * morphGlobal + Math.sin(tSec * 1.4) * 2.8;
-        const sy2 = (theme === 'privacy' ? 42 : 44) * (1 - morphGlobal) + 52 * morphGlobal + Math.cos(tSec * 2.0) * 3.8;
+        const sx2 = (theme === 'privacy' ? 68 : 248) * (1 - morphGlobal) + 64 * morphGlobal + Math.sin(tSec * 1.4) * 2.8;
+        const sy2 = (theme === 'privacy' ? 40 : 44) * (1 - morphGlobal) + 52 * morphGlobal + Math.cos(tSec * 2.0) * 3.8;
         drawHandSketchedSun(ctx, sx2, sy2, 8.2 * p2 * breathe2, 0.68 * p2 * loopAlpha, boilFrame + 3, -elapsedMs * 0.7);
       }
       ctx.restore();
@@ -520,19 +555,35 @@
       if (reduceMotion.matches) return;
       const holdMs = showSketch ? 9800 : 4400;
       sceneTimer = setTimeout(() => {
-        if (!stopped && !document.hidden && !(authPageEl && authPageEl.hidden)) {
+        if (stopped) return;
+        if (!document.hidden && !(authPageEl && authPageEl.hidden)) {
           playScene((!scenePreview || isMobile) ? 'sketch' : (showSketch ? 'preview' : 'sketch'));
         }
       }, holdMs);
     }
+
+    /* 解决浏览器切后台再切回时动画停滞/空白问题 */
+    function handleVisibilityResume() {
+      if (stopped) return;
+      if (document.hidden) {
+        clearTimeout(sceneTimer);
+        cancelAnimationFrame(sketchRaf);
+      } else if (!(authPageEl && authPageEl.hidden)) {
+        playScene('sketch');
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityResume);
+    window.addEventListener('focus', handleVisibilityResume);
 
     playScene('sketch');
     return function stop() {
       stopped = true;
       cancelAnimationFrame(sketchRaf);
       clearTimeout(sceneTimer);
+      document.removeEventListener('visibilitychange', handleVisibilityResume);
+      window.removeEventListener('focus', handleVisibilityResume);
     };
   }
 
-  window.GPAwayAuthSketch = { start, PREVIEW_SCENE_HTML };
+  window.GPAwayAuthSketch = { start, PREVIEW_SCENE_HTML, PRIVACY_PREVIEW_SCENE_HTML };
 })();

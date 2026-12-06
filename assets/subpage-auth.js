@@ -1,4 +1,4 @@
-/* GPAway 账号与隐私门户统一登录组件（直连 Google OAuth + 原版 Liquid Glass 双栏手绘动画 + 仅登录） */
+/* GPAway 账号与隐私门户统一登录组件（直连 Google OAuth + 原版 Liquid Glass 双栏双场景动画 + 仅登录） */
 (function () {
   let cachedConfig = null;
   let stopSketch = null;
@@ -46,6 +46,14 @@
   /* 关闭标签页/网址后重新打开自动退出登录（同标签页刷新、站内跳转、Google 回调均保持登录） */
   function ensureTabSession() {
     try {
+      const params = new URLSearchParams(location.search);
+      if (params.get('_from_auth') === '1') {
+        params.delete('_from_auth');
+        const clean = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
+        history.replaceState(null, '', clean);
+        sessionStorage.setItem('gpaway_tab_alive', '1');
+        return;
+      }
       const alive = sessionStorage.getItem('gpaway_tab_alive');
       if (alive === '1') return;
       const ref = document.referrer || '';
@@ -89,7 +97,9 @@
 
     const headingText = title || subtitle;
     const subText = title ? subtitle : '温州肯恩大学个人学业系统';
-    const previewHtml = sketchTheme === 'privacy' ? '' : (window.GPAwayAuthSketch?.PREVIEW_SCENE_HTML || '');
+    const previewHtml = sketchTheme === 'privacy'
+      ? (window.GPAwayAuthSketch?.PRIVACY_PREVIEW_SCENE_HTML || '')
+      : (window.GPAwayAuthSketch?.PREVIEW_SCENE_HTML || '');
 
     host.hidden = false;
     host.innerHTML = `
