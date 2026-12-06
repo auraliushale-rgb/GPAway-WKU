@@ -27,7 +27,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 8px 18px;
+      padding: 8px 20px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.72);
       box-shadow: var(--rim-control);
@@ -49,6 +49,7 @@
     }
     .privacy-topbar-btn.is-primary:hover,
     .privacy-topbar-btn.is-active:hover { background: #2c2f37; }
+    .privacy-topbar-btn[hidden] { display: none !important; }
     .privacy-boot {
       position: fixed;
       inset: 0;
@@ -130,8 +131,9 @@
         <img src="/assets/gpaway-logo.svg" alt="GPAway" class="terms-logo-img">
       </a>
       <div class="privacy-topbar-actions">
-        <button type="button" id="btn-nav-history" class="privacy-topbar-btn">查看历史请求</button>
-        <button type="button" id="btn-nav-submit" class="privacy-topbar-btn is-primary">提交隐私请求</button>
+        <button type="button" id="btn-nav-enter" class="privacy-topbar-btn">前往隐私门户</button>
+        <button type="button" id="btn-nav-history" class="privacy-topbar-btn" hidden>查看历史请求</button>
+        <button type="button" id="btn-nav-submit" class="privacy-topbar-btn" hidden>提交隐私请求</button>
         <button type="button" id="btn-nav-logout" class="privacy-topbar-btn" hidden>退出登录</button>
       </div>
     </header>
@@ -164,7 +166,7 @@
           </header>
 
           <div class="terms-callout">
-            <strong>无法访问账户时也可使用：</strong>无论您的 GPAway 账号当前处于正常状态、暂停状态，或您暂时无法访问主站学业规划界面，均可随时通过本隐私门户（<a href="https://privacy.gpaway.cn/">privacy.gpaway.cn</a>）行使您的个人数据导出与账号永久删除权利。点击右上角「查看历史请求」或「提交隐私请求」并完成身份验证后即可办理。
+            <strong>无法访问账户时也可使用：</strong>无论您的 GPAway 账号当前处于正常状态、暂停状态，或您暂时无法访问主站学业规划界面，均可随时通过本隐私门户（<a href="https://privacy.gpaway.cn/">privacy.gpaway.cn</a>）行使您的个人数据导出与账号永久删除权利。点击右上角「前往隐私门户」并完成身份验证后，即可提交隐私请求或查看历史请求。
           </div>
 
           <section id="portal-scope" class="terms-section">
@@ -312,6 +314,7 @@
       const viewPolicy = document.getElementById('view-policy');
       const viewHistory = document.getElementById('view-history');
       const viewSubmit = document.getElementById('view-submit');
+      const btnNavEnter = document.getElementById('btn-nav-enter');
       const btnNavHistory = document.getElementById('btn-nav-history');
       const btnNavSubmit = document.getElementById('btn-nav-submit');
       const btnNavLogout = document.getElementById('btn-nav-logout');
@@ -387,9 +390,10 @@
         viewPolicy.hidden = false;
         viewHistory.hidden = true;
         viewSubmit.hidden = true;
-        btnNavHistory.classList.remove('is-active');
-        btnNavSubmit.classList.add('is-primary');
-        btnNavSubmit.classList.remove('is-active');
+        btnNavEnter.hidden = false;
+        btnNavHistory.hidden = true;
+        btnNavSubmit.hidden = true;
+        btnNavLogout.hidden = true;
         history.replaceState(null, '', '/');
         updateTocOnScroll();
       }
@@ -397,15 +401,13 @@
       async function checkSession() {
         try {
           const res = await fetch('/api/account-status', { credentials: 'include' });
-          if (!res.ok) { currentUser = null; btnNavLogout.hidden = true; return null; }
+          if (!res.ok) { currentUser = null; return null; }
           const data = await res.json();
-          if (!data?.user?.id) { currentUser = null; btnNavLogout.hidden = true; return null; }
+          if (!data?.user?.id) { currentUser = null; return null; }
           currentUser = data.user;
-          btnNavLogout.hidden = false;
           return currentUser;
         } catch {
           currentUser = null;
-          btnNavLogout.hidden = true;
           return null;
         }
       }
@@ -502,6 +504,10 @@
         loginHost.innerHTML = '';
         portalShell.hidden = false;
         viewPolicy.hidden = true;
+        btnNavEnter.hidden = true;
+        btnNavHistory.hidden = false;
+        btnNavSubmit.hidden = false;
+        btnNavLogout.hidden = false;
 
         if (targetView === 'history') {
           activeView = 'history';
@@ -509,7 +515,6 @@
           viewSubmit.hidden = true;
           btnNavHistory.classList.add('is-active');
           btnNavSubmit.classList.remove('is-active');
-          btnNavSubmit.classList.remove('is-primary');
           history.replaceState(null, '', '/?view=history');
           await loadHistoryData();
         } else {
@@ -518,7 +523,6 @@
           viewSubmit.hidden = false;
           btnNavHistory.classList.remove('is-active');
           btnNavSubmit.classList.add('is-active');
-          btnNavSubmit.classList.add('is-primary');
           document.getElementById('sub-email').textContent = user.email;
           document.getElementById('sub-google').textContent = user.googleLinked ? '已关联 Google 登录' : '未关联 Google 登录';
           document.getElementById('submit-meta').hidden = false;
@@ -536,6 +540,7 @@
       document.querySelectorAll('[data-go-policy]').forEach(btn => {
         btn.addEventListener('click', showPolicyView);
       });
+      btnNavEnter.addEventListener('click', () => openProtectedView('submit', 'export'));
       btnNavHistory.addEventListener('click', () => openProtectedView('history'));
       btnNavSubmit.addEventListener('click', () => openProtectedView('submit', 'export'));
       document.getElementById('btn-hist-to-submit').addEventListener('click', () => openProtectedView('submit', 'export'));
@@ -645,7 +650,6 @@
       if (initView === 'history' || initView === 'submit') {
         await openProtectedView(initView, initTab);
       } else {
-        checkSession();
         showPolicyView();
       }
     });
