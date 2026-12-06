@@ -1,4 +1,4 @@
-/* GPAway 账号与隐私门户统一登录组件（直连 Google OAuth + 原版 Liquid Glass 双栏双场景动画 + 仅登录） */
+/* GPAway 账号与隐私门户统一登录组件（直连 Google OAuth + 原版 Liquid Glass 双栏手绘动画 + 仅登录） */
 (function () {
   let cachedConfig = null;
   let stopSketch = null;
@@ -97,9 +97,7 @@
 
     const headingText = title || subtitle;
     const subText = title ? subtitle : '温州肯恩大学个人学业系统';
-    const previewHtml = sketchTheme === 'privacy'
-      ? (window.GPAwayAuthSketch?.PRIVACY_PREVIEW_SCENE_HTML || '')
-      : (window.GPAwayAuthSketch?.PREVIEW_SCENE_HTML || '');
+    const previewHtml = sketchTheme === 'privacy' ? '' : (window.GPAwayAuthSketch?.PREVIEW_SCENE_HTML || '');
 
     host.hidden = false;
     host.innerHTML = `
@@ -275,7 +273,6 @@
       showErr('Apple 登录暂不可用，请使用邮箱密码或 Google 账号登录。');
     });
 
-    /* 直连 Google OAuth（直接跳 accounts.google.com；同域存 sessionStorage，跨子域名通过 .gpaway.cn 短时 Cookie 传递回跳目标） */
     googleBtn.addEventListener('click', async () => {
       showErr('');
       googleInFlight = true;
