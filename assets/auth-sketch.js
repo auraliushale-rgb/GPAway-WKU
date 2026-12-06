@@ -1,4 +1,4 @@
-/* GPAway 原版双场景交替引擎：手绘花枝/燕子/太阳变形动画 <-> Liquid Glass UI 预览卡片（与主站 gpaway.cn 100% 一致） */
+/* GPAway 原版手绘变形动画引擎：支持默认（花枝/燕子/太阳）与隐私门户（盾牌/锁具/密钥）两套橙色手绘简笔画 -> GPAway Logo 变形循环 */
 (function () {
   function prng(n) {
     const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -48,11 +48,12 @@
     </div>
   `;
 
-  function start(authPageEl) {
+  function start(authPageEl, options = {}) {
     const root = authPageEl || document;
+    const theme = options.theme === 'privacy' ? 'privacy' : 'default';
     const sketchCanvas = root.querySelector('#auth-sketch-canvas');
     const sceneSketch = root.querySelector('#auth-scene-sketch');
-    const scenePreview = root.querySelector('#auth-scene-preview');
+    const scenePreview = theme === 'privacy' ? null : root.querySelector('#auth-scene-preview');
     const editorialEl = root.querySelector('.auth-editorial');
     if (!sketchCanvas || !sceneSketch) return () => {};
 
@@ -127,7 +128,7 @@
       return { pts, startMs, durMs, seedBase };
     }
 
-    const sketchStrokes = [
+    const botanicalStrokes = [
       sampleStroke([[32, 164, 88, 152, 154, 134, 212, 114], [212, 114, 238, 105, 256, 98, 270, 94]], 0, 1250, 1.16, 11),
       sampleStroke([[134, 106, 112, 98, 96, 76, 106, 58], [106, 58, 118, 42, 136, 54, 138, 84], [138, 84, 138, 52, 156, 38, 170, 54], [170, 54, 180, 68, 166, 92, 146, 104]], 250, 1200, 1.04, 73),
       sampleStroke([[132, 106, 104, 114, 82, 104, 82, 86], [82, 86, 84, 70, 104, 76, 130, 96]], 380, 980, 0.96, 141),
@@ -139,6 +140,22 @@
       sampleStroke([[332, 58, 348, 36, 364, 22, 380, 20], [380, 20, 376, 38, 366, 50, 354, 58]], 1850, 760, 0.88, 593),
       sampleStroke([[396, 58, 378, 66, 360, 76, 338, 84], [338, 84, 310, 94, 282, 98, 258, 104], [258, 104, 286, 92, 304, 86, 318, 84]], 1950, 880, 0.96, 683)
     ];
+
+    /* 隐私门户专属 10 笔手绘：守护地平弧 + 隐私盾牌左右轮廓 + 挂锁锁梁/锁身/锁孔 + 加密连弧 + 手绘钥匙环与齿 + 顶部守护光环 */
+    const privacyStrokes = [
+      sampleStroke([[46, 172, 138, 158, 272, 156, 406, 168]], 0, 1180, 1.12, 11),
+      sampleStroke([[176, 28, 152, 38, 128, 44, 112, 46], [112, 46, 110, 92, 128, 132, 176, 154]], 200, 1180, 1.14, 73),
+      sampleStroke([[176, 28, 200, 38, 224, 44, 240, 46], [240, 46, 242, 92, 224, 132, 176, 154]], 380, 1160, 1.14, 141),
+      sampleStroke([[160, 86, 160, 62, 166, 52, 176, 52], [176, 52, 186, 52, 192, 62, 192, 86]], 680, 920, 1.02, 209),
+      sampleStroke([[150, 86, 168, 85, 186, 85, 202, 86], [202, 86, 204, 100, 204, 112, 202, 122], [202, 122, 184, 124, 168, 124, 150, 122], [150, 122, 148, 110, 148, 98, 150, 86]], 900, 1020, 1.02, 277),
+      sampleStroke([[176, 96, 183, 96, 183, 106, 176, 106], [176, 106, 169, 106, 169, 96, 176, 96], [176, 106, 176, 110, 176, 113, 176, 116]], 1160, 760, 0.90, 349),
+      sampleStroke([[242, 104, 266, 114, 288, 102, 312, 92]], 1320, 860, 0.80, 419),
+      sampleStroke([[334, 60, 316, 62, 308, 80, 318, 96], [318, 96, 328, 110, 348, 106, 356, 90], [356, 90, 362, 74, 350, 58, 334, 60]], 1520, 980, 1.06, 503),
+      sampleStroke([[356, 80, 376, 72, 396, 64, 416, 56], [416, 56, 412, 62, 414, 68, 418, 74], [394, 65, 396, 72, 398, 78, 400, 82]], 1820, 920, 1.00, 593),
+      sampleStroke([[96, 64, 118, 24, 150, 14, 176, 14], [176, 14, 206, 14, 236, 26, 258, 60]], 1980, 880, 0.82, 683)
+    ];
+
+    const sketchStrokes = theme === 'privacy' ? privacyStrokes : botanicalStrokes;
 
     const logoStrokes = [
       sampleStroke([[86, 158, 162, 143, 258, 141, 354, 152], [354, 152, 372, 154, 388, 157, 402, 161]], 0, 1, 1.18, 11),
@@ -232,8 +249,38 @@
       grad.addColorStop(0.78, '#E48964');
       grad.addColorStop(1, '#CB623F');
 
-      function liveBotanicalOffset(sIdx, p, life) {
+      function liveSketchOffset(sIdx, p, life) {
         if (reduceMotion.matches || life <= 0) return { dx: 0, dy: 0 };
+        if (theme === 'privacy') {
+          if (sIdx === 7 || sIdx === 8) {
+            return {
+              dx: Math.sin(tSec * 1.65) * 4.2 * life,
+              dy: Math.cos(tSec * 2.15 + p.u * 1.6) * 4.8 * life
+            };
+          }
+          if (sIdx === 6) {
+            return {
+              dx: Math.sin(tSec * 2.0 + p.u * 2.8) * 3.2 * life,
+              dy: Math.sin(p.u * 5.8 - tSec * 3.2) * 4.4 * life
+            };
+          }
+          if (sIdx === 9) {
+            const breathe = Math.sin(tSec * 1.9) * 3.0;
+            const ang = Math.atan2(p.y - 86, p.x - 176);
+            return { dx: Math.cos(ang) * breathe * life, dy: Math.sin(ang) * breathe * life };
+          }
+          if (sIdx >= 1 && sIdx <= 5) {
+            return {
+              dx: Math.sin(tSec * 1.4 + sIdx * 0.4) * 1.6 * life,
+              dy: Math.sin(tSec * 1.9) * 3.2 * life
+            };
+          }
+          return {
+            dx: Math.sin(tSec * 1.4 + p.u * 2.2) * 2.2 * life,
+            dy: Math.cos(tSec * 1.7 + p.u * 2.8) * 2.8 * life
+          };
+        }
+
         if (sIdx >= 7) {
           const glideX = Math.sin(tSec * 1.45) * 5.8;
           const glideY = Math.sin(tSec * 2.25) * 6.8;
@@ -279,7 +326,7 @@
           const stagger = sIdx * 0.036 + pA.u * 0.14;
           const localRaw = Math.max(0, Math.min(1, (morphGlobal - stagger) / Math.max(0.25, 1 - 0.46)));
           const m = easeInOutQuart(localRaw);
-          const oA = m < 1 ? liveBotanicalOffset(sIdx, pA, life) : { dx: 0, dy: 0 };
+          const oA = m < 1 ? liveSketchOffset(sIdx, pA, life) : { dx: 0, dy: 0 };
           const oB = m > 0 ? liveLogoOffset(sIdx, pB, life) : { dx: 0, dy: 0 };
           const ax = pA.x + oA.dx, ay = pA.y + oA.dy;
           const bx = pB.x + oB.dx, by = pB.y + oB.dy;
@@ -379,29 +426,44 @@
       }
 
       const botAlpha = Math.max(0, 1 - morphGlobal * 2.4);
-      if (botAlpha > 0.01 && (elapsedMs > 900 || reduceMotion.matches)) {
-        const sa = (reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 900) / 360)) * botAlpha;
-        const stamens = [[133, 84], [140, 80], [146, 85], [139, 90]];
-        ctx.save();
-        ctx.fillStyle = 'rgba(194, 88, 52, ' + (sa * 0.85).toFixed(3) + ')';
-        for (let k = 0; k < stamens.length; k++) {
-          ctx.beginPath();
-          ctx.arc(stamens[k][0] + Math.sin(tSec * 2.2 + k) * 1.4, stamens[k][1] + Math.cos(tSec * 2.5 + k) * 1.4, 1.85, 0, Math.PI * 2);
-          ctx.fill();
+      if (theme === 'privacy') {
+        if (botAlpha > 0.01 && (elapsedMs > 1650 || reduceMotion.matches)) {
+          const da = (reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 1650) / 340)) * botAlpha;
+          const nodes = [[264, 108], [282, 102], [298, 96]];
+          ctx.save();
+          ctx.fillStyle = 'rgba(194, 88, 52, ' + (da * 0.85).toFixed(3) + ')';
+          for (let k = 0; k < nodes.length; k++) {
+            ctx.beginPath();
+            ctx.arc(nodes[k][0] + Math.sin(tSec * 2.4 + k) * 1.6, nodes[k][1] + Math.cos(tSec * 2.6 + k) * 1.8, 2.0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
         }
-        ctx.restore();
-      }
+      } else {
+        if (botAlpha > 0.01 && (elapsedMs > 900 || reduceMotion.matches)) {
+          const sa = (reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 900) / 360)) * botAlpha;
+          const stamens = [[133, 84], [140, 80], [146, 85], [139, 90]];
+          ctx.save();
+          ctx.fillStyle = 'rgba(194, 88, 52, ' + (sa * 0.85).toFixed(3) + ')';
+          for (let k = 0; k < stamens.length; k++) {
+            ctx.beginPath();
+            ctx.arc(stamens[k][0] + Math.sin(tSec * 2.2 + k) * 1.4, stamens[k][1] + Math.cos(tSec * 2.5 + k) * 1.4, 1.85, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
 
-      if (botAlpha > 0.01 && (elapsedMs > 2350 || reduceMotion.matches)) {
-        const ea = (reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 2350) / 260)) * botAlpha;
-        const bLife = reduceMotion.matches ? 0 : Math.min(1, Math.max(0, elapsedMs - 2400) / 620);
-        const eyeOff = liveBotanicalOffset(7, { x: 374, y: 58, u: 0.85 }, bLife);
-        ctx.save();
-        ctx.fillStyle = 'rgba(194, 88, 52, ' + ea.toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.arc(374 + eyeOff.dx, 58 + eyeOff.dy, 1.9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        if (botAlpha > 0.01 && (elapsedMs > 2350 || reduceMotion.matches)) {
+          const ea = (reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 2350) / 260)) * botAlpha;
+          const bLife = reduceMotion.matches ? 0 : Math.min(1, Math.max(0, elapsedMs - 2400) / 620);
+          const eyeOff = liveSketchOffset(7, { x: 374, y: 58, u: 0.85 }, bLife);
+          ctx.save();
+          ctx.fillStyle = 'rgba(194, 88, 52, ' + ea.toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(374 + eyeOff.dx, 58 + eyeOff.dy, 1.9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
 
       if (elapsedMs > 2100 || reduceMotion.matches) {
@@ -414,8 +476,8 @@
       if (elapsedMs > 1250 || reduceMotion.matches) {
         const p2 = reduceMotion.matches ? 1 : Math.min(1, (elapsedMs - 1250) / 580);
         const breathe2 = 0.78 + 0.30 * Math.sin(tSec * 3.1 + 1.5);
-        const sx2 = 248 * (1 - morphGlobal) + 64 * morphGlobal + Math.sin(tSec * 1.4) * 2.8;
-        const sy2 = 44 * (1 - morphGlobal) + 52 * morphGlobal + Math.cos(tSec * 2.0) * 3.8;
+        const sx2 = (theme === 'privacy' ? 76 : 248) * (1 - morphGlobal) + 64 * morphGlobal + Math.sin(tSec * 1.4) * 2.8;
+        const sy2 = (theme === 'privacy' ? 42 : 44) * (1 - morphGlobal) + 52 * morphGlobal + Math.cos(tSec * 2.0) * 3.8;
         drawHandSketchedSun(ctx, sx2, sy2, 8.2 * p2 * breathe2, 0.68 * p2 * loopAlpha, boilFrame + 3, -elapsedMs * 0.7);
       }
       ctx.restore();

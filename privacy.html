@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GPAway 隐私门户</title>
+  <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v8">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v8">
+  <link rel="stylesheet" href="/assets/public-terms.css?v=20261206-v8">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v8">
+  <script src="/assets/auth-sketch.js?v=20261206-v8" defer></script>
+  <script src="/assets/subpage-auth.js?v=20261206-v8" defer></script>
+  <style>
+    .privacy-heiti-title {
+      font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Heiti SC", "Noto Sans SC", sans-serif !important;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .privacy-topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .privacy-topbar-btn {
+      appearance: none;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: var(--rim-control);
+      color: var(--ink-strong, #22242A);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .privacy-topbar-btn:hover { background: #ffffff; transform: translateY(-1px); }
+    .privacy-topbar-btn:active { transform: scale(0.98); }
+    .privacy-topbar-btn.is-primary,
+    .privacy-topbar-btn.is-active {
+      background: #1a1c20;
+      color: #ffffff;
+      box-shadow: var(--rim-primary);
+    }
+    .privacy-topbar-btn.is-primary:hover,
+    .privacy-topbar-btn.is-active:hover { background: #2c2f37; }
+    .privacy-boot {
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #f5f6f8;
+    }
+    .privacy-boot[hidden] { display: none !important; }
+    .privacy-seg {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--rim-control);
+      gap: 4px;
+      margin-bottom: 22px;
+    }
+    .privacy-seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      padding: 9px 20px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .privacy-seg-btn.is-active {
+      background: #1a1c20;
+      color: #ffffff;
+      box-shadow: var(--rim-primary);
+    }
+    .privacy-view[hidden] { display: none !important; }
+    .privacy-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+      text-decoration: none;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+    }
+    .privacy-back-link:hover { color: var(--ink-strong); }
+  </style>
+</head>
+<body class="terms-center-body">
+  <div class="lg-ambient-blobs" aria-hidden="true">
+    <span class="lg-blob lg-blob-1"></span>
+    <span class="lg-blob lg-blob-2"></span>
+    <span class="lg-blob lg-blob-3"></span>
+  </div>
+
+  <div id="privacy-boot" class="privacy-boot" hidden role="status" aria-live="polite">
+    <img src="/assets/gpaway-logo.svg" alt="GPAway" style="height:32px;width:auto;">
+    <span class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
+  </div>
+
+  <!-- 身份验证视图（与主站 gpaway.cn 100% 同款，仅登录 + 隐私门户专属橙色手绘简笔画循环） -->
+  <div id="privacy-login-host" hidden></div>
+
+  <!-- 隐私门户主壳（顶部导航 + 政策首页 / 历史请求 / 提交请求） -->
+  <div id="privacy-portal-shell">
+    <header class="terms-topbar">
+      <a href="/" id="privacy-logo-link" class="terms-logo-link" aria-label="GPAway 隐私门户首页">
+        <img src="/assets/gpaway-logo.svg" alt="GPAway" class="terms-logo-img">
+      </a>
+      <div class="privacy-topbar-actions">
+        <button type="button" id="btn-nav-history" class="privacy-topbar-btn">查看历史请求</button>
+        <button type="button" id="btn-nav-submit" class="privacy-topbar-btn is-primary">提交隐私请求</button>
+        <button type="button" id="btn-nav-logout" class="privacy-topbar-btn" hidden>退出登录</button>
+      </div>
+    </header>
+
+    <!-- 视图 1：隐私门户公开政策首页（参考协议中心排版） -->
+    <div id="view-policy" class="terms-shell privacy-view">
+      <aside class="terms-sidebar" aria-label="隐私门户目录">
+        <p class="terms-sidebar-kicker">隐私门户</p>
+        <nav class="terms-nav" aria-label="快捷入口">
+          <button type="button" class="terms-nav-btn is-active" id="side-tab-policy">
+            <span class="terms-nav-title">隐私门户说明</span>
+            <span class="terms-nav-sub">Privacy Portal Policy</span>
+          </button>
+          <a class="terms-nav-btn" href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+            <span class="terms-nav-title">完整隐私权政策</span>
+            <span class="terms-nav-sub">Privacy Policy ↗</span>
+          </a>
+        </nav>
+
+        <div class="terms-toc" id="privacy-toc">
+          <p class="terms-toc-title">本页目录</p>
+          <ul id="privacy-toc-list"></ul>
+        </div>
+      </aside>
+
+      <main class="terms-content">
+        <article class="terms-article" id="privacy-policy-article">
+          <header class="terms-doc-header">
+            <p class="terms-doc-kicker">GPAway 隐私门户 · 个人数据权利中心</p>
+            <h1 class="privacy-heiti-title">欢迎访问 GPAway隐私门户</h1>
+            <p class="terms-doc-meta">最后更新：2026年12月6日</p>
+          </header>
+
+          <div class="terms-callout">
+            <strong>无法访问账户时也可使用：</strong>无论您的 GPAway 账号当前处于正常状态、暂停状态，或您暂时无法访问主站学业规划界面，均可随时通过本隐私门户（<a href="https://privacy.gpaway.cn/">privacy.gpaway.cn</a>）行使您的个人数据导出与账号永久删除权利。点击右上角「查看历史请求」或「提交隐私请求」并完成身份验证后即可办理。
+          </div>
+
+          <section id="portal-scope" class="terms-section">
+            <h2>一、隐私门户服务范围</h2>
+            <p>1.1 GPAway 隐私门户是面向温州肯恩大学学生用户设立的独立数据权利入口，集中受理您的个人学业数据导出请求与账号永久删除请求。</p>
+            <p>1.2 本门户作为独立子域名运行，与主站（<a href="https://gpaway.cn/" target="_blank" rel="noopener noreferrer">gpaway.cn</a>）共享统一账号身份体系。即使您的账号因触发自动化风控而处于暂停期间，您在云端保存的原有学业数据依然安全，且您仍可通过本门户完整导出数据或主动永久删除账号。</p>
+            <p>1.3 本门户不开放新用户注册，仅面向已注册 GPAway 账号的用户提供隐私权利自助办理与历史记录查询服务。</p>
+          </section>
+
+          <section id="portal-requests" class="terms-section">
+            <h2>二、您可以提交的隐私请求类型</h2>
+            <ul>
+              <li><strong>导出个人学业数据：</strong>系统将汇总您在 GPAway 云端保存的账号基础信息、课程与成绩记录、专业与辅修规划数据、协议确认记录、账号暂停与申诉记录，打包生成结构化 JSON 数据文件并存入非公开的私有存储空间。</li>
+              <li><strong>永久删除您的账号：</strong>经注册邮箱一次性验证码校验及主动二次确认后，系统将永久清除您的 GPAway 账号、云端学业规划数据、申诉记录、历史导出任务及私有存储中的全部导出文件，并立即终止当前会话。</li>
+            </ul>
+          </section>
+
+          <section id="portal-verification" class="terms-section">
+            <h2>三、身份验证与安全保障</h2>
+            <p>3.1 <strong>强身份核验：</strong>在查看历史隐私请求或提交新的隐私请求前，您必须先通过账号登录身份验证（支持电子邮箱密码登录或 Google 账号登录；Microsoft 与 Apple 登录目前暂未开放）。</p>
+            <p>3.2 <strong>高危操作二次验证：</strong>提交「永久删除账号」请求时，除已登录会话外，还必须完成注册邮箱 6 位数字一次性验证码校验（5 分钟内有效）并手动勾选不可撤销确认项，防止他人误操作或恶意删号。</p>
+            <p>3.3 <strong>私有存储与限时下载：</strong>导出的数据包仅存放于非公开私有存储桶中，禁止任何公开直链访问。每次点击「安全下载」均需通过服务端身份鉴权并动态签发 <strong>15 分钟有效</strong>的短时效签名下载链接。</p>
+            <p>3.4 <strong>会话自动清理：</strong>为保护您在公共或共享设备上的隐私安全，关闭当前浏览器标签页或窗口后重新进入隐私门户时，系统将自动退出登录并要求重新验证身份。</p>
+          </section>
+
+          <section id="portal-retention" class="terms-section">
+            <h2>四、处理时限、留存规则与 Google 授权撤销</h2>
+            <p>4.1 <strong>导出保留期限：</strong>导出文件自生成完成起在私有存储空间内保留 <strong>7 天</strong>，到期后自动失效；完成后系统将自动向您的注册邮箱发送完成通知邮件。</p>
+            <p>4.2 <strong>账号删除不可撤销：</strong>账号删除一旦确认即刻执行且无法恢复。删除完成后系统将发送确认邮件，并仅保留不含邮箱、不含课程成绩与个人身份信息的匿名删除审计记录。</p>
+            <p>4.3 <strong>Google 第三方授权说明：</strong>GPAway 不长期存储 Google OAuth 令牌。删除账号时，系统将优先调用 Google 官方 Token Revocation 接口尝试自动撤销授权；若当前会话未持有有效短期令牌，系统将明确告知结果，您可随时前往 <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 第三方应用授权管理（myaccount.google.com/connections）</a>手动移除 GPAway。</p>
+            <p>4.4 <strong>安全与合规日志：</strong>与违规触发、风控拦截、账号暂停、申诉审核及安全异常相关的必要操作日志可能被保留 <strong>30 天或更长时间</strong>，详见 <a href="https://gpaway.cn/legal/terms" target="_blank" rel="noopener noreferrer">《服务条款》</a> 与 <a href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer">《隐私权政策》</a>。</p>
+          </section>
+
+          <section id="portal-contact" class="terms-section">
+            <h2>五、隐私事务联系与反馈</h2>
+            <p>如您在提交隐私请求、下载数据或删除账号过程中遇到任何问题，或希望就个人信息处理提出咨询、投诉与建议，请发送邮件至 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a>（技术支持与账号申诉：<a href="mailto:support@gpaway.cn">support@gpaway.cn</a>），我们将在合理期限内核实并回复。</p>
+          </section>
+        </article>
+      </main>
+    </div>
+
+    <!-- 视图 2：查看历史请求（需登录后访问） -->
+    <main id="view-history" class="subpage-main privacy-view" hidden>
+      <button type="button" class="privacy-back-link" data-go-policy>← 返回隐私门户首页</button>
+      <svg class="subpage-icon-top" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>
+      </svg>
+      <h1 class="subpage-title">历史隐私请求</h1>
+      <p class="subpage-lead">以下展示您当前账号发起的数据导出与隐私请求记录。已完成的导出数据包可在 7 天保留期内通过短时效私有链接安全下载。</p>
+
+      <div id="history-meta" class="subpage-meta-grid" hidden>
+        <div class="subpage-meta-item"><small>当前账号</small><strong id="hist-email">—</strong></div>
+        <div class="subpage-meta-item"><small>用户 ID</small><strong id="hist-uid">—</strong></div>
+      </div>
+
+      <div id="history-feedback" class="subpage-alert" hidden></div>
+
+      <section>
+        <h2 class="subpage-section-title">数据导出记录</h2>
+        <div id="history-export-list" class="subpage-box"></div>
+      </section>
+
+      <div style="margin-top: 22px; display: flex; gap: 12px; flex-wrap: wrap;">
+        <button type="button" id="btn-hist-to-submit" class="subpage-btn-black" style="margin-top:0;">提交新的隐私请求</button>
+      </div>
+    </main>
+
+    <!-- 视图 3：提交隐私请求（融合数据导出 + 永久删除账号，需登录后访问） -->
+    <main id="view-submit" class="subpage-main privacy-view" hidden>
+      <button type="button" class="privacy-back-link" data-go-policy>← 返回隐私门户首页</button>
+      <svg class="subpage-icon-top" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+      <h1 class="subpage-title">提交隐私请求</h1>
+      <p class="subpage-lead">请选择您要办理的个人数据权利类型。所有请求均受严格身份校验与私有加密存储保护。</p>
+
+      <div id="submit-meta" class="subpage-meta-grid" hidden>
+        <div class="subpage-meta-item"><small>当前账号</small><strong id="sub-email">—</strong></div>
+        <div class="subpage-meta-item"><small>Google 授权关联</small><strong id="sub-google">—</strong></div>
+      </div>
+
+      <div class="privacy-seg" role="tablist" aria-label="隐私请求类型">
+        <button type="button" class="privacy-seg-btn is-active" data-req-tab="export" role="tab" aria-selected="true">导出个人学业数据</button>
+        <button type="button" class="privacy-seg-btn" data-req-tab="delete" role="tab" aria-selected="false">永久删除账号</button>
+      </div>
+
+      <!-- 子面板 A：导出个人学业数据 -->
+      <section id="req-panel-export">
+        <div class="subpage-box" style="margin-bottom: 18px;">
+          <div class="subpage-row">
+            <span class="subpage-step-num" aria-hidden="true">1</span>
+            <div class="subpage-row-body">
+              <p class="subpage-row-title">私有打包导出</p>
+              <p class="subpage-row-desc">导出内容包含您的课程、成绩、GPA 与专业规划记录、协议确认记录及申诉记录（JSON 格式），存放在非公开私有存储空间中。</p>
+            </div>
+          </div>
+          <div class="subpage-row">
+            <span class="subpage-step-num" aria-hidden="true">2</span>
+            <div class="subpage-row-body">
+              <p class="subpage-row-title">7 天安全保留与 15 分钟签名下载</p>
+              <p class="subpage-row-desc">生成完成后将自动邮件通知，您可在「查看历史请求」中随时签发 15 分钟有效期的安全下载链接。</p>
+            </div>
+          </div>
+        </div>
+        <div id="export-feedback" class="subpage-alert" hidden></div>
+        <button type="button" id="btn-request-export" class="subpage-btn-black">申请导出个人学业数据</button>
+      </section>
+
+      <!-- 子面板 B：永久删除账号 -->
+      <section id="req-panel-delete" hidden>
+        <div id="del-google-info" class="subpage-alert subpage-alert-info" hidden>
+          <strong>Google 授权撤销说明：</strong>删除账号时，系统将优先调用 Google 官方 Token Revocation 接口尝试自动撤销授权。由于 GPAway 不长期保存 Google 令牌，若当前会话无有效令牌，您需要在删除完成后前往 <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 第三方应用授权管理</a> 手动移除 GPAway（退出 GPAway 不等同于撤销 Google 授权）。
+        </div>
+        <div id="del-feedback" class="subpage-alert" hidden></div>
+        <form id="del-form" class="subpage-form" novalidate>
+          <div class="subpage-field">
+            <label for="del-code">第一步：邮箱验证码验证</label>
+            <div style="display:flex;gap:10px;align-items:stretch;">
+              <input id="del-code" type="text" inputmode="numeric" maxlength="6" placeholder="请输入 6 位数字邮箱验证码" autocomplete="one-time-code" required>
+              <button type="button" id="btn-send-code" class="subpage-btn-outline" style="white-space:nowrap;">发送验证码</button>
+            </div>
+          </div>
+          <label class="subpage-checkbox">
+            <input type="checkbox" id="del-confirm-check">
+            <span>我已充分知晓删除账号<strong>不可撤销</strong>，确认永久删除我的 GPAway 账号、全部学业规划数据及关联导出文件。</span>
+          </label>
+          <button type="submit" id="btn-confirm-delete" class="subpage-btn-black subpage-btn-danger">确认永久删除账号</button>
+        </form>
+        <div id="del-done" class="subpage-alert subpage-alert-success" hidden></div>
+      </section>
+    </main>
+
+    <footer class="subpage-footer">
+      查看我们的<a href="https://gpaway.cn/legal/terms" target="_blank" rel="noopener noreferrer">服务条款</a>和<a href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer">隐私权政策</a>，了解 GPAway 的使用范围。
+    </footer>
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', async function () {
+      window.GPAwaySubpageLogin.ensureTabSession();
+
+      const bootEl = document.getElementById('privacy-boot');
+      const loginHost = document.getElementById('privacy-login-host');
+      const portalShell = document.getElementById('privacy-portal-shell');
+      const viewPolicy = document.getElementById('view-policy');
+      const viewHistory = document.getElementById('view-history');
+      const viewSubmit = document.getElementById('view-submit');
+      const btnNavHistory = document.getElementById('btn-nav-history');
+      const btnNavSubmit = document.getElementById('btn-nav-submit');
+      const btnNavLogout = document.getElementById('btn-nav-logout');
+
+      let currentUser = null;
+      let activeView = 'policy';
+      let activeReqTab = 'export';
+      let cooldownTimer = 0;
+
+      /* ========== 目录构建与滚动高亮（与协议中心一致） ========== */
+      const tocList = document.getElementById('privacy-toc-list');
+      const policySections = Array.from(document.querySelectorAll('#privacy-policy-article .terms-section[id]'));
+      const tocLinks = new Map();
+
+      function setActiveToc(id) {
+        tocLinks.forEach((link, key) => link.classList.toggle('is-active', key === id));
+      }
+      function updateTocOnScroll() {
+        if (activeView !== 'policy' || !policySections.length) return;
+        const offset = 130;
+        let activeId = policySections[0].id;
+        for (const sec of policySections) {
+          if (sec.getBoundingClientRect().top <= offset) activeId = sec.id;
+          else break;
+        }
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+          activeId = policySections[policySections.length - 1].id;
+        }
+        setActiveToc(activeId);
+      }
+      policySections.forEach((sec, idx) => {
+        const h2 = sec.querySelector('h2');
+        if (!h2 || !tocList) return;
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = '#' + sec.id;
+        a.textContent = h2.textContent;
+        if (idx === 0) a.classList.add('is-active');
+        a.addEventListener('click', () => setActiveToc(sec.id));
+        li.appendChild(a);
+        tocList.appendChild(li);
+        tocLinks.set(sec.id, a);
+      });
+      window.addEventListener('scroll', updateTocOnScroll, { passive: true });
+
+      function setButtonLoading(btn, loading, text) {
+        btn.disabled = loading;
+        btn.innerHTML = loading ? '<span class="gp-spinner" aria-hidden="true"></span>' : text;
+      }
+
+      function showAlert(el, type, msg) {
+        el.className = 'subpage-alert subpage-alert-' + type;
+        el.textContent = msg;
+        el.hidden = false;
+      }
+
+      function switchReqTab(tab) {
+        activeReqTab = tab === 'delete' ? 'delete' : 'export';
+        document.querySelectorAll('[data-req-tab]').forEach(btn => {
+          const on = btn.dataset.reqTab === activeReqTab;
+          btn.classList.toggle('is-active', on);
+          btn.setAttribute('aria-selected', String(on));
+        });
+        document.getElementById('req-panel-export').hidden = activeReqTab !== 'export';
+        document.getElementById('req-panel-delete').hidden = activeReqTab !== 'delete';
+      }
+
+      function showPolicyView() {
+        activeView = 'policy';
+        bootEl.hidden = true;
+        loginHost.hidden = true;
+        loginHost.innerHTML = '';
+        portalShell.hidden = false;
+        viewPolicy.hidden = false;
+        viewHistory.hidden = true;
+        viewSubmit.hidden = true;
+        btnNavHistory.classList.remove('is-active');
+        btnNavSubmit.classList.add('is-primary');
+        btnNavSubmit.classList.remove('is-active');
+        history.replaceState(null, '', '/');
+        updateTocOnScroll();
+      }
+
+      async function checkSession() {
+        try {
+          const res = await fetch('/api/account-status', { credentials: 'include' });
+          if (!res.ok) { currentUser = null; btnNavLogout.hidden = true; return null; }
+          const data = await res.json();
+          if (!data?.user?.id) { currentUser = null; btnNavLogout.hidden = true; return null; }
+          currentUser = data.user;
+          btnNavLogout.hidden = false;
+          return currentUser;
+        } catch {
+          currentUser = null;
+          btnNavLogout.hidden = true;
+          return null;
+        }
+      }
+
+      function openLoginGate(targetView, targetTab) {
+        const returnUrl = location.origin + '/?view=' + encodeURIComponent(targetView) + (targetTab ? '&tab=' + encodeURIComponent(targetTab) : '');
+        bootEl.hidden = true;
+        portalShell.hidden = true;
+        loginHost.hidden = false;
+        window.GPAwaySubpageLogin.mount('privacy-login-host', {
+          title: '隐私门户',
+          subtitle: '温州肯恩大学个人学业系统',
+          sketchTheme: 'privacy',
+          returnTo: returnUrl,
+          logoHref: '/',
+          onSuccess: () => {
+            openProtectedView(targetView, targetTab);
+          }
+        });
+      }
+
+      function statusBadge(item) {
+        if (item.status === 'completed' && item.expired) return '<span class="subpage-badge subpage-badge-fail">已过期</span>';
+        if (item.status === 'completed') return '<span class="subpage-badge subpage-badge-done">已完成</span>';
+        if (item.status === 'failed') return '<span class="subpage-badge subpage-badge-fail">导出失败</span>';
+        return '<span class="subpage-badge subpage-badge-pending">处理中</span>';
+      }
+
+      async function loadHistoryData() {
+        const listEl = document.getElementById('history-export-list');
+        const feedbackEl = document.getElementById('history-feedback');
+        feedbackEl.hidden = true;
+        listEl.innerHTML = '<div class="subpage-row"><span class="gp-spinner" aria-hidden="true"></span></div>';
+        try {
+          const res = await fetch('/api/export-data', { credentials: 'include' });
+          if (res.status === 401) { openLoginGate('history'); return; }
+          if (!res.ok) { showAlert(feedbackEl, 'error', '无法加载历史请求记录，请稍后重试。'); return; }
+          const data = await res.json();
+          document.getElementById('hist-email').textContent = data.user.email;
+          document.getElementById('hist-uid').textContent = data.user.id;
+          document.getElementById('history-meta').hidden = false;
+
+          const items = data.exports || [];
+          if (!items.length) {
+            listEl.innerHTML = '<div class="subpage-row"><p class="subpage-row-desc">暂无历史隐私请求记录。您可以点击下方按钮提交新的个人数据导出请求。</p></div>';
+            return;
+          }
+          listEl.innerHTML = '';
+          items.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'subpage-row';
+            row.innerHTML = `
+              <div class="subpage-row-body">
+                <p class="subpage-row-title">个人数据导出 ${item.id.slice(0, 8)} &nbsp; ${statusBadge(item)}</p>
+                <p class="subpage-row-desc">申请时间：${item.createdAtFormatted}${item.completedAtFormatted ? ' · 完成时间：' + item.completedAtFormatted : ''}${item.expiresAtFormatted ? ' · 保留至：' + item.expiresAtFormatted : ''}</p>
+                ${item.errorMessage ? `<p class="subpage-row-desc" style="color:#8f221e">失败原因：${item.errorMessage}</p>` : ''}
+              </div>`;
+            if (item.status === 'completed' && !item.expired) {
+              const dlBtn = document.createElement('button');
+              dlBtn.type = 'button';
+              dlBtn.className = 'subpage-btn-outline';
+              dlBtn.textContent = '安全下载';
+              dlBtn.addEventListener('click', async () => {
+                setButtonLoading(dlBtn, true, '安全下载');
+                try {
+                  const dlRes = await fetch('/api/export-data?action=download&id=' + encodeURIComponent(item.id), { credentials: 'include' });
+                  const dlData = await dlRes.json().catch(() => ({}));
+                  if (!dlRes.ok || !dlData.downloadUrl) showAlert(feedbackEl, 'error', dlData.error || '无法生成安全下载链接，请重试。');
+                  else {
+                    showAlert(feedbackEl, 'success', '已生成 15 分钟有效期的私有安全下载链接，正在开始下载。');
+                    window.open(dlData.downloadUrl, '_blank', 'noopener,noreferrer');
+                  }
+                } catch { showAlert(feedbackEl, 'error', '网络异常，获取下载链接失败。'); }
+                finally { setButtonLoading(dlBtn, false, '安全下载'); }
+              });
+              row.appendChild(dlBtn);
+            }
+            listEl.appendChild(row);
+          });
+        } catch {
+          showAlert(feedbackEl, 'error', '网络异常，无法读取历史请求。');
+        }
+      }
+
+      async function openProtectedView(targetView, targetTab) {
+        bootEl.hidden = false;
+        const user = await checkSession();
+        if (!user) {
+          openLoginGate(targetView, targetTab);
+          return;
+        }
+        bootEl.hidden = true;
+        loginHost.hidden = true;
+        loginHost.innerHTML = '';
+        portalShell.hidden = false;
+        viewPolicy.hidden = true;
+
+        if (targetView === 'history') {
+          activeView = 'history';
+          viewHistory.hidden = false;
+          viewSubmit.hidden = true;
+          btnNavHistory.classList.add('is-active');
+          btnNavSubmit.classList.remove('is-active');
+          btnNavSubmit.classList.remove('is-primary');
+          history.replaceState(null, '', '/?view=history');
+          await loadHistoryData();
+        } else {
+          activeView = 'submit';
+          viewHistory.hidden = true;
+          viewSubmit.hidden = false;
+          btnNavHistory.classList.remove('is-active');
+          btnNavSubmit.classList.add('is-active');
+          btnNavSubmit.classList.add('is-primary');
+          document.getElementById('sub-email').textContent = user.email;
+          document.getElementById('sub-google').textContent = user.googleLinked ? '已关联 Google 登录' : '未关联 Google 登录';
+          document.getElementById('submit-meta').hidden = false;
+          document.getElementById('del-google-info').hidden = !user.googleLinked;
+          switchReqTab(targetTab || activeReqTab);
+          history.replaceState(null, '', '/?view=submit&tab=' + activeReqTab);
+        }
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      /* ========== 顶部与子视图按钮绑定 ========== */
+      document.getElementById('privacy-logo-link').addEventListener('click', (e) => {
+        e.preventDefault();
+        showPolicyView();
+      });
+      document.querySelectorAll('[data-go-policy]').forEach(btn => {
+        btn.addEventListener('click', showPolicyView);
+      });
+      btnNavHistory.addEventListener('click', () => openProtectedView('history'));
+      btnNavSubmit.addEventListener('click', () => openProtectedView('submit', 'export'));
+      document.getElementById('btn-hist-to-submit').addEventListener('click', () => openProtectedView('submit', 'export'));
+      btnNavLogout.addEventListener('click', () => window.GPAwaySubpageLogin.logout('/'));
+      document.querySelectorAll('[data-req-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchReqTab(btn.dataset.reqTab);
+          history.replaceState(null, '', '/?view=submit&tab=' + activeReqTab);
+        });
+      });
+
+      /* ========== 提交数据导出 ========== */
+      const reqExportBtn = document.getElementById('btn-request-export');
+      const exportFeedbackEl = document.getElementById('export-feedback');
+      reqExportBtn.addEventListener('click', async () => {
+        exportFeedbackEl.hidden = true;
+        setButtonLoading(reqExportBtn, true, '申请导出个人学业数据');
+        try {
+          const res = await fetch('/api/export-data', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.status === 401) { openLoginGate('submit', 'export'); return; }
+          if (!res.ok) showAlert(exportFeedbackEl, 'error', data.error || '导出请求失败，请稍后重试。');
+          else showAlert(exportFeedbackEl, 'success', '您的数据已导出完成并存入私有存储空间，同时已发送通知邮件至您的邮箱。请前往右上角「查看历史请求」获取安全下载链接。');
+        } catch {
+          showAlert(exportFeedbackEl, 'error', '网络异常，导出请求未完成。');
+        } finally {
+          setButtonLoading(reqExportBtn, false, '申请导出个人学业数据');
+        }
+      });
+
+      /* ========== 永久删除账号 ========== */
+      const delFeedbackEl = document.getElementById('del-feedback');
+      const delFormEl = document.getElementById('del-form');
+      const delCodeInput = document.getElementById('del-code');
+      const sendCodeBtn = document.getElementById('btn-send-code');
+      const confirmCheck = document.getElementById('del-confirm-check');
+      const deleteBtn = document.getElementById('btn-confirm-delete');
+      const delDoneEl = document.getElementById('del-done');
+
+      sendCodeBtn.addEventListener('click', async () => {
+        if (sendCodeBtn.disabled) return;
+        delFeedbackEl.hidden = true;
+        setButtonLoading(sendCodeBtn, true, '发送验证码');
+        try {
+          const res = await fetch('/api/delete-account', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ step: 'send-code' })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.status === 401) { openLoginGate('submit', 'delete'); return; }
+          if (!res.ok) { showAlert(delFeedbackEl, 'error', data.error || '发送验证码失败，请稍后重试。'); setButtonLoading(sendCodeBtn, false, '发送验证码'); return; }
+          showAlert(delFeedbackEl, 'success', '6 位数字验证码已发送至您的注册邮箱，5 分钟内有效。');
+          let left = 60;
+          sendCodeBtn.disabled = true;
+          sendCodeBtn.textContent = `${left} 秒后重发`;
+          cooldownTimer = setInterval(() => {
+            left--;
+            if (left <= 0) { clearInterval(cooldownTimer); sendCodeBtn.disabled = false; sendCodeBtn.textContent = '重新发送'; }
+            else sendCodeBtn.textContent = `${left} 秒后重发`;
+          }, 1000);
+        } catch {
+          showAlert(delFeedbackEl, 'error', '网络异常，未能发送验证码。');
+          setButtonLoading(sendCodeBtn, false, '发送验证码');
+        }
+      });
+
+      delFormEl.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (deleteBtn.disabled) return;
+        const code = delCodeInput.value.trim();
+        if (!/^\d{6}$/.test(code)) { showAlert(delFeedbackEl, 'error', '请输入 6 位数字邮箱验证码。'); return; }
+        if (!confirmCheck.checked) { showAlert(delFeedbackEl, 'error', '请先勾选二次确认框以确认永久删除账号。'); return; }
+        delFeedbackEl.hidden = true;
+        setButtonLoading(deleteBtn, true, '确认永久删除账号');
+        try {
+          const res = await fetch('/api/delete-account', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ step: 'confirm', code, confirmed: true })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.status === 401) { openLoginGate('submit', 'delete'); return; }
+          if (!res.ok) { showAlert(delFeedbackEl, 'error', data.error || '账号删除失败，请重试。'); setButtonLoading(deleteBtn, false, '确认永久删除账号'); return; }
+          try { localStorage.clear(); sessionStorage.clear(); } catch {}
+          delFormEl.hidden = true;
+          document.getElementById('del-google-info').hidden = true;
+          btnNavLogout.hidden = true;
+          let html = '<strong>您的 GPAway 账号已永久删除。</strong><br>云端学业数据、私有导出文件与本地登录状态已清除，删除完成通知已发送至您的邮箱。';
+          if (data.googleLinked) {
+            if (data.googleRevoke?.status === 'revoked') html += '<br><br><strong>Google 授权状态：</strong>已通过 Google 官方接口自动撤销授权。';
+            else html += `<br><br><strong>Google 授权状态：</strong>${data.googleRevoke?.detail || '未能自动撤销。'}<br>请前往 <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 第三方应用授权管理页面</a> 手动移除 GPAway。`;
+          }
+          delDoneEl.innerHTML = html;
+          delDoneEl.hidden = false;
+        } catch {
+          showAlert(delFeedbackEl, 'error', '网络异常，未能完成删除操作。');
+          setButtonLoading(deleteBtn, false, '确认永久删除账号');
+        }
+      });
+
+      /* ========== 初始路由同步 ========== */
+      const params = new URLSearchParams(location.search);
+      const initView = params.get('view');
+      const initTab = params.get('tab');
+      if (initView === 'history' || initView === 'submit') {
+        await openProtectedView(initView, initTab);
+      } else {
+        checkSession();
+        showPolicyView();
+      }
+    });
+  </script>
+</body>
+</html>
