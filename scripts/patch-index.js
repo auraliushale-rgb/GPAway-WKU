@@ -51,12 +51,12 @@ if (!html.includes('id="agreement-modal-check"')) {
     const newDialog = `<dialog id="agreement-dialog" aria-labelledby="agreement-title">
     <form id="agreement-form" novalidate>
       <header class="dialog-head">
-        <div><p class="kicker">协议版本 v2.0 · 生效日期 2026年12月6日</p><h2 id="agreement-title">服务条款与隐私权政策</h2></div>
+        <div><p class="kicker">生效日期：2026年12月6日</p><h2 id="agreement-title">服务条款与隐私权政策</h2></div>
       </header>
       <div class="dialog-body agreement-body">
         <p class="agreement-meta"><strong>请完整阅读以下《服务条款》与《隐私权政策》</strong> · <a href="https://terms.gpaway.cn/#terms" target="_blank" rel="noopener noreferrer">独立协议中心查看</a></p>
         <p>GPAway 是面向温州肯恩大学学生的独立学业规划平台，非学校官方系统，与温州肯恩大学及美国肯恩大学无隶属或官方授权关系。注册或首次登录前须完成 15 秒阅读并主动勾选同意。</p>
-        <h3 class="agreement-doc-heading">第一部分：GPAway 服务条款（v2.0）</h3>
+        <h3 class="agreement-doc-heading">第一部分：GPAway 服务条款</h3>
         <ol class="agreement-list">
           <li><strong>服务范围与非官方声明。</strong>GPAway 为温州肯恩大学学生提供美方/中方课程管理、GPA 与学分测算、培养计划对照、云端同步与数据导出辅助。平台结果仅供个人参考，不构成官方成绩单、选课批准或毕业认定，也不会写入学校教务系统。GPAway 当前尚未推出 AI 对话、AI 训练或付费订阅功能。</li>
           <li><strong>账号使用规范。</strong>请使用本人合法控制的电子邮箱或 Google 账号登录，妥善保管登录凭证与验证码。账号仅限个人非商业学业规划用途，禁止出售、共享账号、批量抓取、绕过安全限制或干扰平台正常秩序。</li>
@@ -66,9 +66,9 @@ if (!html.includes('id="agreement-modal-check"')) {
           <li><strong>责任限制与联系。</strong>平台按现有状态提供并尽合理努力维护，本条款不限制您依法享有的法定权利。支持：support@gpaway.cn；隐私：privacy@gpaway.cn。</li>
         </ol>
         <hr class="agreement-divider">
-        <h3 class="agreement-doc-heading">第二部分：GPAway 隐私权政策（v2.0）</h3>
+        <h3 class="agreement-doc-heading">第二部分：GPAway 隐私权政策</h3>
         <ol class="agreement-list">
-          <li><strong>个人信息收集。</strong>我们仅收集电子邮箱、系统用户 ID、协议确认版本及时间、登录会话与风控记录以及您主动填写的可选设置，不索取学校教务密码或 Cookie。</li>
+          <li><strong>个人信息收集。</strong>我们仅收集电子邮箱、系统用户 ID、协议确认时间记录、登录会话与风控记录以及您主动填写的可选设置，不索取学校教务密码或 Cookie。</li>
           <li><strong>Google 登录数据。</strong>使用 Google 登录时仅申请 <code>openid</code> 与 <code>email</code> 权限，仅获取身份标识与邮箱地址，不请求姓名和头像，绝不用于广告、出售或未披露用途。不长期存储 Google 令牌；删除账号时优先调用 Google 官方撤销接口，无法自动撤销时提供 Google 第三方应用管理入口供手动移除。</li>
           <li><strong>课程及成绩数据。</strong>仅用于个人 GPA 测算、云端同步与本人导出。管理员后台权限隔离，默认无权查看用户完整学业数据。当前未启用 AI 对话或 AI 训练功能。</li>
           <li><strong>存储位置与第三方服务商。</strong>数据库、认证与私有导出存储位于 Supabase（<code>ap-northeast-1</code>）；网站托管于 Vercel；事务邮件由 Resend 投递；Google 仅用于您主动选择的 Google 登录。</li>
@@ -78,7 +78,7 @@ if (!html.includes('id="agreement-modal-check"')) {
       <div class="agreement-modal-consent-row" id="agreement-modal-consent-row">
         <label class="agreement-modal-check-label">
           <input type="checkbox" id="agreement-modal-check" disabled>
-          <span>我已完整阅读并主动同意《GPAway 服务条款（v2.0）》和《GPAway 隐私权政策（v2.0）》</span>
+          <span>我已完整阅读并主动同意《GPAway 服务条款》和《GPAway 隐私权政策》</span>
         </label>
       </div>
       <div class="dialog-actions" id="agreement-register-actions">
