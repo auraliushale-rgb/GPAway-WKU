@@ -1,9 +1,12 @@
+const { applyCors } = require('./_lib/supabase');
+
 const redirectUri = 'https://gpaway.cn/';
 
 module.exports = async function googleExchange(request, response) {
-  response.setHeader('Cache-Control', 'no-store');
+  applyCors(request, response, 'POST, OPTIONS');
+  if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'POST') {
-    response.setHeader('Allow', 'POST');
+    response.setHeader('Allow', 'POST, OPTIONS');
     return response.status(405).end();
   }
   if (request.headers.origin !== new URL(redirectUri).origin) return response.status(403).end();
@@ -24,15 +27,28 @@ module.exports = async function googleExchange(request, response) {
       body: new URLSearchParams({
         client_id: clientId,
         client_secret: clientSecret,
-        code, code_verifier: verifier,
+        code,
+        code_verifier: verifier,
         redirect_uri: redirectUri,
         grant_type: 'authorization_code'
       }),
       signal: AbortSignal.timeout(12000)
     });
     if (!result.ok) return response.status(400).end();
-    const { id_token: idToken } = await result.json();
+    const payload = await result.json();
+    const idToken = payload?.id_token;
+    const accessToken = payload?.access_token;
+    const expiresIn = Number(payload?.expires_in) || 3500;
     if (typeof idToken !== 'string' || !idToken) return response.status(502).end();
+
+    if (typeof accessToken === 'string' && accessToken.length > 10 && accessToken.length < 4096) {
+      const maxAge = Math.max(60, Math.min(3500, Math.floor(expiresIn)));
+      response.setHeader(
+        'Set-Cookie',
+        `gpaway_google_at=${encodeURIComponent(accessToken)}; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`
+      );
+    }
+
     return response.json({ idToken });
   } catch {
     return response.status(502).end();
