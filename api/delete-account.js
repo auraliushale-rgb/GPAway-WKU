@@ -1,0 +1,238 @@
+const { createHmac, randomInt } = require('node:crypto');
+const { applyCors, parseCookies, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { sendAutomatedEmail, sendRawTransactionalEmail } = require('./_lib/email');
+
+const BUCKET = 'gpaway-exports';
+
+function hashDeleteCode(secret, userId, email, code) {
+  return createHmac('sha256', secret)
+    .update(JSON.stringify(['delete-account', userId, email.toLowerCase(), code]))
+    .digest('hex');
+}
+
+async function attemptGoogleRevocation(googleLinked, cookies) {
+  if (!googleLinked) {
+    return { status: 'not_applicable', detail: '账号未绑定 Google 登录。' };
+  }
+  const googleAccessToken = cookies.gpaway_google_at;
+  if (!googleAccessToken) {
+    return {
+      status: 'not_held_or_expired',
+      detail: 'GPAway 不长期存储 Google OAuth 令牌，当前会话无可用的 Google 令牌，请前往 Google 账号第三方应用授权页面手动移除。'
+    };
+  }
+  try {
+    const res = await fetch('https://oauth2.googleapis.com/revoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ token: googleAccessToken }),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (res.ok) {
+      return { status: 'revoked', detail: '已通过 Google 官方 Token Revocation 接口成功撤销授权。' };
+    }
+    const text = await res.text().catch(() => '');
+    return {
+      status: 'failed',
+      detail: `Google 撤销接口返回状态 ${res.status}${text ? '（令牌可能已过期）' : ''}，建议前往 Google 账号设置手动确认移除。`
+    };
+  } catch {
+    return {
+      status: 'failed',
+      detail: '连接 Google 撤销接口超时或失败，请前往 Google 账号第三方应用授权页面手动移除。'
+    };
+  }
+}
+
+async function cleanupUserExportFiles(env, userId) {
+  try {
+    const listRes = await fetch(new URL(`/storage/v1/object/list/${BUCKET}`, env.url), {
+      method: 'POST',
+      headers: {
+        apikey: env.serviceKey,
+        Authorization: 'Bearer ' + env.serviceKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ prefix: `${userId}/`, limit: 100 }),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!listRes.ok) return;
+    const files = await listRes.json();
+    if (!Array.isArray(files) || files.length === 0) return;
+    const paths = files.map(f => `${userId}/${f.name}`);
+    await fetch(new URL(`/storage/v1/object/${BUCKET}`, env.url), {
+      method: 'DELETE',
+      headers: {
+        apikey: env.serviceKey,
+        Authorization: 'Bearer ' + env.serviceKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ prefixes: paths }),
+      signal: AbortSignal.timeout(8000)
+    }).catch(() => {});
+  } catch {
+    // Best-effort cleanup
+  }
+}
+
+module.exports = async function deleteAccountHandler(request, response) {
+  applyCors(request, response, 'POST, OPTIONS');
+  if (request.method === 'OPTIONS') return response.status(204).end();
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'POST, OPTIONS');
+    return response.status(405).end();
+  }
+
+  const secret = process.env.GPAWAY_SUSPENDED_CODE_SECRET;
+  const mailKey = process.env.GPAWAY_RESEND_API_KEY;
+  if (!secret || !mailKey) return response.status(503).json({ error: '账号删除服务暂不可用。' });
+
+  const authResult = await getAuthenticatedUser(request);
+  if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
+  const { user, env } = authResult;
+  const cookies = parseCookies(request.headers.cookie);
+
+  const { step, code, confirmed } = request.body || {};
+  const now = Date.now();
+
+  try {
+    if (step === 'send-code') {
+      const existingRes = await supabaseRest(
+        env,
+        `/rest/v1/gpaway_deletion_codes?user_id=eq.${encodeURIComponent(user.id)}&limit=1`
+      );
+      const existing = existingRes.ok ? (await existingRes.json())?.[0] : null;
+      if (existing) {
+        const lastIssued = new Date(existing.issued_at).getTime();
+        if (now - lastIssued < 60_000) {
+          return response.status(429).json({ error: '验证码发送过于频繁，请 60 秒后重试。' });
+        }
+        const winStart = new Date(existing.window_start).getTime();
+        if (now - winStart < 3600_000 && existing.sent_count >= 5) {
+          return response.status(429).json({ error: '1 小时内发送次数已达上限，请稍后重试。' });
+        }
+      }
+
+      const token = String(randomInt(1000000)).padStart(6, '0');
+      const digest = hashDeleteCode(secret, user.id, user.email, token);
+      const withinHour = existing && (now - new Date(existing.window_start).getTime()) < 3600_000;
+
+      const upsertRes = await supabaseRest(env, '/rest/v1/gpaway_deletion_codes', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates' },
+        body: {
+          user_id: user.id,
+          email: user.email,
+          digest,
+          issued_at: new Date(now).toISOString(),
+          window_start: withinHour ? existing.window_start : new Date(now).toISOString(),
+          sent_count: withinHour ? (existing.sent_count || 0) + 1 : 1,
+          attempts: 0,
+          consumed: false
+        }
+      });
+      if (!upsertRes.ok) throw new Error('Code persistence failed');
+
+      await sendRawTransactionalEmail({
+        to: user.email,
+        subject: 'GPAway 账号永久删除验证码',
+        text: `您正在申请永久删除 GPAway 账号（${user.email}）。\n\n邮箱验证码：${token}\n验证码 5 分钟内有效。账号删除不可撤销，如非本人操作请忽略此邮件。\n\nGPAway 团队`
+      });
+
+      return response.json({ ok: true });
+    }
+
+    if (step !== 'confirm') {
+      return response.status(400).json({ error: '无效的操作步骤。' });
+    }
+    if (confirmed !== true) {
+      return response.status(400).json({ error: '请先主动二次确认永久删除账号。' });
+    }
+    if (typeof code !== 'string' || !/^\d{6}$/.test(code.trim())) {
+      return response.status(400).json({ error: '请输入 6 位数字邮箱验证码。' });
+    }
+
+    const codeRes = await supabaseRest(
+      env,
+      `/rest/v1/gpaway_deletion_codes?user_id=eq.${encodeURIComponent(user.id)}&limit=1`
+    );
+    const challenge = codeRes.ok ? (await codeRes.json())?.[0] : null;
+    if (!challenge || challenge.consumed || challenge.attempts >= 5 ||
+        now - new Date(challenge.issued_at).getTime() > 5 * 60_000) {
+      return response.status(400).json({ error: '验证码无效或已过期，请重新发送。' });
+    }
+
+    const submittedDigest = hashDeleteCode(secret, user.id, user.email, code.trim());
+    if (submittedDigest !== challenge.digest) {
+      await supabaseRest(env, `/rest/v1/gpaway_deletion_codes?user_id=eq.${encodeURIComponent(user.id)}`, {
+        method: 'PATCH',
+        body: { attempts: (challenge.attempts || 0) + 1 }
+      }).catch(() => {});
+      return response.status(400).json({ error: '验证码不正确，请重新输入。' });
+    }
+
+    await supabaseRest(env, `/rest/v1/gpaway_deletion_codes?user_id=eq.${encodeURIComponent(user.id)}`, {
+      method: 'PATCH',
+      body: { consumed: true }
+    }).catch(() => {});
+
+    const googleLinked = Boolean(user.identities?.some(i => i.provider === 'google'));
+    const googleRevoke = await attemptGoogleRevocation(googleLinked, cookies);
+
+    await cleanupUserExportFiles(env, user.id);
+
+    const delRes = await fetch(new URL(`/auth/v1/admin/users/${encodeURIComponent(user.id)}`, env.url), {
+      method: 'DELETE',
+      headers: {
+        apikey: env.serviceKey,
+        Authorization: 'Bearer ' + env.serviceKey
+      },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!delRes.ok) throw new Error('User deletion failed');
+
+    const deletedAt = new Date().toISOString();
+
+    await supabaseRest(env, '/rest/v1/gpaway_deletion_audit', {
+      method: 'POST',
+      body: {
+        deleted_at: deletedAt,
+        google_linked: googleLinked,
+        google_revoke_status: googleRevoke.status,
+        google_revoke_detail: googleRevoke.detail
+      }
+    }).catch(() => {});
+
+    response.setHeader('Set-Cookie', [
+      'gpaway_google_at=; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
+      'gpaway_at=; Path=/; Domain=.gpaway.cn; Secure; SameSite=Lax; Max-Age=0'
+    ]);
+
+    let googleRevokeNote = '您的账号未绑定 Google 登录。';
+    if (googleLinked) {
+      googleRevokeNote = googleRevoke.status === 'revoked'
+        ? '我们已通过 Google 官方接口自动撤销 GPAway 的 Google OAuth 授权。您也可随时访问 https://myaccount.google.com/connections 确认。'
+        : '由于 GPAway 不长期保存 Google OAuth 令牌，未能自动撤销 Google 第三方应用授权（仅退出 GPAway 不等同于撤销 Google 授权）。请前往 Google 账号第三方应用管理页面手动移除 GPAway：https://myaccount.google.com/connections';
+    }
+
+    await sendAutomatedEmail(env, {
+      eventKey: `account_deleted:${user.id}`,
+      eventType: 'account_deleted',
+      to: user.email,
+      variables: {
+        email: user.email,
+        deleted_at: formatBeijingTime(deletedAt),
+        google_revoke_note: googleRevokeNote
+      }
+    }).catch(() => {});
+
+    return response.json({
+      ok: true,
+      deletedAt,
+      googleLinked,
+      googleRevoke
+    });
+  } catch {
+    return response.status(503).json({ error: '账号删除过程中出现异常，请稍后重试。' });
+  }
+};
