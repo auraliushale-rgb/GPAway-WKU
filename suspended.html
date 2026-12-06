@@ -5,11 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>您的账号已暂停 · GPAway</title>
+  <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-compliance">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-compliance">
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-polish">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-polish">
 </head>
 <body class="gpaway-subpage">
+  <div class="lg-ambient-blobs" aria-hidden="true">
+    <span class="lg-blob lg-blob-1"></span>
+    <span class="lg-blob lg-blob-2"></span>
+    <span class="lg-blob lg-blob-3"></span>
+  </div>
   <header class="subpage-topbar">
     <a href="https://gpaway.cn/" class="subpage-logo" aria-label="GPAway">
       <img src="/assets/gpaway-logo.svg" alt="GPAway">
@@ -34,46 +41,27 @@
     <div class="subpage-box" aria-label="申诉流程说明">
       <div class="subpage-row">
         <span class="subpage-step-num" aria-hidden="true">1</span>
-        <div class="subpage-row-body">
-          <p class="subpage-row-title">提交申诉</p>
-          <p class="subpage-row-desc">请详细说明频繁更换专业的原因或其他异常操作</p>
-        </div>
+        <div class="subpage-row-body"><p class="subpage-row-title">提交申诉</p><p class="subpage-row-desc">请详细说明频繁更换专业的原因或其他异常操作</p></div>
       </div>
       <div class="subpage-row">
         <span class="subpage-step-num" aria-hidden="true">2</span>
-        <div class="subpage-row-body">
-          <p class="subpage-row-title">我们将审核您的账户活动。</p>
-          <p class="subpage-row-desc">一位GPAway团队成员会一并审核你的申诉请求和活动。</p>
-        </div>
+        <div class="subpage-row-body"><p class="subpage-row-title">我们将审核您的账户活动。</p><p class="subpage-row-desc">一位GPAway团队成员会一并审核你的申诉请求和活动。</p></div>
       </div>
       <div class="subpage-row">
         <span class="subpage-step-num" aria-hidden="true">3</span>
-        <div class="subpage-row-body">
-          <p class="subpage-row-title">申诉结果将会以电子邮件发放。</p>
-          <p class="subpage-row-desc">审核大约需要3天。</p>
-        </div>
+        <div class="subpage-row-body"><p class="subpage-row-title">申诉结果将会以电子邮件发放。</p><p class="subpage-row-desc">审核大约需要3天。</p></div>
       </div>
     </div>
     <a id="btn-go-appeal" href="https://appeal.gpaway.cn/" class="subpage-btn-black">提交申诉</a>
     <div class="subpage-box" style="margin-top: 22px;" aria-label="数据与账号操作">
       <a id="link-go-export" href="https://export.gpaway.cn/" class="subpage-row subpage-row-link">
-        <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/>
-        </svg>
-        <div class="subpage-row-body">
-          <p class="subpage-row-title">导出您的数据</p>
-          <p class="subpage-row-desc">我们会将你的学业数据打包导出以供下载。这可能需要一些时间才能完成。</p>
-        </div>
+        <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
+        <div class="subpage-row-body"><p class="subpage-row-title">导出您的数据</p><p class="subpage-row-desc">我们会将你的学业数据打包导出以供下载。这可能需要一些时间才能完成。</p></div>
         <span class="subpage-row-arrow" aria-hidden="true">›</span>
       </a>
       <a id="link-go-delete" href="https://delete.gpaway.cn/" class="subpage-row subpage-row-link">
-        <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/>
-        </svg>
-        <div class="subpage-row-body">
-          <p class="subpage-row-title">删除您的账号</p>
-          <p class="subpage-row-desc">您可以永久删除您的账户和数据。此操作无法撤销。</p>
-        </div>
+        <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        <div class="subpage-row-body"><p class="subpage-row-title">删除您的账号</p><p class="subpage-row-desc">您可以永久删除您的账户和数据。此操作无法撤销。</p></div>
         <span class="subpage-row-arrow" aria-hidden="true">›</span>
       </a>
     </div>
