@@ -48,6 +48,16 @@ function syncSessionCookie(session) {
   }
 }
 
+function isThirdPartyAuthUser(user) {
+  if (!user) return false;
+  const primaryProvider = user.app_metadata?.provider || '';
+  if (primaryProvider && primaryProvider !== 'email') return true;
+  const providers = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [];
+  if (providers.some(p => p && p !== 'email') && !providers.includes('email')) return true;
+  const identities = Array.isArray(user.identities) ? user.identities : [];
+  return identities.length > 0 && !identities.some(i => i.provider === 'email');
+}
+
 function notify(message) {
   window.__gpawayAnnounce?.(message);
 }
@@ -162,6 +172,7 @@ async function attach(user, session) {
   const equivalent = remote && synced && sameState(JSON.parse(remote), JSON.parse(synced));
   active = {
     id: user.id,
+    isThirdParty: isThirdPartyAuthUser(user),
     storageKey,
     syncKey,
     synced,
@@ -174,6 +185,7 @@ async function attach(user, session) {
     active.synced = remote;
   }
   window.__gpawayEnterCloud({ keyId, username: user.email || '云端账号', cloud: true });
+  window.__gpawaySyncThirdPartyEmailUI?.(active.isThirdParty);
   window.__gpawaySetAuthBootLoading?.(false);
   if (!('gpaway_display_name' in metadata || 'gpaway_avatar' in metadata)) {
     const profile = JSON.parse(localStorage.getItem(profileKey) || '{}');
@@ -254,7 +266,8 @@ async function finishGoogleLogin(callback) {
   if (error || !data?.user) throw error || new Error('登录失败');
   if (data.session) syncSessionCookie(data.session);
   if (callback.returnTo) {
-    location.replace(callback.returnTo);
+    const sep = callback.returnTo.includes('?') ? '&' : '?';
+    location.replace(callback.returnTo + sep + '_from_auth=1');
     return;
   }
   await attach(data.user, data.session);
@@ -406,6 +419,9 @@ async function initialize() {
       if (result.error) throw result.error;
     },
     async requestEmailChange(email) {
+      if (active?.isThirdParty) {
+        throw new Error('第三方登录账号不支持直接修改邮箱。');
+      }
       const { data, error } = await client.auth.updateUser({ email }, { emailRedirectTo: redirect });
       if (error) throw error;
       return Date.parse(data.user?.email_change_sent_at) || Date.now();

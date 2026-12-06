@@ -30,7 +30,31 @@
     window.__gpawayAnnounce?.(msg);
   };
 
-  // 3. Ensure login button shows spinner while busy
+  // 3. Hide "修改邮箱" in Settings for third-party OAuth users (Google, etc.)
+  window.__gpawaySyncThirdPartyEmailUI = (isThirdParty) => {
+    window.__gpawayIsThirdPartyUser = Boolean(isThirdParty);
+    const editBtn = document.getElementById('profile-edit-email-btn');
+    const editForm = document.getElementById('profile-email-form');
+    if (editBtn) editBtn.hidden = Boolean(isThirdParty);
+    if (editForm && isThirdParty) {
+      editForm.hidden = true;
+      editForm.classList.remove('is-open');
+    }
+  };
+
+  // 4. Resume login page animation when returning from background tab
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && authPage && !authPage.hidden && !window.__gpawayActiveAccount) {
+      const sketchScene = document.getElementById('auth-scene-sketch');
+      const previewScene = document.getElementById('auth-scene-preview');
+      if (sketchScene && !sketchScene.classList.contains('is-active') && (!previewScene || !previewScene.classList.contains('is-active'))) {
+        sketchScene.classList.add('is-active');
+      }
+      window.dispatchEvent(new Event('resize'));
+    }
+  });
+
+  // 5. Ensure login button shows spinner while busy
   if (submitBtn && authForm) {
     const observer = new MutationObserver(() => {
       const busy = submitBtn.disabled && (submitBtn.textContent.trim() === '登录' || submitBtn.textContent.trim() === '继续');
@@ -41,7 +65,7 @@
     observer.observe(submitBtn, { attributes: true, attributeFilter: ['disabled'] });
   }
 
-  // 4. Detect browser Back from Google OAuth without authorizing -> show 登录失败
+  // 6. Detect browser Back from Google OAuth without authorizing -> show 登录失败
   let oauthPending = false;
   document.querySelectorAll('[data-auth-provider="google"]').forEach(btn => {
     btn.addEventListener('click', () => { oauthPending = true; });
@@ -54,7 +78,7 @@
     }
   });
 
-  // 5. Enforce explicit active checkbox after 15-second countdown in agreement modal
+  // 7. Enforce explicit active checkbox after 15-second countdown in agreement modal
   //    AND show 登录失败 if user clicks 暂不同意
   const agreeDialog = document.getElementById('agreement-dialog');
   const agreeConfirmBtn = document.getElementById('agreement-confirm-btn');
