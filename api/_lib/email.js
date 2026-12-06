@@ -5,6 +5,9 @@ const FROM_NO_REPLY = 'GPAway <no-reply@gpaway.cn>';
 const FROM_SUPPORT = 'GPAway 支持 <support@gpaway.cn>';
 const FROM_PRIVACY = 'GPAway 隐私事务 <privacy@gpaway.cn>';
 
+const SERIF_FONT = "'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif";
+const DEFAULT_SECURITY_NOTE = 'GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。';
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -14,30 +17,101 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-function wrapEmailLayout(title, bodyHtml, footerNote = '此邮件由 no-reply@gpaway.cn 自动发送，请勿直接回复。') {
-  return `<!doctype html>
-<html lang="zh-CN">
+function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
+  const preheader = options.preheader || title;
+  const securityNote = options.securityNote || DEFAULT_SECURITY_NOTE;
+  const rawBody = options.rawBody === true;
+  const innerRows = rawBody
+    ? `<tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">${bodyRowsHtml}</td></tr>`
+    : bodyRowsHtml;
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escapeHtml(title)}</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>${escapeHtml(title)}</title>
+<!--[if mso]>
+<xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml>
+<![endif]-->
 </head>
-<body style="margin:0;background:#f9f6ef;color:#2d251e;font-family:'Times New Roman',SimSun,'Songti SC',serif">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f9f6ef">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:680px">
-        <tr><td style="padding:38px 28px 24px;font-size:16px;line-height:1.75">
-          <img src="https://gpaway.cn/assets/gpaway-email-wordmark.png" alt="GPAway" width="180" style="display:block;width:180px;max-width:100%;height:auto;margin:0 0 32px">
-          ${bodyHtml}
-          <p style="margin:24px 0 0">GPAway 团队</p>
-        </td></tr>
-        <tr><td style="padding:20px 28px;background:#f2ecdf;color:#675546;font-size:13px;line-height:1.7">
-          GPAway 是面向温州肯恩大学学生的独立学业规划平台，非学校官方系统，与温州肯恩大学及美国肯恩大学无隶属关系。<br>
-          ${footerNote}
-        </td></tr>
+<body style="margin:0; padding:0; width:100%; background-color:#f4efe3; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%;">
+
+<div style="display:none; font-size:1px; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all;">
+  ${escapeHtml(preheader)}
+</div>
+
+<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; background-color:#fcf9f2;">
+  <tr>
+    <td align="center" style="padding:52px 24px 48px 24px; background-color:#fcf9f2;">
+      <!--[if mso]>
+      <table role="presentation" width="500" align="center" border="0" cellspacing="0" cellpadding="0"><tr><td>
+      <![endif]-->
+      <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; max-width:500px;">
+        <tr>
+          <td align="left" style="padding:0 0 40px 0; font-family:Palatino, 'Palatino Linotype', 'Book Antiqua', Baskerville, Georgia, 'Times New Roman', Times, serif; font-size:38px; line-height:46px; font-weight:normal; letter-spacing:0; color:#2a2118; mso-line-height-rule:exactly;">
+            GPAway
+          </td>
+        </tr>
+        <tr>
+          <td align="left" style="padding:0 0 18px 0; font-family:${SERIF_FONT}; font-size:24px; line-height:34px; color:#2a2118; font-weight:normal; letter-spacing:3px;">
+            ${escapeHtml(title)}
+          </td>
+        </tr>
+        <tr>
+          <td align="left" style="padding:0 0 4px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">
+            尊敬的用户：
+          </td>
+        </tr>
+        ${innerRows}
+        <tr>
+          <td align="left" style="padding:36px 0 40px 0; font-family:${SERIF_FONT}; font-size:14px; line-height:26px; color:#5c5040;">
+            ${escapeHtml(securityNote)}
+          </td>
+        </tr>
+        <tr>
+          <td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:14px; line-height:24px; color:#4a3f32; letter-spacing:1px;">
+            GPAway 团队
+          </td>
+        </tr>
       </table>
-    </td></tr>
-  </table>
+      <!--[if mso]>
+      </td></tr></table>
+      <![endif]-->
+    </td>
+  </tr>
+</table>
+
+<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; background-color:#f4efe3;">
+  <tr>
+    <td align="center" style="padding:26px 24px 34px 24px; background-color:#f4efe3;">
+      <!--[if mso]>
+      <table role="presentation" width="500" align="center" border="0" cellspacing="0" cellpadding="0"><tr><td>
+      <![endif]-->
+      <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; max-width:500px;">
+        <tr>
+          <td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#6f634b;">
+            GPAway 是面向温州肯恩大学学生的独立学业管理工具，与温州肯恩大学及美国肯恩大学无隶属关系，未获校方授权或背书。
+          </td>
+        </tr>
+        <tr>
+          <td align="left" style="padding:8px 0 0 0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#6f634b;">
+            此邮件由系统自动发送（no-reply@gpaway.cn），请勿直接回复。
+          </td>
+        </tr>
+      </table>
+      <!--[if mso]>
+      </td></tr></table>
+      <![endif]-->
+    </td>
+  </tr>
+</table>
+
 </body>
 </html>`;
 }
@@ -46,127 +120,141 @@ const DEFAULT_TEMPLATES = {
   account_suspended: {
     display_name: '账号暂停通知',
     from_address: FROM_NO_REPLY,
-    subject: '您的 GPAway 账号已暂停',
-    variables: ['email', 'suspended_at', 'reason', 'suspended_url', 'appeal_url', 'terms_url'],
+    subject: '您的账号已被暂停',
+    variables: ['email'],
     html_body: wrapEmailLayout(
-      '您的 GPAway 账号已暂停',
-      `<h1 style="margin:0 0 20px;font-size:28px;font-weight:400;line-height:1.3">您的账号已暂停</h1>
-      <p style="margin:0 0 14px">您好（<strong>{{email}}</strong>）：</p>
-      <p style="margin:0 0 18px">我们的自动化系统检测到您在 1 个月内频繁更换了专业三次，这违反了我们的<a href="{{terms_url}}" style="color:#2d251e">服务条款</a>，所以我们已于 <strong>{{suspended_at}}</strong> 暂停了您的账号。您的原有学业数据仍安全保存。</p>
-      <p style="margin:0 0 20px">您可以随时提交申诉，一位 GPAway 团队成员将审核您的申诉请求与账户活动，审核大约需要 3 天。暂停期间您仍可导出数据或删除账号。</p>
-      <p style="margin:0 0 20px"><a href="{{appeal_url}}" style="display:inline-block;background:#1d1f24;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:8px">提交申诉</a></p>
-      <p style="margin:0;color:#675546;font-size:14px">查看账号状态：<a href="{{suspended_url}}" style="color:#675546">{{suspended_url}}</a></p>`
+      '您的账号已被暂停',
+      `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您的 GPAway 账号已被暂停。账号邮箱：</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">我们的自动化程序检测到该账号的使用行为违反了 GPAway 的用户协议。账号暂停期间，您将无法继续使用相关服务。</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">如果您认为这是误判，可以提交申诉。请点击下方按钮，在申诉页面填写账号邮箱和申诉理由。</td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="https://appeal.gpaway.cn/" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">提交申诉</a></td></tr>`,
+      {
+        preheader: '您的 GPAway 账号已被暂停，如有异议可提交申诉。',
+        securityNote: '申诉时请勿提供任何密码或验证码。GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。'
+      }
     )
   },
   appeal_submitted: {
     display_name: '申诉提交通知',
     from_address: FROM_NO_REPLY,
-    subject: '我们已收到您的 GPAway 账号申诉',
-    variables: ['email', 'appeal_id', 'submitted_at', 'suspended_at', 'appeal_url'],
+    subject: '已收到您的申诉',
+    variables: ['email'],
     html_body: wrapEmailLayout(
-      '我们已收到您的 GPAway 账号申诉',
-      `<h1 style="margin:0 0 20px;font-size:28px;font-weight:400;line-height:1.3">已收到您的申诉请求</h1>
-      <p style="margin:0 0 14px">您好（<strong>{{email}}</strong>）：</p>
-      <p style="margin:0 0 16px">我们已于 <strong>{{submitted_at}}</strong> 收到您的账号暂停申诉（编号：<code>{{appeal_id}}</code>）。</p>
-      <p style="margin:0 0 16px">一位 GPAway 团队成员将一并审核您的申诉说明与账户活动记录，审核大约需要 3 天。审核完成后，我们会第一时间通过电子邮件通知您结果。</p>
-      <p style="margin:0;color:#675546;font-size:14px">如有补充说明，请联系 support@gpaway.cn。</p>`
+      '已收到您的申诉',
+      `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">我们已收到您对以下 GPAway 账号的申诉：</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">我们会复核您的申诉，处理结果将发送到此邮箱。复核期间，账号将保持暂停状态，您无需重复提交。</td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">如果您没有提交过申诉，请发送邮件至 support@gpaway.cn。</td></tr>`,
+      { preheader: '我们已收到您的账号申诉，处理结果将通过邮件通知。' }
     )
   },
   appeal_approved: {
     display_name: '申诉通过通知',
     from_address: FROM_NO_REPLY,
-    subject: '您的 GPAway 账号申诉已通过',
-    variables: ['email', 'appeal_id', 'reviewed_at', 'decision_note', 'login_url'],
+    subject: '申诉已通过',
+    variables: ['email'],
     html_body: wrapEmailLayout(
-      '您的 GPAway 账号申诉已通过',
-      `<h1 style="margin:0 0 20px;font-size:28px;font-weight:400;line-height:1.3">您的申诉已通过审核</h1>
-      <p style="margin:0 0 14px">您好（<strong>{{email}}</strong>）：</p>
-      <p style="margin:0 0 16px">经 GPAway 团队人工复核，您的申诉（编号：<code>{{appeal_id}}</code>）已于 <strong>{{reviewed_at}}</strong> 审核通过。</p>
-      <p style="margin:0 0 18px">审核备注：{{decision_note}}</p>
-      <p style="margin:0 0 20px"><a href="{{login_url}}" style="display:inline-block;background:#1d1f24;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:8px">返回 GPAway</a></p>`
+      '申诉已通过',
+      `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">经复核，我们已通过您对以下 GPAway 账号的申诉：</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">此前的暂停决定已被撤销。账号恢复后，我们会另发邮件通知您。对此给您带来的不便，我们深表歉意。</td></tr>`,
+      { preheader: '您的账号申诉已通过。' }
     )
   },
   appeal_rejected: {
     display_name: '申诉拒绝通知',
     from_address: FROM_NO_REPLY,
-    subject: '关于您的 GPAway 账号申诉审核结果',
-    variables: ['email', 'appeal_id', 'reviewed_at', 'decision_reason', 'export_url', 'delete_url'],
+    subject: '申诉未通过',
+    variables: ['email'],
     html_body: wrapEmailLayout(
-      '关于您的 GPAway 账号申诉审核结果',
-      `<h1 style="margin:0 0 20px;font-size:28px;font-weight:400;line-height:1.3">申诉审核结果通知</h1>
-      <p style="margin:0 0 14px">您好（<strong>{{email}}</strong>）：</p>
-      <p style="margin:0 0 16px">经 GPAway 团队人工复核，您的申诉（编号：<code>{{appeal_id}}</code>）于 <strong>{{reviewed_at}}</strong> 未获通过，账号目前维持暂停状态。</p>
-      <p style="margin:0 0 18px">审核说明：{{decision_reason}}</p>
-      <p style="margin:0 0 16px">在账号暂停期间，您仍可随时<a href="{{export_url}}" style="color:#2d251e">导出您的学业数据</a>或<a href="{{delete_url}}" style="color:#2d251e">永久删除您的账号</a>。如有疑问请联系 support@gpaway.cn。</p>`
+      '申诉未通过',
+      `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">经复核，您对以下 GPAway 账号提交的申诉未获通过：</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">我们维持此前的暂停决定，该账号将继续保持暂停状态。</td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">如果您有新的情况或补充材料，可以发送邮件至 support@gpaway.cn，并写明账号邮箱。</td></tr>`,
+      {
+        preheader: '您的账号申诉未通过，账号将继续保持暂停。',
+        securityNote: '申诉时请勿提供任何密码或验证码。GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。'
+      }
     )
   },
   account_restored: {
     display_name: '账号恢复通知',
     from_address: FROM_NO_REPLY,
-    subject: '您的 GPAway 账号已恢复正常使用',
-    variables: ['email', 'restored_at', 'login_url'],
+    subject: '账号已恢复',
+    variables: ['email'],
     html_body: wrapEmailLayout(
-      '您的 GPAway 账号已恢复正常使用',
-      `<h1 style="margin:0 0 20px;font-size:28px;font-weight:400;line-height:1.3">您的账号已恢复</h1>
-      <p style="margin:0 0 14px">您好（<strong>{{email}}</strong>）：</p>
-      <p style="margin:0 0 16px">您的 GPAway 账号已于 <strong>{{restored_at}}</strong> 解除暂停状态，您原有保存的学业数据保持完整。请合理使用专业更换功能并遵守服务条款。</p>
-      <p style="margin:0 0 20px"><a href="{{login_url}}" style="display:inline-block;background:#1d1f24;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:8px">立即登录 GPAway</a></p>`
+      '账号已恢复',
+      `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您的 GPAway 账号已恢复正常。账号邮箱：</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您现在可以重新登录并继续使用 GPAway。</td></tr>`,
+      { preheader: '您的 GPAway 账号已恢复正常。' }
     )
   },
   export_completed: {
     display_name: '数据导出完成通知',
     from_address: FROM_NO_REPLY,
-    subject: '您的 GPAway 学业数据已导出完成',
-    variables: ['email', 'export_id', 'completed_at', 'expires_at', 'export_url'],
+    subject: '数据导出已完成',
+    variables: ['email', 'expires_at'],
     html_body: wrapEmailLayout(
-      '您的 GPAway 学业数据已导出完成',
-      `<h1 style="margin:0 0 20px;font-size:28px;font-weight:400;line-height:1.3">您的数据导出已完成</h1>
-      <p style="margin:0 0 14px">您好（<strong>{{email}}</strong>）：</p>
-      <p style="margin:0 0 16px">您申请的学业数据导出任务（编号：<code>{{export_id}}</code>）已于 <strong>{{completed_at}}</strong> 打包完成。</p>
-      <p style="margin:0 0 18px">出于安全考虑，导出文件存放在私有存储空间，请登录数据导出中心获取有时效的安全下载链接。该导出包将保留至 <strong>{{expires_at}}</strong>。</p>
-      <p style="margin:0 0 20px"><a href="{{export_url}}" style="display:inline-block;background:#1d1f24;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:8px">前往下载数据</a></p>`
+      '数据导出已完成',
+      `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您申请导出的 GPAway 账号数据已准备好。账号邮箱：</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">请在下方下载导出文件：</td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="https://export.gpaway.cn/" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">下载数据</a></td></tr>
+      <tr><td align="left" style="padding:10px 0 0 0; font-family:${SERIF_FONT}; font-size:13px; line-height:24px; color:#7a6e5a; word-break:break-all;">下载链接将于 {{expires_at}} 失效。</td></tr>`,
+      {
+        preheader: '您的数据导出文件已准备好，请在有效期内下载。',
+        securityNote: '导出文件包含您的个人数据，请妥善保管，请勿转发下载链接。如果这不是您本人的操作，请立即修改密码，并发送邮件至 support@gpaway.cn。GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。'
+      }
     )
   },
   export_failed: {
     display_name: '数据导出失败通知',
     from_address: FROM_NO_REPLY,
-    subject: '您的 GPAway 学业数据导出未能完成',
-    variables: ['email', 'export_id', 'failed_at', 'error_message', 'export_url'],
+    subject: '数据导出失败',
+    variables: ['email'],
     html_body: wrapEmailLayout(
-      '您的 GPAway 学业数据导出未能完成',
-      `<h1 style="margin:0 0 20px;font-size:28px;font-weight:400;line-height:1.3">数据导出处理失败</h1>
-      <p style="margin:0 0 14px">您好（<strong>{{email}}</strong>）：</p>
-      <p style="margin:0 0 16px">很抱歉，您的数据导出请求（编号：<code>{{export_id}}</code>）在 <strong>{{failed_at}}</strong> 处理时出现异常：{{error_message}}</p>
-      <p style="margin:0 0 20px">您可以重新提交导出请求，或联系 privacy@gpaway.cn 获取协助。</p>
-      <p style="margin:0 0 20px"><a href="{{export_url}}" style="display:inline-block;background:#1d1f24;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:8px">重新发起导出</a></p>`
+      '数据导出失败',
+      `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您申请导出的 GPAway 账号数据未能生成。账号邮箱：</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">这可能是系统临时出错导致的。请稍后回到 GPAway，在「设置」中重新申请导出。</td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">如果多次失败，请发送邮件至 support@gpaway.cn，并写明账号邮箱。</td></tr>`,
+      { preheader: '您的数据导出未能完成，请稍后重试。' }
     )
   },
   account_deleted: {
     display_name: '账号删除完成通知',
     from_address: FROM_NO_REPLY,
-    subject: '您的 GPAway 账号已永久删除',
-    variables: ['email', 'deleted_at', 'google_revoke_note'],
+    subject: '账号已删除',
+    variables: ['email'],
     html_body: wrapEmailLayout(
-      '您的 GPAway 账号已永久删除',
-      `<h1 style="margin:0 0 20px;font-size:28px;font-weight:400;line-height:1.3">您的账号已永久删除</h1>
-      <p style="margin:0 0 14px">您好（<strong>{{email}}</strong>）：</p>
-      <p style="margin:0 0 16px">您的 GPAway 账号及相关云端学业数据、导出文件和个人设置已于 <strong>{{deleted_at}}</strong> 永久删除，此操作不可撤销。</p>
-      <p style="margin:0 0 18px">{{google_revoke_note}}</p>
-      <p style="margin:0;color:#675546;font-size:14px">如有隐私相关疑问，请联系 privacy@gpaway.cn。</p>`
+      '账号已删除',
+      `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您的 GPAway 账号及云端数据已按您的请求删除。账号邮箱：</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">此操作无法撤销。如需继续使用 GPAway，您可以使用同一邮箱重新注册新账号，但无法找回已删除的数据。</td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">数据与隐私相关问题，请发送邮件至 privacy@gpaway.cn。</td></tr>`,
+      {
+        preheader: '您的 GPAway 账号已删除。',
+        securityNote: '如果这不是您本人的操作，请立即发送邮件至 support@gpaway.cn。GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。'
+      }
     )
   },
   terms_updated: {
     display_name: '重要协议更新通知',
     from_address: FROM_NO_REPLY,
-    subject: 'GPAway 服务条款与隐私权政策重要更新通知',
-    variables: ['email', 'terms_version', 'effective_date', 'summary', 'terms_url', 'privacy_url'],
+    subject: '重要协议更新',
+    variables: ['effective_date', 'summary'],
     html_body: wrapEmailLayout(
-      'GPAway 服务条款与隐私权政策重要更新通知',
-      `<h1 style="margin:0 0 20px;font-size:28px;font-weight:400;line-height:1.3">协议重要更新通知</h1>
-      <p style="margin:0 0 14px">您好（<strong>{{email}}</strong>）：</p>
-      <p style="margin:0 0 16px">GPAway 已更新《服务条款》及《隐私权政策》（版本：<strong>{{terms_version}}</strong>，生效日期：<strong>{{effective_date}}</strong>）。</p>
-      <p style="margin:0 0 18px">更新要点：{{summary}}</p>
-      <p style="margin:0 0 20px"><a href="{{terms_url}}" style="display:inline-block;background:#1d1f24;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:8px;margin-right:10px">查看服务条款</a> <a href="{{privacy_url}}" style="display:inline-block;border:1px solid #1d1f24;color:#1d1f24;padding:11px 22px;text-decoration:none;border-radius:8px">查看隐私权政策</a></p>`
+      '重要协议更新',
+      `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">我们更新了 GPAway 的用户协议和免责声明，新条款将于 {{effective_date}} 生效。</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">主要变更如下：</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{summary}}</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">请在生效前查阅完整条款：</td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="https://terms.gpaway.cn/" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">查看完整条款</a></td></tr>
+      <tr><td align="left" style="padding:22px 0 0 0; font-family:${SERIF_FONT}; font-size:13px; line-height:24px; color:#7a6e5a;">生效日期之后继续使用 GPAway，即表示您同意更新后的条款。如果您不同意，可以在「设置」中删除账号。</td></tr>`,
+      { preheader: 'GPAway 的用户协议和免责声明即将更新，请查阅。' }
     )
   }
 };

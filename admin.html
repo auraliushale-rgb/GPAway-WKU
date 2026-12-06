@@ -30,8 +30,6 @@
     .admin-record-body { padding: 12px 16px; border-radius: 14px; background: rgba(255,255,255,0.68); box-shadow: var(--rim-control); font-size: 0.92rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
     .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .admin-inline-input { flex: 1; min-width: 220px; padding: 10px 14px; border: 1px solid rgba(46,48,54,0.12); border-radius: 14px; background: rgba(255,255,255,0.82); font-family: inherit; font-size: 0.9rem; }
-    .tpl-vars { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
-    .tpl-var-chip { font-family: ui-monospace, monospace; font-size: 0.78rem; padding: 2px 8px; border-radius: 8px; background: rgba(46,48,54,0.06); }
     .admin-filter-row { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
     .admin-filter-btn { appearance: none; border: none; background: rgba(255,255,255,0.58); box-shadow: var(--rim-control); padding: 6px 14px; border-radius: 999px; font-family: inherit; font-size: 0.84rem; color: var(--ink); cursor: pointer; transition: background 0.18s ease, color 0.18s ease; }
     .admin-filter-btn.is-active { background: #2E3036; color: #fff; }
@@ -136,7 +134,6 @@
         <div class="admin-seg" role="tablist">
           <button type="button" class="admin-seg-btn is-active" data-dash-tab="appeals">申诉请求 (<span id="count-appeals">0</span>)</button>
           <button type="button" class="admin-seg-btn" data-dash-tab="exports">导出数据请求 (<span id="count-exports">0</span>)</button>
-          <button type="button" class="admin-seg-btn" data-dash-tab="templates">邮件模板 (9)</button>
         </div>
         <button type="button" id="btn-refresh-dash" class="subpage-btn-outline" style="margin-left:auto;">刷新列表</button>
       </div>
@@ -159,13 +156,6 @@
           <button type="button" class="admin-filter-btn" data-filter-exports="processed">已处理</button>
         </div>
         <div id="exports-list" class="subpage-box"></div>
-      </div>
-
-      <div id="panel-templates" data-dash-panel="templates" hidden>
-        <div class="subpage-alert subpage-alert-info">
-          受管理员权限保护的自动化邮件模板管理入口。保存后将立即生效，发送时自动替换动态变量（如 <code>{{email}}</code>）。
-        </div>
-        <div id="templates-list" class="subpage-box"></div>
       </div>
     </main>
   </div>
@@ -219,7 +209,6 @@
       function switchDashTab(tab) {
         document.querySelectorAll('[data-dash-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.dashTab === tab));
         document.querySelectorAll('[data-dash-panel]').forEach(p => { p.hidden = p.dataset.dashPanel !== tab; });
-        if (tab === 'templates') loadTemplates();
       }
       document.querySelectorAll('[data-dash-tab]').forEach(btn => {
         btn.addEventListener('click', () => { history.replaceState(null, '', '#' + btn.dataset.dashTab); switchDashTab(btn.dataset.dashTab); });
@@ -343,52 +332,6 @@
         });
       }
 
-      async function loadTemplates() {
-        const container = document.getElementById('templates-list');
-        container.innerHTML = '<div class="admin-record"><div class="gp-loading-center"><span class="gp-spinner"></span><span>正在加载邮件模板…</span></div></div>';
-        try {
-          const res = await fetch('/api/admin?action=templates', { credentials: 'include' });
-          if (!res.ok) throw new Error('无法加载模板');
-          const data = await res.json();
-          container.innerHTML = '';
-          (data.templates || []).forEach(tpl => {
-            const row = document.createElement('div');
-            row.className = 'admin-record';
-            const varsHtml = (tpl.variables || []).map(v => `<span class="tpl-var-chip">{{${esc(v)}}}</span>`).join('');
-            row.innerHTML = `
-              <div class="admin-record-head">
-                <div>
-                  <strong>${esc(tpl.displayName)}</strong> (<code>${esc(tpl.eventType)}</code>)
-                  <div class="admin-record-meta">发件人：${esc(tpl.fromAddress)}${tpl.updatedBy ? ` · 最后修改：${esc(tpl.updatedBy)} (${esc(tpl.updatedAt)})` : ' · 当前使用默认模板'}</div>
-                </div>
-                <span class="subpage-badge ${tpl.customized ? 'subpage-badge-done' : 'subpage-badge-pending'}">${tpl.customized ? '已自定义' : '默认模板'}</span>
-              </div>
-              <div class="tpl-vars">${varsHtml}</div>`;
-            const subjInput = document.createElement('input');
-            subjInput.type = 'text'; subjInput.className = 'admin-inline-input'; subjInput.value = tpl.subject; subjInput.placeholder = '邮件主题';
-            const htmlArea = document.createElement('textarea');
-            htmlArea.rows = 6; htmlArea.style.cssText = 'width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid rgba(46,48,54,0.12);border-radius:14px;background:rgba(255,255,255,0.82);font-family:ui-monospace,monospace;font-size:0.84rem;';
-            htmlArea.value = tpl.htmlBody;
-            const saveBtn = document.createElement('button');
-            saveBtn.type = 'button'; saveBtn.className = 'subpage-btn-outline'; saveBtn.style.alignSelf = 'flex-start'; saveBtn.textContent = '保存模板';
-            saveBtn.addEventListener('click', async () => {
-              setBtnLoading(saveBtn, true, '保存中…');
-              try {
-                const saveRes = await fetch('/api/admin?action=save-template', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eventType: tpl.eventType, subject: subjInput.value, htmlBody: htmlArea.value, fromAddress: tpl.fromAddress }) });
-                const d = await saveRes.json().catch(() => ({}));
-                if (!saveRes.ok) throw new Error(d.error || '保存失败');
-                showDashAlert('success', `模板「${tpl.displayName}」已保存生效。`);
-                await loadTemplates();
-              } catch (err) { showDashAlert('error', err.message); setBtnLoading(saveBtn, false, '保存模板'); }
-            });
-            row.append(subjInput, htmlArea, saveBtn);
-            container.appendChild(row);
-          });
-        } catch (err) {
-          container.innerHTML = `<div class="admin-record"><p class="subpage-row-desc" style="color:#8f221e">${esc(err.message)}</p></div>`;
-        }
-      }
-
       async function loadDashboard() {
         const res = await fetch('/api/admin?action=dashboard', { credentials: 'include' });
         if (res.status === 401) { showAuthView(); return; }
@@ -400,8 +343,7 @@
         renderAppeals();
         renderExports();
         authSection.hidden = true; dashSection.hidden = false;
-        if (location.hash === '#templates') switchDashTab('templates');
-        else if (location.hash === '#exports') switchDashTab('exports');
+        if (location.hash === '#exports') switchDashTab('exports');
       }
 
       function showAuthView() { dashSection.hidden = true; authSection.hidden = false; }
