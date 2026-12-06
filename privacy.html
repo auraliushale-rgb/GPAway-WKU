@@ -7,12 +7,12 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v8">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v8">
-  <link rel="stylesheet" href="/assets/public-terms.css?v=20261206-v8">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v8">
-  <script src="/assets/auth-sketch.js?v=20261206-v8" defer></script>
-  <script src="/assets/subpage-auth.js?v=20261206-v8" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v9">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v9">
+  <link rel="stylesheet" href="/assets/public-terms.css?v=20261206-v9">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v9">
+  <script src="/assets/auth-sketch.js?v=20261206-v9" defer></script>
+  <script src="/assets/subpage-auth.js?v=20261206-v9" defer></script>
   <style>
     .privacy-heiti-title {
       font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Heiti SC", "Noto Sans SC", sans-serif !important;
@@ -125,7 +125,7 @@
     <span class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
   </div>
 
-  <!-- 身份验证视图（与主站 gpaway.cn 100% 同款，仅登录 + 隐私门户专属橙色手绘简笔画循环） -->
+  <!-- 身份验证视图（与主站 gpaway.cn 100% 同款，仅登录 + 隐私门户专属优雅手绘与双场景交替） -->
   <div id="privacy-login-host" hidden></div>
 
   <!-- 隐私门户主壳（顶部导航 + 政策首页 / 历史请求 / 提交请求） -->
@@ -148,11 +148,9 @@
         <nav class="terms-nav" aria-label="快捷入口">
           <button type="button" class="terms-nav-btn is-active" id="side-tab-policy">
             <span class="terms-nav-title">隐私门户说明</span>
-            <span class="terms-nav-sub">Privacy Portal Policy</span>
           </button>
           <a class="terms-nav-btn" href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
-            <span class="terms-nav-title">完整隐私权政策</span>
-            <span class="terms-nav-sub">Privacy Policy ↗</span>
+            <span class="terms-nav-title">完整隐私权政策 ↗</span>
           </a>
         </nav>
 
@@ -328,7 +326,6 @@
       let activeReqTab = 'export';
       let cooldownTimer = 0;
 
-      /* ========== 目录构建与滚动高亮（与协议中心一致） ========== */
       const tocList = document.getElementById('privacy-toc-list');
       const policySections = Array.from(document.querySelectorAll('#privacy-policy-article .terms-section[id]'));
       const tocLinks = new Map();
@@ -537,7 +534,6 @@
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
 
-      /* ========== 顶部与子视图按钮绑定 ========== */
       document.getElementById('privacy-logo-link').addEventListener('click', (e) => {
         e.preventDefault();
         showPolicyView();
@@ -556,7 +552,6 @@
         });
       });
 
-      /* ========== 提交数据导出 ========== */
       const reqExportBtn = document.getElementById('btn-request-export');
       const exportFeedbackEl = document.getElementById('export-feedback');
       reqExportBtn.addEventListener('click', async () => {
@@ -579,7 +574,6 @@
         }
       });
 
-      /* ========== 永久删除账号 ========== */
       const delFeedbackEl = document.getElementById('del-feedback');
       const delFormEl = document.getElementById('del-form');
       const delCodeInput = document.getElementById('del-code');
@@ -650,7 +644,6 @@
         }
       });
 
-      /* ========== 初始路由同步 ========== */
       const params = new URLSearchParams(location.search);
       const initView = params.get('view');
       const initTab = params.get('tab');
