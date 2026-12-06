@@ -4,7 +4,7 @@ const path = require('node:path');
 const rootDir = path.join(__dirname, '..');
 const indexPath = path.join(rootDir, 'index.html');
 const termsPath = path.join(rootDir, 'terms.html');
-const ASSET_VER = '20261206-v9';
+const ASSET_VER = '20261206-v10';
 
 let html = fs.readFileSync(indexPath, 'utf8');
 const termsHtml = fs.readFileSync(termsPath, 'utf8');
@@ -25,7 +25,6 @@ function extractArticleInner(source, articleId) {
 const fullTermsContent = extractArticleInner(termsHtml, 'panel-terms');
 const fullPrivacyContent = extractArticleInner(termsHtml, 'panel-privacy');
 
-/* 移除已删除的历史 account-support.css 引用并注入/更新合规样式 */
 html = html.replace(/\s*<link rel="stylesheet" href="\.\/assets\/account-support\.css">/g, '');
 if (!html.includes('compliance-overrides.css')) {
   html = html.replace(
@@ -136,7 +135,6 @@ html = html.replace(
   </script>`
 );
 
-/* 每次构建强制同步更新脚本版本号，避免浏览器命中旧版 cloud-account.js 缓存 */
 if (!html.includes('compliance-auth-patch.js')) {
   html = html.replace(
     /<script src="\.\/assets\/cloud-account\.js(?:\?v=[^"]+)?" defer><\/script>/,

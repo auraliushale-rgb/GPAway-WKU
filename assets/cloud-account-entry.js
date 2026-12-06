@@ -48,6 +48,19 @@ function syncSessionCookie(session) {
   }
 }
 
+function recordLoginEvent(user, explicitType) {
+  try {
+    const createdMs = Date.parse(user?.created_at || '');
+    const eventType = explicitType || (Number.isFinite(createdMs) && Date.now() - createdMs < 120_000 ? 'register' : 'login');
+    fetch('/api/account-status', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventType })
+    }).catch(() => {});
+  } catch {}
+}
+
 function isThirdPartyAuthUser(user) {
   if (!user) return false;
   const primaryProvider = user.app_metadata?.provider || '';
@@ -130,6 +143,8 @@ async function attach(user, session) {
     const { data } = await client.auth.getSession();
     if (data?.session) syncSessionCookie(data.session);
   }
+
+  recordLoginEvent(user);
 
   const { data: suspended, error: suspensionError } = await client.rpc('gpaway_is_suspended');
   if (suspensionError) throw suspensionError;
@@ -265,6 +280,7 @@ async function finishGoogleLogin(callback) {
   });
   if (error || !data?.user) throw error || new Error('登录失败');
   if (data.session) syncSessionCookie(data.session);
+  recordLoginEvent(data.user);
   if (callback.returnTo) {
     const sep = callback.returnTo.includes('?') ? '&' : '?';
     location.replace(callback.returnTo + sep + '_from_auth=1');
