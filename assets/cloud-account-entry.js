@@ -22,10 +22,10 @@ function getSubdomainUrl(sub, fallbackPath) {
   return fallbackPath;
 }
 
-function setSharedCookie(name, value, maxAgeSeconds = 60 * 60 * 24 * 7) {
+function setSharedCookie(name, value) {
   const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
   const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/${domainAttr}${secureAttr}; SameSite=Lax; Max-Age=${maxAgeSeconds}`;
+  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/${domainAttr}${secureAttr}; SameSite=Lax`;
 }
 
 function clearSharedCookie(name) {
@@ -36,8 +36,7 @@ function clearSharedCookie(name) {
 
 function syncSessionCookie(session) {
   if (session?.access_token) {
-    const ttl = Math.max(60, Math.min(60 * 60 * 24 * 7, Number(session.expires_in) || 3600));
-    setSharedCookie('gpaway_at', session.access_token, ttl);
+    setSharedCookie('gpaway_at', session.access_token);
   } else {
     clearSharedCookie('gpaway_at');
   }
@@ -129,6 +128,8 @@ async function attach(user, session) {
     if (!await window.__gpawayReadCloudAgreement()) {
       await client.auth.signOut({ scope: 'local' });
       clearSharedCookie('gpaway_at');
+      window.__gpawayRevealAuthPage?.();
+      window.__gpawayShowAuthError?.('登录失败');
       return;
     }
     await recordServerConsent();
@@ -207,14 +208,15 @@ function readGoogleCallback() {
   const saved = sessionStorage.getItem(googleRequestKey);
   sessionStorage.removeItem(googleRequestKey);
   const request = saved ? JSON.parse(saved) : null;
+  const returnTo = request?.returnTo || '';
   if (oauthError || request?.state !== state || !code || Date.now() - request.startedAt > 600_000) {
-    return { cancelled: true };
+    return { cancelled: true, returnTo };
   }
-  return { code, verifier: request.verifier, nonce: request.nonce };
+  return { code, verifier: request.verifier, nonce: request.nonce, returnTo };
 }
 
 async function finishGoogleLogin(callback) {
-  if (!callback.code) throw new Error('Google 授权已取消或已过期，请重试。');
+  if (!callback.code) throw new Error('登录失败');
   const response = await fetch('/api/google-exchange', {
     method: 'POST',
     credentials: 'include',
@@ -222,14 +224,19 @@ async function finishGoogleLogin(callback) {
     body: JSON.stringify({ code: callback.code, verifier: callback.verifier }),
     signal: AbortSignal.timeout(16000)
   });
-  if (!response.ok) throw new Error('Google 登录验证失败，请重试。');
+  if (!response.ok) throw new Error('登录失败');
   const { idToken } = await response.json();
   const { data, error } = await client.auth.signInWithIdToken({
     provider: 'google',
     token: idToken,
     nonce: callback.nonce
   });
-  if (error || !data?.user) throw error || new Error('Google 账号暂不可用，请重试。');
+  if (error || !data?.user) throw error || new Error('登录失败');
+  if (data.session) syncSessionCookie(data.session);
+  if (callback.returnTo) {
+    location.replace(callback.returnTo);
+    return;
+  }
   await attach(data.user, data.session);
 }
 
@@ -251,6 +258,7 @@ async function initialize() {
   client = createClient(config.url, config.key, {
     auth: {
       flowType: 'pkce',
+      storage: window.sessionStorage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: true
@@ -399,7 +407,7 @@ async function initialize() {
       if (error) throw error;
       return data.user?.email;
     },
-    async googleLoginUrl() {
+    async googleLoginUrl(returnTo = '') {
       if (!config.googleClientId || !config.googleRedirectUri || !window.crypto?.subtle) {
         throw new Error('Google sign-in unavailable');
       }
@@ -409,7 +417,7 @@ async function initialize() {
       const challenge = btoa(String.fromCharCode(...await sha256(verifier)))
         .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
       const googleNonce = Array.from(await sha256(nonce), byte => byte.toString(16).padStart(2, '0')).join('');
-      sessionStorage.setItem(googleRequestKey, JSON.stringify({ verifier, nonce, state, startedAt: Date.now() }));
+      sessionStorage.setItem(googleRequestKey, JSON.stringify({ verifier, nonce, state, returnTo, startedAt: Date.now() }));
       const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
       url.search = new URLSearchParams({
         client_id: config.googleClientId,
@@ -522,20 +530,43 @@ async function initialize() {
   }
   window.addEventListener('online', queueSave);
 
+  const initParams = new URLSearchParams(location.search);
+  if (initParams.get('google_login') === '1') {
+    const rawReturn = initParams.get('return_to') || '';
+    const allowedReturn = /^https:\/\/(appeal|export|delete)\.gpaway\.cn\//.test(rawReturn) ? rawReturn : '';
+    window.__gpawaySetAuthBootLoading?.(true, '正在前往 Google 登录…');
+    try {
+      const targetUrl = await window.__gpawayCloud.googleLoginUrl(allowedReturn);
+      location.replace(targetUrl);
+      return;
+    } catch {
+      if (allowedReturn) {
+        location.replace(allowedReturn + (allowedReturn.includes('?') ? '&' : '?') + 'auth_error=login_failed');
+        return;
+      }
+    }
+  }
+
   try {
     if (googleCallback) {
       try {
         await finishGoogleLogin(googleCallback);
       } catch (error) {
+        if (googleCallback.returnTo) {
+          const sep = googleCallback.returnTo.includes('?') ? '&' : '?';
+          location.replace(googleCallback.returnTo + sep + 'auth_error=login_failed');
+          return;
+        }
         window.__gpawaySetAuthBootLoading?.(false);
         window.__gpawayRevealAuthPage?.();
         if (error?.code === 'user_banned') redirectToSuspended();
-        else window.__gpawayShowAuthError?.(error?.message || 'Google 登录未完成，请重试。');
+        else window.__gpawayShowAuthError?.('登录失败');
       }
       return;
     }
 
     const { data: sessionData } = await client.auth.getSession();
+    if (!sessionData?.session) clearSharedCookie('gpaway_at');
     if (sessionData?.session) {
       window.__gpawaySetAuthBootLoading?.(true, '正在恢复登录状态…');
       syncSessionCookie(sessionData.session);
