@@ -42,9 +42,6 @@
       </svg>
       <h1 class="subpage-title">提交账号申诉</h1>
       <p class="subpage-lead">如果您的账号因触发自动化检测而被暂停，请填写下方申诉说明。系统已通过您当前的登录会话自动关联账号与暂停记录，无需额外邮箱验证。</p>
-      <div id="appeal-not-suspended" class="subpage-alert subpage-alert-success" hidden>
-        您的账号目前状态正常，未处于暂停状态。<a href="https://gpaway.cn/">返回 GPAway 主站</a>
-      </div>
       <div id="appeal-account-meta" class="subpage-meta-grid" hidden>
         <div class="subpage-meta-item"><small>关联账号</small><strong id="meta-email">—</strong></div>
         <div class="subpage-meta-item"><small>暂停原因</small><strong id="meta-reason">1个月内频繁更换专业三次</strong></div>
@@ -94,6 +91,7 @@
     window.addEventListener('DOMContentLoaded', async function () {
       window.GPAwaySubpageLogin.ensureTabSession();
       const isGpaway = location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
+      const homeUrl = isGpaway ? 'https://gpaway.cn/' : '/';
       if (!isGpaway) {
         document.getElementById('link-go-export').href = '/export.html';
         document.getElementById('link-go-delete').href = '/delete.html';
@@ -102,7 +100,6 @@
       const bootEl = document.getElementById('subpage-boot');
       const loginHost = document.getElementById('subpage-login-host');
       const contentWrap = document.getElementById('subpage-content-wrap');
-      const notSuspEl = document.getElementById('appeal-not-suspended');
       const metaEl = document.getElementById('appeal-account-meta');
       const existingEl = document.getElementById('appeal-existing');
       const feedbackEl = document.getElementById('appeal-feedback');
@@ -132,11 +129,15 @@
         try {
           const res = await fetch('/api/appeal', { credentials: 'include' });
           if (res.status === 401) { showLogin(); return; }
+          if (!res.ok) { location.replace(homeUrl); return; }
+          const data = await res.json();
+          /* 账号未被暂停：严禁进入申诉页面，直接跳回主站 */
+          if (!data?.suspension) {
+            location.replace(homeUrl);
+            return;
+          }
           bootEl.hidden = true;
           contentWrap.hidden = false;
-          if (!res.ok) { showFeedback('error', '无法加载申诉状态，请刷新页面重试。'); return; }
-          const data = await res.json();
-          if (!data.suspension) { notSuspEl.hidden = false; return; }
           document.getElementById('meta-email').textContent = data.user.email;
           document.getElementById('meta-reason').textContent = data.suspension.reason === 'repeat_major_change' ? '1个月内频繁更换专业三次' : data.suspension.reason;
           document.getElementById('meta-time').textContent = data.suspension.suspendedAtFormatted;
