@@ -8,8 +8,9 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-polish">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-polish">
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v3">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v3">
+  <script src="/assets/subpage-auth.js?v=20261206-v3" defer></script>
 </head>
 <body class="gpaway-subpage">
   <div class="lg-ambient-blobs" aria-hidden="true">
@@ -17,80 +18,81 @@
     <span class="lg-blob lg-blob-2"></span>
     <span class="lg-blob lg-blob-3"></span>
   </div>
-  <header class="subpage-topbar">
-    <a href="https://gpaway.cn/" class="subpage-logo" aria-label="GPAway">
-      <img src="/assets/gpaway-logo.svg" alt="GPAway">
-    </a>
-  </header>
-  <main class="subpage-main">
-    <svg class="subpage-icon-top" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/>
-    </svg>
-    <h1 class="subpage-title">提交账号申诉</h1>
-    <p class="subpage-lead">如果您的账号因触发自动化检测而被暂停，请填写下方申诉说明。系统已通过您当前的登录会话自动关联账号与暂停记录，无需额外邮箱验证。</p>
-    <div id="appeal-loading" class="gp-loading-center">
-      <span class="gp-spinner" aria-hidden="true"></span>
-      <span>正在验证当前会话与暂停记录…</span>
-    </div>
-    <div id="appeal-auth-error" class="subpage-alert subpage-alert-warn" hidden>
-      请先登录您的 GPAway 账号以自动关联暂停记录。<a href="https://gpaway.cn/">前往登录</a>
-    </div>
-    <div id="appeal-not-suspended" class="subpage-alert subpage-alert-success" hidden>
-      您的账号目前状态正常，未处于暂停状态。<a href="https://gpaway.cn/">返回 GPAway 主站</a>
-    </div>
-    <div id="appeal-account-meta" class="subpage-meta-grid" hidden>
-      <div class="subpage-meta-item"><small>关联账号</small><strong id="meta-email">—</strong></div>
-      <div class="subpage-meta-item"><small>暂停原因</small><strong id="meta-reason">1个月内频繁更换专业三次</strong></div>
-      <div class="subpage-meta-item"><small>暂停时间</small><strong id="meta-time">—</strong></div>
-    </div>
-    <div class="subpage-box" aria-label="申诉处理流程">
-      <div class="subpage-row">
-        <span class="subpage-step-num" aria-hidden="true">1</span>
-        <div class="subpage-row-body"><p class="subpage-row-title">填写申诉原因</p><p class="subpage-row-desc">请详细说明频繁更换专业的原因或其他异常操作，以便团队准确核实。</p></div>
-      </div>
-      <div class="subpage-row">
-        <span class="subpage-step-num" aria-hidden="true">2</span>
-        <div class="subpage-row-body"><p class="subpage-row-title">GPAway 团队人工审核</p><p class="subpage-row-desc">一位 GPAway 团队成员会一并审核您的申诉请求和账户活动记录。</p></div>
-      </div>
-      <div class="subpage-row">
-        <span class="subpage-step-num" aria-hidden="true">3</span>
-        <div class="subpage-row-body"><p class="subpage-row-title">邮件通知审核结果</p><p class="subpage-row-desc">审核大约需要 3 天，通过后将立即恢复账号，结果将发送至您的注册邮箱。</p></div>
-      </div>
-    </div>
-    <div id="appeal-existing" class="subpage-alert subpage-alert-success" hidden></div>
-    <div id="appeal-feedback" class="subpage-alert" hidden></div>
-    <form id="appeal-form" class="subpage-form" hidden novalidate>
-      <div class="subpage-field">
-        <label for="appeal-reason">申诉原因说明</label>
-        <textarea id="appeal-reason" maxlength="4000" required placeholder="请详细说明您在 1 个月内多次更换专业的原因、是否为误操作或其他需要说明的情况（10–4000 字）…"></textarea>
-      </div>
-      <button type="submit" id="appeal-submit" class="subpage-btn-black">提交申诉</button>
-    </form>
-    <div class="subpage-box" style="margin-top: 28px;" aria-label="其他账号操作">
-      <a id="link-go-export" href="https://export.gpaway.cn/" class="subpage-row subpage-row-link">
-        <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
-        <div class="subpage-row-body"><p class="subpage-row-title">导出您的数据</p><p class="subpage-row-desc">我们会将你的学业数据打包导出以供下载。这可能需要一些时间才能完成。</p></div>
-        <span class="subpage-row-arrow" aria-hidden="true">›</span>
+  <div id="subpage-login-host" hidden></div>
+  <div id="subpage-content-wrap">
+    <header class="subpage-topbar">
+      <a href="https://gpaway.cn/" class="subpage-logo" aria-label="GPAway">
+        <img src="/assets/gpaway-logo.svg" alt="GPAway">
       </a>
-      <a id="link-go-delete" href="https://delete.gpaway.cn/" class="subpage-row subpage-row-link">
-        <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-        <div class="subpage-row-body"><p class="subpage-row-title">删除您的账号</p><p class="subpage-row-desc">您可以永久删除您的账户和数据。此操作无法撤销。</p></div>
-        <span class="subpage-row-arrow" aria-hidden="true">›</span>
-      </a>
-    </div>
-  </main>
-  <footer class="subpage-footer">
-    查看我们的<a href="https://terms.gpaway.cn/#terms">服务条款</a>和<a href="https://terms.gpaway.cn/#privacy">隐私权政策</a>，了解GPAway的使用范围。
-  </footer>
+    </header>
+    <main class="subpage-main">
+      <svg class="subpage-icon-top" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/>
+      </svg>
+      <h1 class="subpage-title">提交账号申诉</h1>
+      <p class="subpage-lead">如果您的账号因触发自动化检测而被暂停，请填写下方申诉说明。系统已通过您当前的登录会话自动关联账号与暂停记录，无需额外邮箱验证。</p>
+      <div id="appeal-loading" class="gp-loading-center">
+        <span class="gp-spinner" aria-hidden="true"></span>
+        <span>正在验证当前会话与暂停记录…</span>
+      </div>
+      <div id="appeal-not-suspended" class="subpage-alert subpage-alert-success" hidden>
+        您的账号目前状态正常，未处于暂停状态。<a href="https://gpaway.cn/">返回 GPAway 主站</a>
+      </div>
+      <div id="appeal-account-meta" class="subpage-meta-grid" hidden>
+        <div class="subpage-meta-item"><small>关联账号</small><strong id="meta-email">—</strong></div>
+        <div class="subpage-meta-item"><small>暂停原因</small><strong id="meta-reason">1个月内频繁更换专业三次</strong></div>
+        <div class="subpage-meta-item"><small>暂停时间</small><strong id="meta-time">—</strong></div>
+      </div>
+      <div class="subpage-box" aria-label="申诉处理流程">
+        <div class="subpage-row">
+          <span class="subpage-step-num" aria-hidden="true">1</span>
+          <div class="subpage-row-body"><p class="subpage-row-title">填写申诉原因</p><p class="subpage-row-desc">请详细说明频繁更换专业的原因或其他异常操作，以便团队准确核实。</p></div>
+        </div>
+        <div class="subpage-row">
+          <span class="subpage-step-num" aria-hidden="true">2</span>
+          <div class="subpage-row-body"><p class="subpage-row-title">GPAway 团队人工审核</p><p class="subpage-row-desc">一位 GPAway 团队成员会一并审核您的申诉请求和账户活动记录。</p></div>
+        </div>
+        <div class="subpage-row">
+          <span class="subpage-step-num" aria-hidden="true">3</span>
+          <div class="subpage-row-body"><p class="subpage-row-title">邮件通知审核结果</p><p class="subpage-row-desc">审核大约需要 3 天，通过后将立即恢复账号，结果将发送至您的注册邮箱。</p></div>
+        </div>
+      </div>
+      <div id="appeal-existing" class="subpage-alert subpage-alert-success" hidden></div>
+      <div id="appeal-feedback" class="subpage-alert" hidden></div>
+      <form id="appeal-form" class="subpage-form" hidden novalidate>
+        <div class="subpage-field">
+          <label for="appeal-reason">申诉原因说明</label>
+          <textarea id="appeal-reason" maxlength="4000" required placeholder="请详细说明您在 1 个月内多次更换专业的原因、是否为误操作或其他需要说明的情况（10–4000 字）…"></textarea>
+        </div>
+        <button type="submit" id="appeal-submit" class="subpage-btn-black">提交申诉</button>
+      </form>
+      <div class="subpage-box" style="margin-top: 28px;" aria-label="其他账号操作">
+        <a id="link-go-export" href="https://export.gpaway.cn/" class="subpage-row subpage-row-link">
+          <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
+          <div class="subpage-row-body"><p class="subpage-row-title">导出您的数据</p><p class="subpage-row-desc">我们会将你的学业数据打包导出以供下载。这可能需要一些时间才能完成。</p></div>
+          <span class="subpage-row-arrow" aria-hidden="true">›</span>
+        </a>
+        <a id="link-go-delete" href="https://delete.gpaway.cn/" class="subpage-row subpage-row-link">
+          <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+          <div class="subpage-row-body"><p class="subpage-row-title">删除您的账号</p><p class="subpage-row-desc">您可以永久删除您的账户和数据。此操作无法撤销。</p></div>
+          <span class="subpage-row-arrow" aria-hidden="true">›</span>
+        </a>
+      </div>
+    </main>
+    <footer class="subpage-footer">
+      查看我们的<a href="https://terms.gpaway.cn/#terms">服务条款</a>和<a href="https://terms.gpaway.cn/#privacy">隐私权政策</a>，了解GPAway的使用范围。
+    </footer>
+  </div>
   <script>
-    (async function () {
+    window.addEventListener('DOMContentLoaded', async function () {
       const isGpaway = location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
       if (!isGpaway) {
         document.getElementById('link-go-export').href = '/export.html';
         document.getElementById('link-go-delete').href = '/delete.html';
       }
+      const loginHost = document.getElementById('subpage-login-host');
+      const contentWrap = document.getElementById('subpage-content-wrap');
       const loadingEl = document.getElementById('appeal-loading');
-      const authErrorEl = document.getElementById('appeal-auth-error');
       const notSuspEl = document.getElementById('appeal-not-suspended');
       const metaEl = document.getElementById('appeal-account-meta');
       const existingEl = document.getElementById('appeal-existing');
@@ -107,27 +109,38 @@
         feedbackEl.textContent = msg;
         feedbackEl.hidden = false;
       }
-      try {
-        const res = await fetch('/api/appeal', { credentials: 'include' });
-        loadingEl.hidden = true;
-        if (res.status === 401) { authErrorEl.hidden = false; return; }
-        if (!res.ok) { showFeedback('error', '无法加载申诉状态，请刷新页面重试。'); return; }
-        const data = await res.json();
-        if (!data.suspension) { notSuspEl.hidden = false; return; }
-        document.getElementById('meta-email').textContent = data.user.email;
-        document.getElementById('meta-reason').textContent = data.suspension.reason === 'repeat_major_change' ? '1个月内频繁更换专业三次' : data.suspension.reason;
-        document.getElementById('meta-time').textContent = data.suspension.suspendedAtFormatted;
-        metaEl.hidden = false;
-        const pending = (data.appeals || []).find(a => a.suspension_id === data.suspension.id && a.status === 'pending');
-        if (pending) {
-          existingEl.textContent = `您已提交申诉（编号：${pending.id}），当前处于人工审核中，请勿重复提交。审核结果将在约 3 天内发送至 ${data.user.email}。`;
-          existingEl.hidden = false;
-          return;
+      function showLogin() {
+        contentWrap.hidden = true;
+        loginHost.hidden = false;
+        window.GPAwaySubpageLogin.mount('subpage-login-host', {
+          subtitle: '账号申诉中心',
+          onSuccess: () => { contentWrap.hidden = false; loadAppeal(); }
+        });
+      }
+      async function loadAppeal() {
+        loadingEl.hidden = false;
+        try {
+          const res = await fetch('/api/appeal', { credentials: 'include' });
+          loadingEl.hidden = true;
+          if (res.status === 401) { showLogin(); return; }
+          if (!res.ok) { showFeedback('error', '无法加载申诉状态，请刷新页面重试。'); return; }
+          const data = await res.json();
+          if (!data.suspension) { notSuspEl.hidden = false; return; }
+          document.getElementById('meta-email').textContent = data.user.email;
+          document.getElementById('meta-reason').textContent = data.suspension.reason === 'repeat_major_change' ? '1个月内频繁更换专业三次' : data.suspension.reason;
+          document.getElementById('meta-time').textContent = data.suspension.suspendedAtFormatted;
+          metaEl.hidden = false;
+          const pending = (data.appeals || []).find(a => a.suspension_id === data.suspension.id && a.status === 'pending');
+          if (pending) {
+            existingEl.textContent = `您已提交申诉（编号：${pending.id}），当前处于人工审核中，请勿重复提交。审核结果将在约 3 天内发送至 ${data.user.email}。`;
+            existingEl.hidden = false;
+            return;
+          }
+          formEl.hidden = false;
+        } catch {
+          loadingEl.hidden = true;
+          showFeedback('error', '网络异常，无法加载申诉页面，请稍后重试。');
         }
-        formEl.hidden = false;
-      } catch {
-        loadingEl.hidden = true;
-        showFeedback('error', '网络异常，无法加载申诉页面，请稍后重试。');
       }
       let submitting = false;
       formEl.addEventListener('submit', async (e) => {
@@ -160,7 +173,8 @@
           submitting = false;
         }
       });
-    })();
+      await loadAppeal();
+    });
   </script>
 </body>
 </html>
