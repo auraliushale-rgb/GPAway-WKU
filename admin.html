@@ -8,10 +8,10 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v5">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v5">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v5">
-  <script src="/assets/auth-sketch.js?v=20261206-v5" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v9">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v9">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v9">
+  <script src="/assets/auth-sketch.js?v=20261206-v9" defer></script>
   <style>
     .admin-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #f5f6f8; }
     .admin-boot[hidden] { display: none !important; }
@@ -20,9 +20,9 @@
     .admin-code-row input { flex: 1; min-width: 0; }
     .admin-dash-shell { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; }
     .admin-dash-shell[hidden] { display: none !important; }
-    .admin-dash-main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 28px clamp(20px, 4vw, 40px) 72px; box-sizing: border-box; animation: gp-subpage-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+    .admin-dash-main { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 28px clamp(20px, 4vw, 40px) 72px; box-sizing: border-box; animation: gp-subpage-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
     .admin-tabs-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
-    .admin-seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--glass-pill, rgba(255,255,255,0.52)); backdrop-filter: blur(18px); box-shadow: var(--rim-control); gap: 4px; }
+    .admin-seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--glass-pill, rgba(255,255,255,0.52)); backdrop-filter: blur(18px); box-shadow: var(--rim-control); gap: 4px; flex-wrap: wrap; }
     .admin-seg-btn { appearance: none; border: none; background: transparent; color: var(--ink-secondary); padding: 8px 18px; border-radius: 999px; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: background 0.2s cubic-bezier(0.22,1,0.36,1), color 0.2s ease, box-shadow 0.2s ease; }
     .admin-seg-btn.is-active { background: var(--glass-primary); color: #fff; box-shadow: var(--rim-primary); }
     .admin-record { padding: 20px 24px; border-top: 1px solid rgba(46,48,54,0.07); display: flex; flex-direction: column; gap: 12px; }
@@ -32,9 +32,10 @@
     .admin-record-body { padding: 12px 16px; border-radius: 14px; background: rgba(255,255,255,0.68); box-shadow: var(--rim-control); font-size: 0.92rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
     .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .admin-inline-input { flex: 1; min-width: 220px; padding: 10px 14px; border: 1px solid rgba(46,48,54,0.12); border-radius: 14px; background: rgba(255,255,255,0.82); font-family: inherit; font-size: 0.9rem; }
-    .admin-filter-row { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
+    .admin-filter-row { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; flex-wrap: wrap; }
     .admin-filter-btn { appearance: none; border: none; background: rgba(255,255,255,0.58); box-shadow: var(--rim-control); padding: 6px 14px; border-radius: 999px; font-family: inherit; font-size: 0.84rem; color: var(--ink); cursor: pointer; transition: background 0.18s ease, color 0.18s ease; }
     .admin-filter-btn.is-active { background: #2E3036; color: #fff; }
+    .admin-search-input { margin-left: auto; min-width: 240px; padding: 7px 14px; border: 1px solid rgba(46,48,54,0.12); border-radius: 999px; background: rgba(255,255,255,0.82); font-family: inherit; font-size: 0.86rem; }
   </style>
 </head>
 <body>
@@ -144,6 +145,7 @@
         <div class="admin-seg" role="tablist">
           <button type="button" class="admin-seg-btn is-active" data-dash-tab="appeals">申诉请求 (<span id="count-appeals">0</span>)</button>
           <button type="button" class="admin-seg-btn" data-dash-tab="exports">导出数据请求 (<span id="count-exports">0</span>)</button>
+          <button type="button" class="admin-seg-btn" data-dash-tab="users">注册账号 (<span id="count-users">0</span>)</button>
         </div>
         <button type="button" id="btn-refresh-dash" class="subpage-btn-outline" style="margin-left:auto;">刷新列表</button>
       </div>
@@ -167,6 +169,16 @@
         </div>
         <div id="exports-list" class="subpage-box"></div>
       </div>
+
+      <div id="panel-users" data-dash-panel="users" hidden>
+        <div class="admin-filter-row">
+          <button type="button" class="admin-filter-btn is-active" data-filter-users="all">全部账号</button>
+          <button type="button" class="admin-filter-btn" data-filter-users="active">正常</button>
+          <button type="button" class="admin-filter-btn" data-filter-users="suspended">已暂停</button>
+          <input type="search" id="users-search-input" class="admin-search-input" placeholder="按邮箱搜索注册账号…">
+        </div>
+        <div id="users-list" class="subpage-box"></div>
+      </div>
     </main>
   </div>
 
@@ -177,7 +189,6 @@
         scenesHost.insertAdjacentHTML('beforeend', window.GPAwayAuthSketch.PREVIEW_SCENE_HTML);
       }
 
-      /* 关闭标签页后重新进入自动退出登录 */
       if (!sessionStorage.getItem('gpaway_admin_tab_alive')) {
         await fetch('/api/admin?action=logout', { method: 'POST', credentials: 'include' }).catch(() => {});
         sessionStorage.setItem('gpaway_admin_tab_alive', '1');
@@ -192,9 +203,12 @@
       const authTabsWrap = document.getElementById('admin-auth-tabs');
       const cardTitle = document.getElementById('admin-card-title');
       const cardSubtitle = document.getElementById('admin-card-subtitle');
-      let dashData = { appeals: [], exports: [] };
+      const usersSearchInput = document.getElementById('users-search-input');
+      let dashData = { appeals: [], exports: [], users: [] };
       let appealsFilter = 'all';
       let exportsFilter = 'all';
+      let usersFilter = 'all';
+      let usersQuery = '';
       let stopSketch = null;
 
       function setBtnLoading(btn, loading, text) {
@@ -241,6 +255,13 @@
       document.querySelectorAll('[data-filter-exports]').forEach(btn => {
         btn.addEventListener('click', () => { exportsFilter = btn.dataset.filterExports; document.querySelectorAll('[data-filter-exports]').forEach(b => b.classList.toggle('is-active', b === btn)); renderExports(); });
       });
+      document.querySelectorAll('[data-filter-users]').forEach(btn => {
+        btn.addEventListener('click', () => { usersFilter = btn.dataset.filterUsers; document.querySelectorAll('[data-filter-users]').forEach(b => b.classList.toggle('is-active', b === btn)); renderUsers(); });
+      });
+      usersSearchInput.addEventListener('input', () => {
+        usersQuery = usersSearchInput.value.trim().toLowerCase();
+        renderUsers();
+      });
 
       function renderAppeals() {
         const container = document.getElementById('appeals-list');
@@ -251,24 +272,25 @@
           const row = document.createElement('div');
           row.className = 'admin-record';
           const statusBadge = item.handledStatus === 'processed'
-            ? `<span class="subpage-badge subpage-badge-done">已处理（${item.status === 'approved' ? '已批准' : '已拒绝'}）</span>`
-            : '<span class="subpage-badge subpage-badge-pending">未处理</span>';
+            ? `<span class="subpage-badge ${item.status === 'approved' ? 'subpage-badge-done' : 'subpage-badge-fail'}">已审批（${item.status === 'approved' ? '已批准' : '已拒绝'}）</span>`
+            : '<span class="subpage-badge subpage-badge-pending">待审核</span>';
           const activityText = item.activitySummary
             ? `近两次改专业记录：前一次 ${item.activitySummary.previousChangeAt || '无'} · 最近一次 ${item.activitySummary.lastChangeAt || '无'}`
-            : '近两次改专业记录：已清空或无记录';
+            : '近两次改专业记录：无记录';
           row.innerHTML = `
             <div class="admin-record-head">
               <div>
-                <strong>${esc(item.requestType)}</strong> · 用户标识：<code>${esc(item.userId)}</code> (${esc(item.email)})
+                <strong>${esc(item.email)}</strong> · 用户标识：<code>${esc(item.userId)}</code>
                 <div class="admin-record-meta">
-                  请求时间：${esc(item.createdAtFormatted)} · 暂停时间：${esc(item.suspendedAtFormatted)}<br>
-                  必要活动摘要：${esc(activityText)}
-                  ${item.handledBy ? `<br>处理人：<strong>${esc(item.handledBy)}</strong> · 处理时间：${esc(item.handledAt)} · 结果说明：${esc(item.decisionReason || '—')}` : ''}
+                  暂停原因：${esc(item.suspensionReasonLabel || item.suspensionReason)} · 暂停时间：${esc(item.suspendedAtFormatted)}<br>
+                  申诉提交时间：${esc(item.createdAtFormatted)} · ${esc(activityText)}
+                  ${item.handledBy ? `<br><strong>审批记录：</strong>处理人 <strong>${esc(item.handledBy)}</strong> · 审批时间 ${esc(item.handledAt)} · 审批结论：${esc(item.decisionReason || '—')}` : ''}
                 </div>
               </div>
               <div>${statusBadge}</div>
             </div>
             <div class="admin-record-body">申诉说明：${esc(item.appealReason)}</div>`;
+
           if (item.handledStatus === 'unprocessed') {
             const actions = document.createElement('div');
             actions.className = 'admin-actions';
@@ -284,7 +306,7 @@
                 const res = await fetch('/api/admin?action=review-appeal', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appealId: item.id, decision: 'approve', note: noteInput.value }) });
                 const d = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(d.error || '批准失败');
-                showDashAlert('success', '申诉已批准，账号已恢复并发送邮件通知。');
+                showDashAlert('success', '申诉已批准，账号已恢复并保留审批记录。');
                 await loadDashboard();
               } catch (err) { showDashAlert('error', err.message); setBtnLoading(approveBtn, false, '批准并恢复账号'); rejectBtn.disabled = false; }
             });
@@ -295,11 +317,39 @@
                 const res = await fetch('/api/admin?action=review-appeal', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appealId: item.id, decision: 'reject', note: noteInput.value }) });
                 const d = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(d.error || '操作失败');
-                showDashAlert('success', '已记录拒绝原因并发送审核结果邮件。');
+                showDashAlert('success', '已拒绝申诉、发送结果邮件并保留审批记录。');
                 await loadDashboard();
               } catch (err) { showDashAlert('error', err.message); setBtnLoading(rejectBtn, false, '拒绝申诉'); approveBtn.disabled = false; }
             });
             actions.append(noteInput, approveBtn, rejectBtn);
+            row.appendChild(actions);
+          } else {
+            const actions = document.createElement('div');
+            actions.className = 'admin-actions';
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'subpage-btn-outline';
+            delBtn.style.color = '#9f2320';
+            delBtn.textContent = '删除此审批记录';
+            delBtn.addEventListener('click', async () => {
+              if (!window.confirm(`确定要手动删除 ${item.email} 的这条申诉审批记录吗？此操作不可撤销。`)) return;
+              setBtnLoading(delBtn, true, '删除此审批记录');
+              try {
+                const res = await fetch('/api/admin?action=delete-appeal-record', {
+                  method: 'POST', credentials: 'include',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ appealId: item.id })
+                });
+                const d = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(d.error || '删除失败');
+                showDashAlert('success', '已手动删除该条申诉审批记录。');
+                await loadDashboard();
+              } catch (err) {
+                showDashAlert('error', err.message);
+                setBtnLoading(delBtn, false, '删除此审批记录');
+              }
+            });
+            actions.appendChild(delBtn);
             row.appendChild(actions);
           }
           container.appendChild(row);
@@ -320,7 +370,7 @@
           row.innerHTML = `
             <div class="admin-record-head">
               <div>
-                <strong>${esc(item.requestType)}</strong> · 用户标识：<code>${esc(item.userId)}</code> (${esc(item.email)})
+                <strong>${esc(item.email)}</strong> · 用户标识：<code>${esc(item.userId)}</code>
                 <div class="admin-record-meta">
                   请求时间：${esc(item.createdAtFormatted)} · 任务状态：<strong>${esc(item.taskStatus)}</strong>
                   ${item.completedAtFormatted ? ` · 完成时间：${esc(item.completedAtFormatted)}` : ''}
@@ -354,6 +404,99 @@
         });
       }
 
+      function renderUsers() {
+        const container = document.getElementById('users-list');
+        const list = (dashData.users || []).filter(u => {
+          if (usersFilter === 'active' && u.suspended) return false;
+          if (usersFilter === 'suspended' && !u.suspended) return false;
+          if (usersQuery && !String(u.email || '').toLowerCase().includes(usersQuery) && !String(u.id || '').toLowerCase().includes(usersQuery)) return false;
+          return true;
+        });
+        if (!list.length) {
+          container.innerHTML = '<div class="admin-record"><p class="subpage-row-desc">当前条件下暂无匹配的注册账号。</p></div>';
+          return;
+        }
+        container.innerHTML = '';
+        list.forEach(user => {
+          const row = document.createElement('div');
+          row.className = 'admin-record';
+          const badge = user.suspended
+            ? '<span class="subpage-badge subpage-badge-fail">已暂停</span>'
+            : '<span class="subpage-badge subpage-badge-done">正常</span>';
+          row.innerHTML = `
+            <div class="admin-record-head">
+              <div>
+                <strong>${esc(user.email)}</strong> &nbsp; <span style="font-size:0.84rem;color:var(--ink-secondary);">(${esc(user.provider)})</span>
+                <div class="admin-record-meta">
+                  用户 ID：<code>${esc(user.id)}</code><br>
+                  注册时间：${esc(user.createdAtFormatted)} · 最近登录：${esc(user.lastSignInFormatted)}
+                  ${user.suspended ? `<br><span style="color:#8f221e">暂停原因：${esc(user.suspensionReasonLabel)} · 暂停时间：${esc(user.suspendedAtFormatted)}</span>` : ''}
+                </div>
+              </div>
+              <div>${badge}</div>
+            </div>`;
+
+          const actions = document.createElement('div');
+          actions.className = 'admin-actions';
+          if (!user.suspended) {
+            const reasonInput = document.createElement('input');
+            reasonInput.type = 'text';
+            reasonInput.className = 'admin-inline-input';
+            reasonInput.placeholder = '输入手动暂停原因（将展示给用户，可选填）';
+            const suspBtn = document.createElement('button');
+            suspBtn.type = 'button';
+            suspBtn.className = 'subpage-btn-outline';
+            suspBtn.style.color = '#9f2320';
+            suspBtn.textContent = '手动暂停账号';
+            suspBtn.addEventListener('click', async () => {
+              if (!window.confirm(`确定要手动暂停账号 ${user.email} 吗？`)) return;
+              setBtnLoading(suspBtn, true, '手动暂停账号');
+              try {
+                const res = await fetch('/api/admin?action=suspend-user', {
+                  method: 'POST', credentials: 'include',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ userId: user.id, reason: reasonInput.value })
+                });
+                const d = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(d.error || '暂停失败');
+                showDashAlert('success', `已手动暂停账号 ${user.email} 并发送通知邮件。`);
+                await loadDashboard();
+              } catch (err) {
+                showDashAlert('error', err.message);
+                setBtnLoading(suspBtn, false, '手动暂停账号');
+              }
+            });
+            actions.append(reasonInput, suspBtn);
+          } else {
+            const restoreBtn = document.createElement('button');
+            restoreBtn.type = 'button';
+            restoreBtn.className = 'subpage-btn-outline';
+            restoreBtn.textContent = '恢复账号';
+            restoreBtn.addEventListener('click', async () => {
+              if (!window.confirm(`确定要恢复账号 ${user.email} 的正常访问吗？`)) return;
+              setBtnLoading(restoreBtn, true, '恢复账号');
+              try {
+                const res = await fetch('/api/admin?action=unsuspend-user', {
+                  method: 'POST', credentials: 'include',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ userId: user.id, suspensionId: user.suspensionId })
+                });
+                const d = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(d.error || '恢复失败');
+                showDashAlert('success', `已恢复账号 ${user.email} 的访问权限。`);
+                await loadDashboard();
+              } catch (err) {
+                showDashAlert('error', err.message);
+                setBtnLoading(restoreBtn, false, '恢复账号');
+              }
+            });
+            actions.appendChild(restoreBtn);
+          }
+          row.appendChild(actions);
+          container.appendChild(row);
+        });
+      }
+
       async function loadDashboard() {
         const res = await fetch('/api/admin?action=dashboard', { credentials: 'include' });
         if (res.status === 401) { showAuthView(); return; }
@@ -362,11 +505,14 @@
         usernameDisplay.textContent = dashData.admin?.username || '';
         document.getElementById('count-appeals').textContent = String((dashData.appeals || []).length);
         document.getElementById('count-exports').textContent = String((dashData.exports || []).length);
+        document.getElementById('count-users').textContent = String((dashData.users || []).length);
         renderAppeals();
         renderExports();
+        renderUsers();
         if (stopSketch) { stopSketch(); stopSketch = null; }
         authSection.hidden = true; dashSection.hidden = false;
         if (location.hash === '#exports') switchDashTab('exports');
+        else if (location.hash === '#users') switchDashTab('users');
       }
 
       function showAuthView() {
