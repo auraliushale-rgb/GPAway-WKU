@@ -4,7 +4,7 @@ const path = require('node:path');
 const rootDir = path.join(__dirname, '..');
 const indexPath = path.join(rootDir, 'index.html');
 const termsPath = path.join(rootDir, 'terms.html');
-const ASSET_VER = '20261207-v12';
+const ASSET_VER = '20261207-v13';
 
 let html = fs.readFileSync(indexPath, 'utf8');
 const termsHtml = fs.readFileSync(termsPath, 'utf8');
