@@ -50,23 +50,100 @@
     .admin-boot[hidden] { display: none !important; }
     .admin-boot img { height: 32px; width: auto; filter: brightness(0) invert(1); opacity: 0.94; }
 
-    /* 全深色管理员登录页（无玻璃发亮高光，仅保留原橙色手绘动效） */
+    /* 全深色管理员登录页（所有元素严格居中，无玻璃发亮高光，保留原橙色手绘动效） */
     .admin-auth-page {
       min-height: 100dvh;
       background: #141415 !important;
       color: #EDEDED !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+    }
+    .admin-auth-page .auth-topbar {
+      width: 100% !important;
+      justify-content: center !important;
+    }
+    .admin-auth-page .auth-topbar-brand {
+      margin: 0 auto !important;
+      display: flex !important;
+      justify-content: center !important;
     }
     .admin-auth-page .auth-topbar-logo,
     .admin-auth-page .mobile-auth-logo {
       filter: brightness(0) invert(1);
       opacity: 0.94;
     }
-    .admin-auth-page .auth-intro h1 { color: #EDEDED !important; }
-    .admin-auth-page .auth-subheadline { color: #85858B !important; }
-    .admin-auth-page .sketch-canvas { filter: none !important; opacity: 0.92; }
+    .admin-auth-page .auth-stage {
+      flex: 1;
+      width: 100% !important;
+      max-width: 520px !important;
+      margin: 0 auto !important;
+      padding: 20px 20px 48px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 24px !important;
+      text-align: center !important;
+      box-sizing: border-box !important;
+    }
+    .admin-auth-page .auth-editorial {
+      width: 100% !important;
+      max-width: 460px !important;
+      margin: 0 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+      gap: 12px !important;
+    }
+    .admin-auth-page .auth-intro {
+      width: 100% !important;
+      text-align: center !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+    }
+    .admin-auth-page .auth-intro h1 {
+      color: #EDEDED !important;
+      text-align: center !important;
+    }
+    .admin-auth-page .auth-subheadline {
+      color: #85858B !important;
+      text-align: center !important;
+    }
+    .admin-auth-page .auth-scenes {
+      width: 100% !important;
+      max-width: 360px !important;
+      height: 150px !important;
+      margin: 0 auto !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .admin-auth-page .auth-scene,
+    .admin-auth-page .sketch-canvas-wrap {
+      width: 100% !important;
+      height: 100% !important;
+      margin: 0 auto !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .admin-auth-page .sketch-canvas {
+      filter: none !important;
+      opacity: 0.92;
+      margin: 0 auto !important;
+      display: block !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+    }
     .admin-auth-page .auth-card {
-      max-width: 420px;
+      max-width: 400px;
       width: 100%;
+      margin: 0 auto !important;
+      text-align: center !important;
       background: #19191B !important;
       border: 1px solid rgba(255, 255, 255, 0.09) !important;
       border-radius: 16px !important;
@@ -80,9 +157,25 @@
       content: none !important;
       background: none !important;
     }
-    .admin-auth-page .auth-card-head h2 { color: #EDEDED !important; }
-    .admin-auth-page .auth-card-head p { color: #85858B !important; }
-    .admin-auth-page .auth-field span { color: #A1A1A6 !important; }
+    .admin-auth-page .auth-card-head {
+      text-align: center !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+    }
+    .admin-auth-page .auth-card-head h2 { color: #EDEDED !important; text-align: center !important; }
+    .admin-auth-page .auth-card-head p { color: #85858B !important; text-align: center !important; }
+    .admin-auth-page .auth-error { text-align: center !important; }
+    .admin-auth-page .auth-field {
+      text-align: center !important;
+      align-items: center !important;
+    }
+    .admin-auth-page .auth-field span {
+      color: #A1A1A6 !important;
+      text-align: center !important;
+      width: 100%;
+      display: block;
+    }
     .admin-auth-page .auth-field input {
       background: #141415 !important;
       border: 1px solid rgba(255, 255, 255, 0.14) !important;
@@ -132,6 +225,7 @@
       gap: 8px;
       align-items: center;
       margin-top: 6px;
+      width: 100%;
     }
     .admin-auth-page .admin-code-row input {
       flex: 1;
@@ -607,7 +701,7 @@
     <span class="gp-spinner" style="width:20px;height:20px;color:#A1A1A6;" aria-hidden="true"></span>
   </div>
 
-  <!-- 深色管理员动态验证登录界面（仅 TOTP） -->
+  <!-- 深色管理员动态验证登录界面（仅 TOTP，全居中布局） -->
   <section id="admin-auth-section" class="auth-page admin-auth-page" aria-labelledby="admin-hero-heading" hidden>
     <header class="auth-topbar">
       <div class="auth-topbar-brand">
