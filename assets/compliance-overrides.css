@@ -50,6 +50,24 @@ body {
   line-break: strict;
 }
 
+/* 修复 Chrome / Chromium 下 SVG feDisplacementMap 作为 backdrop-filter: url(#...) 以及 plus-lighter 混合模式引起的 GPU 合成层闪烁（一闪一闪） */
+.lg-surface {
+  --lg-backdrop-override: blur(var(--lg-blur, var(--lg-preset-blur, 16px))) saturate(var(--lg-saturation, var(--lg-preset-saturation, 1.16))) brightness(var(--lg-brightness, var(--lg-preset-brightness, 1.04)));
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.lg__specular,
+.lg__glow {
+  mix-blend-mode: screen !important;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.sketch-canvas {
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
 /* 登录舞台垂直居中（解决登录卡片偏上问题，保持所有登录界面与主站一致） */
 .auth-page {
   min-height: 100dvh;
