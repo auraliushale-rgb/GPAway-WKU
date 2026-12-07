@@ -4,11 +4,12 @@ const path = require('node:path');
 const rootDir = path.join(__dirname, '..');
 const indexPath = path.join(rootDir, 'index.html');
 const termsPath = path.join(rootDir, 'terms.html');
-const ASSET_VER = '20261207-v15';
+const ASSET_VER = '20261207-v16';
 
 const NOTO_SERIF_HEAD_LINKS = `  <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
   <link rel="preconnect" href="https://gstatic.loli.net" crossorigin>
-  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap">`;
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap"></noscript>`;
 
 function injectFullSongtiLink(doc) {
   if (doc.includes('fonts.loli.net/css2?family=Noto+Serif+SC')) return doc;
@@ -72,7 +73,7 @@ if (!html.includes('id="auth-boot-overlay"')) {
 }
 
 html = html.replace(/\s*<p class="auth-independent-notice">[\s\S]*?<\/p>/g, '');
-const disclaimerHtml = '<p class="auth-bottom-disclaimer">GPAway 是面向温州肯恩大学学生的独立学业规划平台，非学校官方系统。如您无法访问账号，可前往 <a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">隐私门户</a> 管理您的个人数据。</p>';
+const disclaimerHtml = '<p class="auth-bottom-disclaimer">GPAway 是面向温州肯恩大学学生的独立学业规划平台，非学校官方系统。如您无法访问账号，可前往 <a href="https://privacy.gpaway.cn/">隐私门户</a> 管理您的个人数据。</p>';
 if (html.includes('auth-bottom-disclaimer')) {
   html = html.replace(/<p class="auth-bottom-disclaimer">[\s\S]*?<\/p>/, disclaimerHtml);
 } else {
@@ -168,7 +169,7 @@ if (!html.includes('compliance-auth-patch.js')) {
 
 fs.writeFileSync(indexPath, html, 'utf8');
 
-/* Propagate full Noto Serif SC + Tinos Bold preload + ASSET_VER across all subpages at build time */
+/* Propagate non-blocking Noto Serif SC + Tinos Bold preload + ASSET_VER across all subpages */
 for (const fileName of ['admin.html', 'privacy.html', 'terms.html', 'appeal.html', 'suspended.html']) {
   const p = path.join(rootDir, fileName);
   if (!fs.existsSync(p)) continue;
@@ -178,7 +179,7 @@ for (const fileName of ['admin.html', 'privacy.html', 'terms.html', 'appeal.html
       /<link rel="preload" href="\/assets\/fonts\/noto-serif-sc-Regular\.woff2[^"]*" as="font" type="font\/woff2" crossorigin>/g,
       '<link rel="preload" href="/assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>'
     )
-    .replace(/\?v=20261207-v(?:12|13|14)/g, `?v=${ASSET_VER}`);
+    .replace(/\?v=20261207-v(?:12|13|14|15)/g, `?v=${ASSET_VER}`);
   content = injectFullSongtiLink(content);
   fs.writeFileSync(p, content, 'utf8');
 }
