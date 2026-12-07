@@ -27,6 +27,110 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,40}$/;
 const INBOX_MAILBOXES = ['support@gpaway.cn', 'privacy@gpaway.cn'];
 const SERIF_FONT = "'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif";
+const ipGeoCache = new Map();
+
+function isPrivateIp(ip) {
+  const s = String(ip || '').trim();
+  if (!s || s === 'unknown' || s === '::1' || s === '127.0.0.1') return true;
+  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|fe80:|fc00:|fd00:)/i.test(s)) return true;
+  return false;
+}
+
+async function resolveIpLocation(ip) {
+  const clean = String(ip || '').trim();
+  if (!clean || isPrivateIp(clean)) return '本地 / 内网地址';
+  if (ipGeoCache.has(clean)) return ipGeoCache.get(clean);
+  try {
+    const res = await fetch(
+      `http://ip-api.com/json/${encodeURIComponent(clean)}?lang=zh-CN&fields=status,country,regionName,city`,
+      { signal: AbortSignal.timeout(2500) }
+    );
+    if (res.ok) {
+      const d = await res.json().catch(() => null);
+      if (d && d.status === 'success') {
+        const parts = [d.country, d.regionName, d.city].filter((p, i, arr) => p && arr.indexOf(p) === i);
+        if (parts.length) {
+          const formatted = parts.join(' · ');
+          ipGeoCache.set(clean, formatted);
+          return formatted;
+        }
+      }
+    }
+  } catch {}
+  return '未知归属地';
+}
+
+function parseUserAgent(rawUa) {
+  const ua = String(rawUa || '').trim();
+  if (!ua) return { device: '未记录', browser: '未记录' };
+
+  let device = '桌面设备';
+  if (/iPhone/i.test(ua)) {
+    const m = ua.match(/OS\s+(\d+)[._](\d+)/i);
+    device = m ? `iPhone (iOS ${m[1]}.${m[2]})` : 'iPhone (iOS)';
+  } else if (/iPad/i.test(ua)) {
+    const m = ua.match(/OS\s+(\d+)[._](\d+)/i);
+    device = m ? `iPad (iPadOS ${m[1]}.${m[2]})` : 'iPad (iPadOS)';
+  } else if (/Android/i.test(ua)) {
+    const ver = ua.match(/Android\s+([\d.]+)/i)?.[1];
+    const modelMatch = ua.match(/;\s*([^;)]+?)\s+Build\//i);
+    const model = modelMatch ? modelMatch[1].trim() : '';
+    const isTablet = !/Mobile/i.test(ua);
+    const base = model || (isTablet ? 'Android 平板' : 'Android 手机');
+    device = ver ? `${base} (Android ${ver})` : base;
+  } else if (/Macintosh|Mac OS X/i.test(ua)) {
+    const m = ua.match(/Mac OS X\s+(\d+)[._](\d+)/i);
+    device = m ? `Mac (macOS ${m[1]}.${m[2]})` : 'Mac (macOS)';
+  } else if (/Windows NT 10\.0/i.test(ua)) {
+    device = 'Windows 10/11 PC';
+  } else if (/Windows NT 6\.3/i.test(ua)) {
+    device = 'Windows 8.1 PC';
+  } else if (/Windows NT 6\.1/i.test(ua)) {
+    device = 'Windows 7 PC';
+  } else if (/Windows/i.test(ua)) {
+    device = 'Windows PC';
+  } else if (/CrOS/i.test(ua)) {
+    device = 'Chromebook';
+  } else if (/Linux/i.test(ua)) {
+    device = 'Linux 桌面';
+  }
+
+  let browser = '未知浏览器';
+  const verOf = (re) => {
+    const m = ua.match(re);
+    return m ? m[1].split('.')[0] : '';
+  };
+  if (/MicroMessenger/i.test(ua)) {
+    const v = verOf(/MicroMessenger\/([\d.]+)/i);
+    browser = v ? `微信内置浏览器 ${v}` : '微信内置浏览器';
+  } else if (/QQBrowser|MQQBrowser/i.test(ua)) {
+    browser = 'QQ 浏览器';
+  } else if (/Quark/i.test(ua)) {
+    browser = '夸克浏览器';
+  } else if (/UCBrowser/i.test(ua)) {
+    browser = 'UC 浏览器';
+  } else if (/EdgA?|EdgiOS/i.test(ua)) {
+    const v = verOf(/Edg(?:A|iOS)?\/([\d.]+)/i);
+    browser = v ? `Microsoft Edge ${v}` : 'Microsoft Edge';
+  } else if (/OPR|Opera/i.test(ua)) {
+    const v = verOf(/(?:OPR|Opera)\/([\d.]+)/i);
+    browser = v ? `Opera ${v}` : 'Opera';
+  } else if (/Firefox|FxiOS/i.test(ua)) {
+    const v = verOf(/(?:Firefox|FxiOS)\/([\d.]+)/i);
+    browser = v ? `Firefox ${v}` : 'Firefox';
+  } else if (/CriOS/i.test(ua)) {
+    const v = verOf(/CriOS\/([\d.]+)/i);
+    browser = v ? `Google Chrome ${v}` : 'Google Chrome';
+  } else if (/Chrome/i.test(ua) && !/Chromium/i.test(ua)) {
+    const v = verOf(/Chrome\/([\d.]+)/i);
+    browser = v ? `Google Chrome ${v}` : 'Google Chrome';
+  } else if (/Safari/i.test(ua)) {
+    const v = verOf(/Version\/([\d.]+)/i);
+    browser = v ? `Safari ${v}` : 'Safari';
+  }
+
+  return { device, browser };
+}
 
 function getResendInboxKey() {
   return process.env.GPAWAY_RESEND_INBOX_API_KEY || process.env.GPAWAY_RESEND_API_KEY || '';
@@ -160,7 +264,6 @@ async function listAllAuthUsers(env) {
     if (batch.length < 200) break;
   }
 
-  /* 按邮箱严格去重（保留最新活跃/已验证账号），避免重复邮箱显示 */
   const byEmail = new Map();
   const sorted = Array.from(byId.values()).sort(
     (a, b) => new Date(b.last_sign_in_at || b.created_at || 0).getTime() - new Date(a.last_sign_in_at || a.created_at || 0).getTime()
@@ -505,7 +608,50 @@ module.exports = async function adminHandler(request, response) {
       const susp = suspRes.ok ? (await suspRes.json())?.[0] || null : null;
       const logs = logsRes.ok ? await logsRes.json() : [];
 
-      const regLog = [...logs].reverse().find(l => l.event_type === 'register') || logs[logs.length - 1] || null;
+      /* 为缺少归属地的历史日志按去重 IP 解析精确到城市的中文位置，并顺带回写数据库 */
+      const missingIps = Array.from(
+        new Set(logs.filter(l => !l.location && l.ip_address).map(l => String(l.ip_address).trim()))
+      ).slice(0, 15);
+      const resolvedMap = new Map();
+      if (missingIps.length) {
+        await Promise.all(
+          missingIps.map(async (ip) => {
+            const loc = await resolveIpLocation(ip);
+            resolvedMap.set(ip, loc);
+          })
+        );
+        /* 后台静默回写归属地，不阻塞响应 */
+        for (const l of logs) {
+          if (!l.location && l.ip_address) {
+            const loc = resolvedMap.get(String(l.ip_address).trim());
+            if (loc && loc !== '未知归属地') {
+              supabaseRest(env, `/rest/v1/gpaway_login_logs?id=eq.${encodeURIComponent(l.id)}`, {
+                method: 'PATCH',
+                body: { location: loc }
+              }).catch(() => {});
+            }
+          }
+        }
+      }
+
+      const enrichedLogs = logs.map(l => {
+        const parsedUa = parseUserAgent(l.user_agent);
+        const ipClean = String(l.ip_address || '').trim();
+        const location = l.location || resolvedMap.get(ipClean) || (ipClean ? '未知归属地' : '未记录');
+        return {
+          id: l.id,
+          eventType: l.event_type === 'register' ? '注册并登录' : '账号登录',
+          provider: formatLogProvider(l.provider),
+          ipAddress: ipClean || '未知 IP',
+          location,
+          device: parsedUa.device,
+          browser: parsedUa.browser,
+          userAgent: l.user_agent || '',
+          createdAtFormatted: formatBeijingTime(l.created_at)
+        };
+      });
+
+      const regLog = [...enrichedLogs].reverse().find(l => l.eventType === '注册并登录') || enrichedLogs[enrichedLogs.length - 1] || null;
 
       return response.json({
         ok: true,
@@ -515,19 +661,15 @@ module.exports = async function adminHandler(request, response) {
           provider: formatProviderLabel(u),
           createdAtFormatted: u.created_at ? formatBeijingTime(u.created_at) : '—',
           lastSignInFormatted: u.last_sign_in_at ? formatBeijingTime(u.last_sign_in_at) : '尚未登录',
-          registerIp: regLog?.ip_address || '未记录（日志上线前注册）',
+          registerIp: regLog?.ipAddress || '未记录（日志上线前注册）',
+          registerLocation: regLog?.location || '未记录',
+          registerDevice: regLog?.device || '未记录',
+          registerBrowser: regLog?.browser || '未记录',
           suspended: Boolean(susp),
           suspensionId: susp?.id || null,
           suspensionReasonLabel: susp ? formatSuspensionReasonLabel(susp.reason) : null,
           suspendedAtFormatted: susp?.suspended_at ? formatBeijingTime(susp.suspended_at) : null,
-          loginLogs: logs.map(l => ({
-            id: l.id,
-            eventType: l.event_type === 'register' ? '注册并登录' : '账号登录',
-            provider: formatLogProvider(l.provider),
-            ipAddress: l.ip_address || '未知 IP',
-            userAgent: l.user_agent || '',
-            createdAtFormatted: formatBeijingTime(l.created_at)
-          }))
+          loginLogs: enrichedLogs
         }
       });
     }
