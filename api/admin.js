@@ -5,7 +5,8 @@ const {
   wrapEmailLayout,
   sendAutomatedEmail,
   sendRawTransactionalEmail,
-  renderAdminAuthorizeCodeEmail
+  renderAdminAuthorizeCodeEmail,
+  signAppealToken
 } = require('./_lib/email');
 const {
   ADMIN_APPROVER_EMAIL,
@@ -669,6 +670,11 @@ module.exports = async function adminHandler(request, response) {
       if (!insRes.ok) throw new Error('Manual suspend insert failed');
       const created = (await insRes.json())?.[0];
 
+      const appealToken = created?.id ? signAppealToken(targetUser.id, created.id) : '';
+      const appealUrl = appealToken
+        ? `https://gpaway.cn/account/appeal?token=${encodeURIComponent(appealToken)}`
+        : 'https://gpaway.cn/account/appeal';
+
       const mailRes = await sendAutomatedEmail(env, {
         eventKey: `account_suspended:${created?.id || targetUser.id + '-' + Date.now()}`,
         eventType: 'account_suspended',
@@ -679,7 +685,7 @@ module.exports = async function adminHandler(request, response) {
           suspended_at: formatBeijingTime(nowIso),
           reason: '经安全核查触发平台使用条款保护机制',
           suspended_url: 'https://gpaway.cn/account/suspended',
-          appeal_url: 'https://gpaway.cn/account/appeal',
+          appeal_url: appealUrl,
           terms_url: 'https://gpaway.cn/legal/terms'
         }
       }).catch(() => ({ sent: false }));
@@ -811,8 +817,8 @@ module.exports = async function adminHandler(request, response) {
           appeal_id: appeal.id,
           reviewed_at: formatBeijingTime(nowIso),
           decision_reason: cleanNote,
-          export_url: 'https://privacy.gpaway.cn/?view=submit&tab=export',
-          delete_url: 'https://privacy.gpaway.cn/?view=submit&tab=delete'
+          export_url: 'https://privacy.gpaway.cn/portal/export',
+          delete_url: 'https://privacy.gpaway.cn/portal/delete'
         }
       }).catch(() => {});
 
