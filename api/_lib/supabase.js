@@ -1,3 +1,7 @@
+/**
+ * Supabase 与服务端通用工具模块
+ * 提供白名单 CORS 校验、Cookie 解析、用户身份鉴权、Service Role REST 调用与北京时间格式化。
+ */
 const ALLOWED_HOSTS = new Set([
   'gpaway.cn',
   'www.gpaway.cn',
@@ -5,6 +9,11 @@ const ALLOWED_HOSTS = new Set([
   'admin.gpaway.cn'
 ]);
 
+/**
+ * 校验请求来源 Origin 是否属于 GPAway 合法域名或预览域名。
+ * @param {string|undefined} origin 请求头中的 Origin
+ * @returns {boolean} 是否允许跨域访问
+ */
 function isAllowedOrigin(origin) {
   if (!origin) return false;
   try {
@@ -17,6 +26,12 @@ function isAllowedOrigin(origin) {
   }
 }
 
+/**
+ * 为 API 响应设置禁止缓存头与白名单 CORS 响应头。
+ * @param {object} request HTTP 请求对象
+ * @param {object} response HTTP 响应对象
+ * @param {string} methods 允许的 HTTP 方法列表
+ */
 function applyCors(request, response, methods = 'GET, POST, OPTIONS') {
   response.setHeader('Cache-Control', 'no-store');
   const origin = request.headers.origin;
@@ -29,6 +44,11 @@ function applyCors(request, response, methods = 'GET, POST, OPTIONS') {
   response.setHeader('Access-Control-Allow-Methods', methods);
 }
 
+/**
+ * 解析 HTTP 请求头中的 Cookie 字符串为键值对象。
+ * @param {string|undefined} cookieHeader 原始 Cookie 请求头
+ * @returns {Record<string, string>} 解析后的 Cookie 映射表
+ */
 function parseCookies(cookieHeader) {
   const result = {};
   if (!cookieHeader || typeof cookieHeader !== 'string') return result;
@@ -47,6 +67,10 @@ function parseCookies(cookieHeader) {
   return result;
 }
 
+/**
+ * 读取服务端必需的 Supabase 环境变量配置。
+ * @returns {{url: string, serviceKey: string, publicKey: string}|null} 配置对象或 null
+ */
 function getSupabaseEnv() {
   const url = process.env.GPAWAY_SUPABASE_URL;
   const serviceKey = process.env.GPAWAY_SUPABASE_SERVICE_ROLE_KEY;
@@ -55,6 +79,11 @@ function getSupabaseEnv() {
   return { url, serviceKey, publicKey };
 }
 
+/**
+ * 校验当前请求携带的 Bearer Token 或共享 Cookie，并返回已认证的 Supabase 用户信息。
+ * @param {object} request HTTP 请求对象
+ * @returns {Promise<{user?: object, env?: object, bearer?: string, error?: string, status?: number}>}
+ */
 async function getAuthenticatedUser(request) {
   const env = getSupabaseEnv();
   if (!env) return { error: '服务配置暂不可用。', status: 503 };
@@ -82,6 +111,13 @@ async function getAuthenticatedUser(request) {
   }
 }
 
+/**
+ * 使用 Supabase Service Role 密钥发起 PostgREST / RPC 请求。
+ * @param {{url: string, serviceKey: string}} env Supabase 环境配置
+ * @param {string} path 请求路径（含查询参数）
+ * @param {{method?: string, body?: any, headers?: Record<string, string>}} options 请求选项
+ * @returns {Promise<Response>} Fetch 响应对象
+ */
 async function supabaseRest(env, path, options = {}) {
   const { method = 'GET', body, headers = {} } = options;
   const res = await fetch(new URL(path, env.url), {
@@ -98,6 +134,11 @@ async function supabaseRest(env, path, options = {}) {
   return res;
 }
 
+/**
+ * 将 ISO 时间字符串格式化为北京时间（Asia/Shanghai，UTC+8）。
+ * @param {string|null|undefined} isoString ISO 时间字符串
+ * @returns {string} 格式化后的中文时间字符串
+ */
 function formatBeijingTime(isoString) {
   if (!isoString) return '未知时间';
   const date = new Date(isoString);
@@ -114,6 +155,11 @@ function formatBeijingTime(isoString) {
   }).format(date) + ' (UTC+8)';
 }
 
+/**
+ * 从反向代理请求头中提取客户端真实 IP 地址。
+ * @param {object} request HTTP 请求对象
+ * @returns {string} 客户端 IP 或 'unknown'
+ */
 function getClientIp(request) {
   const fwd = request.headers['x-forwarded-for'];
   if (typeof fwd === 'string' && fwd.trim()) return fwd.split(',')[0].trim();

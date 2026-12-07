@@ -1,7 +1,17 @@
+/**
+ * 专业更换验证与自动防滥用暂停接口（POST /api/major-change）
+ * 支持发送 6 位邮箱验证码（step='code'）与提交专业变更（step='commit'），
+ * 1 个月内频繁更换专业达 3 次时自动暂停账号并发送带申诉令牌的通知邮件。
+ */
 const { createHmac, randomInt } = require('node:crypto');
 const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { signAppealToken, sendAutomatedEmail, sendRawTransactionalEmail, renderMajorChangeCodeEmail } = require('./_lib/email');
 
+/**
+ * 处理已登录用户的专业更换验证码发送与核验提交请求。
+ * @param {object} request HTTP 请求对象
+ * @param {object} response HTTP 响应对象
+ */
 module.exports = async function majorChange(request, response) {
   applyCors(request, response, 'POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();

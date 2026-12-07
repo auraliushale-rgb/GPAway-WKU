@@ -1,6 +1,15 @@
+/**
+ * 账号暂停申诉接口（GET / POST /api/appeal）
+ * 支持通过邮件免登录签名令牌或已登录会话查询暂停状态并提交人工复核申诉。
+ */
 const { applyCors, getSupabaseEnv, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { verifyAppealToken, sendAutomatedEmail } = require('./_lib/email');
 
+/**
+ * 处理账号暂停申诉查询（GET）与提交（POST）请求。
+ * @param {object} request HTTP 请求对象
+ * @param {object} response HTTP 响应对象
+ */
 module.exports = async function appealHandler(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();

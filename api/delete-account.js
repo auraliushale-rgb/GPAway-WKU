@@ -1,15 +1,34 @@
+/**
+ * 账号永久删除接口（POST /api/delete-account）
+ * 采用 6 位邮箱验证码 + 主动二次确认机制，删除前清理导出存储文件并尝试撤销 Google OAuth 授权，
+ * 完成后写入脱敏审计记录并发送删除确认邮件。
+ */
 const { createHmac, randomInt } = require('node:crypto');
 const { applyCors, parseCookies, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { sendAutomatedEmail, sendRawTransactionalEmail, renderDeleteAccountCodeEmail } = require('./_lib/email');
 
 const BUCKET = 'gpaway-exports';
 
+/**
+ * 对账号删除 6 位验证码生成 HMAC-SHA256 摘要，避免明文存库。
+ * @param {string} secret 服务端 HMAC 密钥
+ * @param {string} userId 用户 UUID
+ * @param {string} email 用户邮箱
+ * @param {string} code 6 位数字验证码
+ * @returns {string} 十六进制摘要
+ */
 function hashDeleteCode(secret, userId, email, code) {
   return createHmac('sha256', secret)
     .update(JSON.stringify(['delete-account', userId, email.toLowerCase(), code]))
     .digest('hex');
 }
 
+/**
+ * 若账号绑定了 Google 登录且当前会话持有短期 OAuth 令牌，则调用 Google 官方接口撤销授权。
+ * @param {boolean} googleLinked 是否绑定 Google
+ * @param {Record<string, string>} cookies 解析后的请求 Cookie
+ * @returns {Promise<{status: string, detail: string}>} 撤销结果与说明
+ */
 async function attemptGoogleRevocation(googleLinked, cookies) {
   if (!googleLinked) {
     return { status: 'not_applicable', detail: '账号未绑定 Google 登录。' };
@@ -44,6 +63,11 @@ async function attemptGoogleRevocation(googleLinked, cookies) {
   }
 }
 
+/**
+ * 删除用户在 Supabase Storage（gpaway-exports 桶）中残留的所有历史导出文件。
+ * @param {object} env Supabase 环境配置
+ * @param {string} userId 用户 UUID
+ */
 async function cleanupUserExportFiles(env, userId) {
   try {
     const listRes = await fetch(new URL(`/storage/v1/object/list/${BUCKET}`, env.url), {
@@ -71,10 +95,15 @@ async function cleanupUserExportFiles(env, userId) {
       signal: AbortSignal.timeout(8000)
     }).catch(() => {});
   } catch {
-    // Best-effort cleanup
+    // 尽力清理，避免阻塞主删除流程
   }
 }
 
+/**
+ * 处理账号删除验证码发送（step='send-code'）与永久删除确认（step='confirm'）。
+ * @param {object} request HTTP 请求对象
+ * @param {object} response HTTP 响应对象
+ */
 module.exports = async function deleteAccountHandler(request, response) {
   applyCors(request, response, 'POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();

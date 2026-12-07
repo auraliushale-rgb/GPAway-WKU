@@ -1,5 +1,15 @@
+/**
+ * 账号状态查询与登录日志记录接口（GET / POST /api/account-status）
+ * GET：返回当前登录用户的协议版本、暂停状态与最近申诉记录；
+ * POST：通过后端 Service Role 记录登录/注册审计日志与城市级地理位置。
+ */
 const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
 
+/**
+ * 解析账号暂停原因字段，区分自动频繁换专业暂停与管理员人工暂停。
+ * @param {string} rawReason 数据库中存储的原始暂停原因
+ * @returns {{type: 'repeat_major_change'|'manual_admin', detail: string|null}}
+ */
 function parseSuspensionReason(rawReason) {
   const raw = String(rawReason || '');
   if (raw === 'repeat_major_change') {
@@ -14,6 +24,11 @@ function parseSuspensionReason(rawReason) {
   return { type: 'manual_admin', detail: raw || null };
 }
 
+/**
+ * 识别当前用户的主要登录渠道（google / apple / microsoft / email）。
+ * @param {object} user Supabase 用户对象
+ * @returns {string} 登录方式标识
+ */
 function detectProvider(user) {
   const providers = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [];
   const primary = user.app_metadata?.provider || '';
@@ -23,6 +38,11 @@ function detectProvider(user) {
   return 'email';
 }
 
+/**
+ * 判断给定 IP 地址是否为本地回环或内网私有地址。
+ * @param {string} ip IP 地址字符串
+ * @returns {boolean} 是否为私有/内网 IP
+ */
 function isPrivateIp(ip) {
   const s = String(ip || '').trim();
   if (!s || s === 'unknown' || s === '::1' || s === '127.0.0.1') return true;
@@ -30,6 +50,11 @@ function isPrivateIp(ip) {
   return false;
 }
 
+/**
+ * 从 Vercel 边缘请求头提取国家、地区与城市信息作为地理位置兜底。
+ * @param {object} request HTTP 请求对象
+ * @returns {string} 拼接后的地理位置文本
+ */
 function formatVercelGeoHeader(request) {
   const safeDecode = (v) => {
     if (!v) return '';
@@ -42,6 +67,12 @@ function formatVercelGeoHeader(request) {
   return parts.length ? parts.join(' · ') : '';
 }
 
+/**
+ * 解析公网 IP 的中文城市级地理位置，超时或失败时降级使用 Vercel Geo 请求头。
+ * @param {string} ip 客户端 IP
+ * @param {object} request HTTP 请求对象
+ * @returns {Promise<string|null>} 地理位置字符串或 null
+ */
 async function resolveCityLocation(ip, request) {
   if (!isPrivateIp(ip)) {
     try {
@@ -61,6 +92,11 @@ async function resolveCityLocation(ip, request) {
   return formatVercelGeoHeader(request) || null;
 }
 
+/**
+ * 处理账号状态查询（GET）与登录审计日志写入（POST）。
+ * @param {object} request HTTP 请求对象
+ * @param {object} response HTTP 响应对象
+ */
 module.exports = async function accountStatus(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();

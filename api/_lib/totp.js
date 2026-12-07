@@ -1,7 +1,16 @@
+/**
+ * RFC 6238 动态口令（TOTP）生成、校验与密钥加密存储模块
+ * 采用 AES-256-GCM 加密 TOTP 种子密钥，并支持防重放时间步长校验。
+ */
 const { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto');
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
+/**
+ * 将二进制 Buffer 编码为 RFC 4648 Base32 字符串（用于 TOTP 密钥展示与二维码）。
+ * @param {Buffer} buffer 原始随机字节
+ * @returns {string} Base32 编码字符串
+ */
 function base32Encode(buffer) {
   let bits = 0;
   let value = 0;
@@ -20,6 +29,11 @@ function base32Encode(buffer) {
   return output;
 }
 
+/**
+ * 将 Base32 密钥字符串解码为二进制 Buffer。
+ * @param {string} str Base32 字符串
+ * @returns {Buffer} 解码后的字节缓冲区
+ */
 function base32Decode(str) {
   const clean = String(str || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
   let bits = 0;
@@ -38,10 +52,18 @@ function base32Decode(str) {
   return Buffer.from(bytes);
 }
 
+/**
+ * 生成 160 位（20 字节）密码学安全的 TOTP Base32 种子密钥。
+ * @returns {string} 32 位 Base32 密钥
+ */
 function generateTotpSecret() {
   return base32Encode(randomBytes(20));
 }
 
+/**
+ * 从服务端环境变量派生 256 位 AES-GCM 对称加密密钥。
+ * @returns {Buffer} 32 字节加密密钥
+ */
 function getEncryptionKey() {
   const raw =
     process.env.GPAWAY_ADMIN_SESSION_SECRET ||
@@ -52,6 +74,11 @@ function getEncryptionKey() {
   return createHash('sha256').update('gpaway-totp-v1:' + raw).digest();
 }
 
+/**
+ * 使用 AES-256-GCM 加密明文 Base32 TOTP 密钥以便安全落库。
+ * @param {string} plainBase32 明文 Base32 密钥
+ * @returns {string} 格式为 enc1$<iv>$<tag>$<cipher> 的密文串
+ */
 function encryptTotpSecret(plainBase32) {
   const key = getEncryptionKey();
   const iv = randomBytes(12);
@@ -61,6 +88,11 @@ function encryptTotpSecret(plainBase32) {
   return `enc1$${iv.toString('base64url')}$${tag.toString('base64url')}$${enc.toString('base64url')}`;
 }
 
+/**
+ * 解密数据库中存储的 AES-256-GCM TOTP 密钥密文。
+ * @param {string} stored 数据库密文串
+ * @returns {string|null} 解密后的 Base32 密钥，失败返回 null
+ */
 function decryptTotpSecret(stored) {
   if (typeof stored !== 'string' || !stored.startsWith('enc1$')) return null;
   const parts = stored.split('$');
@@ -78,6 +110,12 @@ function decryptTotpSecret(stored) {
   }
 }
 
+/**
+ * 按 RFC 4226 计算指定时间计数器对应的 6 位 HOTP 一次性密码。
+ * @param {Buffer} secretBuf 解码后的密钥字节
+ * @param {number} counter 30 秒时间步长计数器
+ * @returns {string} 6 位数字验证码
+ */
 function computeHotp(secretBuf, counter) {
   const counterBuf = Buffer.alloc(8);
   counterBuf.writeBigUInt64BE(BigInt(counter));
@@ -91,6 +129,14 @@ function computeHotp(secretBuf, counter) {
   return String(binCode % 1_000_000).padStart(6, '0');
 }
 
+/**
+ * 校验用户输入的 6 位动态验证码（允许 ±1 个时间窗口容错，并防重放同一时间步）。
+ * @param {string} secretBase32 明文 Base32 密钥
+ * @param {string} rawCode 用户输入的 6 位验证码
+ * @param {number|null} lastStep 上次成功验证的时间步（用于防重放）
+ * @param {number} window 允许的前后时间偏移窗口数（默认 1，即 ±30 秒）
+ * @returns {{valid: boolean, step?: number}} 校验结果与命中的时间步
+ */
 function verifyTotpCode(secretBase32, rawCode, lastStep = null, window = 1) {
   const cleanCode = String(rawCode || '').replace(/\s+/g, '');
   if (!/^\d{6}$/.test(cleanCode)) return { valid: false };
@@ -113,6 +159,11 @@ function verifyTotpCode(secretBase32, rawCode, lastStep = null, window = 1) {
   return { valid: false };
 }
 
+/**
+ * 构造符合主流验证器（Google Authenticator / Microsoft Authenticator / Okta Verify 等）标准的 otpauth URI。
+ * @param {{issuer?: string, account?: string, secret: string}} params 发行方、账号名与 Base32 密钥
+ * @returns {string} otpauth://totp/... URI
+ */
 function buildOtpAuthUri({ issuer = 'GPAway Admin', account, secret }) {
   const label = `${encodeURIComponent(issuer)}:${encodeURIComponent(account || 'Admin')}`;
   return `otpauth://totp/${label}?secret=${encodeURIComponent(secret)}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;

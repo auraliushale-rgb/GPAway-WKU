@@ -1,7 +1,16 @@
+/**
+ * Google OAuth 2.0 PKCE 授权码换取接口（POST /api/google-exchange）
+ * 严格校验请求 Origin，用授权码和 PKCE verifier 换取 id_token，并将短期 access_token 写入 HttpOnly Cookie。
+ */
 const { applyCors } = require('./_lib/supabase');
 
 const redirectUri = 'https://gpaway.cn/';
 
+/**
+ * 处理前端 Google 登录回调后的授权码兑换请求。
+ * @param {object} request HTTP 请求对象
+ * @param {object} response HTTP 响应对象
+ */
 module.exports = async function googleExchange(request, response) {
   applyCors(request, response, 'POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();
