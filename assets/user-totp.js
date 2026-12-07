@@ -293,7 +293,7 @@
       <div class="gp-totp-head">
         <strong class="gp-totp-title">动态验证器</strong>
         <div class="gp-totp-head-actions">
-          <button type="button" id="gp-totp-add-btn" class="button secondary profile-mini-btn">+ 添加动态验证器</button>
+          <button type="button" id="gp-totp-add-btn" class="button secondary">添加动态验证器</button>
           <label class="gp-totp-switch" title="开启或关闭登录动态验证">
             <input type="checkbox" id="gp-totp-toggle">
             <span class="gp-totp-slider" aria-hidden="true"></span>
@@ -317,12 +317,13 @@
         <div class="gp-totp-dlg-inner">
           <header class="dialog-head">
             <h2 id="gp-totp-dlg-title">添加动态验证器</h2>
-            <button type="button" id="gp-totp-dlg-close" class="button secondary profile-mini-btn">关闭</button>
+            <button type="button" id="gp-totp-dlg-close" class="button secondary">关闭</button>
           </header>
 
           <!-- 模式 A：添加动态验证器（步骤 1 邮箱验证 -> 步骤 2 扫码确认） -->
           <div id="gp-totp-bind-view">
             <div id="gp-totp-bind-step1" class="gp-totp-step">
+              <p class="gp-totp-hint">支持 Okta Verify、Google Authenticator、Microsoft Authenticator 等动态验证器。</p>
               <label class="auth-field gp-totp-field">
                 <span>验证器名称</span>
                 <input id="gp-bind-label" type="text" maxlength="40" placeholder="例如：我的 iPhone · Okta Verify">
@@ -339,7 +340,7 @@
             </div>
 
             <div id="gp-totp-bind-step2" class="gp-totp-step" hidden>
-              <p class="gp-totp-hint">使用验证器扫描下方二维码，然后输入 6 位动态验证码完成绑定。</p>
+              <p class="gp-totp-hint">使用 Okta Verify、Google Authenticator 或 Microsoft Authenticator 扫描下方二维码，并输入 6 位动态验证码。</p>
               <div id="gp-bind-qr" class="gp-totp-qr"></div>
               <div class="gp-totp-secret-box">
                 <small>手动密钥</small>
@@ -396,7 +397,7 @@
           <strong>${esc(item.label)}</strong>
           <span>${esc(item.createdAtFormatted || '')}</span>
         </div>
-        <button type="button" class="button secondary profile-mini-btn" data-totp-remove="${esc(item.id)}">移除</button>
+        <button type="button" class="button secondary" data-totp-remove="${esc(item.id)}">移除</button>
       </div>
     `).join('');
   }

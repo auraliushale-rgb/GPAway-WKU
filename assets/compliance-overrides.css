@@ -324,7 +324,7 @@ body {
 
 /* ==================== 用户端动态验证器（TOTP 2FA）极简设置卡片、弹簧弹窗与登录面板 ==================== */
 .settings-totp-card {
-  padding: 18px 22px;
+  padding: 16px 22px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -501,27 +501,39 @@ body {
 .gp-totp-field {
   margin-bottom: 14px;
 }
+.gp-totp-field input {
+  width: 100%;
+  height: 44px;
+  box-sizing: border-box;
+}
 .gp-totp-hint {
   margin: 0 0 14px;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   line-height: 1.65;
   color: var(--ink-secondary, rgba(46, 48, 54, 0.72));
 }
 .gp-totp-code-row {
   display: flex;
-  align-items: stretch;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
 }
 .gp-totp-code-row input {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  height: 44px;
+  box-sizing: border-box;
 }
 .gp-totp-send-btn {
-  flex: 0 0 auto;
-  min-width: 108px;
+  flex: 0 0 116px;
+  width: 116px;
+  height: 44px;
+  padding: 0 12px !important;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  white-space: nowrap;
 }
 .gp-totp-qr {
   display: flex;
