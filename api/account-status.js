@@ -76,30 +76,24 @@ module.exports = async function accountStatus(request, response) {
   if (request.method === 'POST') {
     try {
       const requested = request.body?.eventType === 'register' ? 'register' : 'login';
-      const recentRes = await supabaseRest(
-        env,
-        `/rest/v1/gpaway_login_logs?user_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=1`
-      );
-      const latest = recentRes.ok ? (await recentRes.json())?.[0] : null;
-      if (latest && latest.event_type === requested && Date.now() - new Date(latest.created_at).getTime() < 15_000) {
-        return response.json({ ok: true, deduped: true });
-      }
       const ipAddress = getClientIp(request);
       const userAgent = String(request.headers['user-agent'] || '').slice(0, 300);
       const location = await resolveCityLocation(ipAddress, request);
-      await supabaseRest(env, '/rest/v1/gpaway_login_logs', {
+
+      const rpcRes = await supabaseRest(env, '/rest/v1/rpc/gpaway_record_login_log', {
         method: 'POST',
         body: {
-          user_id: user.id,
-          email: user.email,
-          event_type: requested,
-          provider: detectProvider(user),
-          ip_address: ipAddress,
-          location,
-          user_agent: userAgent
+          p_user_id: user.id,
+          p_email: user.email,
+          p_event_type: requested,
+          p_provider: detectProvider(user),
+          p_ip_address: ipAddress,
+          p_location: location,
+          p_user_agent: userAgent
         }
       });
-      return response.json({ ok: true });
+      const inserted = rpcRes.ok ? await rpcRes.json().catch(() => true) : false;
+      return response.json({ ok: true, deduped: !inserted });
     } catch {
       return response.json({ ok: false });
     }
