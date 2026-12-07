@@ -11,7 +11,7 @@
       "continue": true
     },
     {
-      "src": "^/$",
+      "src": "^/(?:login|appeals|exports|users(?:/[^/]+)?|inbox(?:/[^/]+)?)?/?$",
       "has": [{ "type": "host", "value": "admin.gpaway.cn" }],
       "dest": "/admin.html"
     },
@@ -45,6 +45,10 @@
     {
       "src": "^/(terms|privacy)/?$",
       "dest": "/terms.html"
+    },
+    {
+      "src": "^/(?:courses(?:/(?:us(?:/(?:registered|planned|minor))?|china))?|settings(?:/(?:profile|sync|term|rules|backup))?)/?$",
+      "dest": "/index.html"
     },
     {
       "handle": "filesystem"
