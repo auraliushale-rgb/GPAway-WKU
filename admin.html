@@ -8,26 +8,44 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261207-v14">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261207-v14">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261207-v14">
-  <script src="/assets/auth-sketch.js?v=20261207-v14" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261207-v15">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261207-v15">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261207-v15">
+  <script src="/assets/auth-sketch.js?v=20261207-v15" defer></script>
   <style>
-    /* 启动过渡与登录页原有规则（登录页保持原样，不做改动） */
+    /* 启动过渡与登录页原有规则 */
     .admin-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #F5F6F8; }
     .admin-boot[hidden] { display: none !important; }
     .admin-auth-page .auth-card { max-width: 430px; width: 100%; }
     .admin-code-row { display: flex; gap: 8px; align-items: stretch; }
     .admin-code-row input { flex: 1; min-width: 0; }
     .admin-auth-page .admin-btn-sm { height: 36px; padding: 0 16px; font-size: 14px; }
+    .admin-auth-aux {
+      margin-top: 14px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .admin-auth-link {
+      appearance: none;
+      border: 0;
+      padding: 2px 0;
+      background: transparent;
+      color: rgba(46, 48, 54, 0.68);
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .admin-auth-link:hover { color: #1c1e24; }
 
     /* =========================================================================
-       GPAway 管理员后台（登录后界面）— Unslop Redesign (heydamir/unslop)
-       Direction: calm, exact, editorial · Neutral Graphite Ramp · 4px Grid
+       GPAway 管理员后台（登录后界面）— Unslop Dark Graphite Theme
+       Deepest: #0F0F10 · Canvas: #141415 · Surface: #19191B · Raised: #232325
        ========================================================================= */
     body.is-admin-logged-in {
-      background: #FAFAFA !important;
-      color: #171717;
+      background: #141415 !important;
+      color: #EDEDED;
+      color-scheme: dark;
       margin: 0;
     }
     body.is-admin-logged-in .lg-ambient-blobs {
@@ -35,40 +53,40 @@
     }
 
     #admin-dashboard-section {
-      --ad-bg: #FAFAFA;
-      --ad-surface: #FFFFFF;
-      --ad-raised: #F4F4F5;
-      --ad-border: rgba(23, 23, 23, 0.08);
-      --ad-border-strong: rgba(23, 23, 23, 0.14);
-      --ad-ink: #171717;
-      --ad-ink-2: #525252;
-      --ad-ink-3: #737373;
-      --ad-accent: #171717;
-      --ad-green: #15803D;
-      --ad-amber: #B45309;
-      --ad-red: #B91C1C;
+      --ad-deep: #0F0F10;
+      --ad-bg: #141415;
+      --ad-surface: #19191B;
+      --ad-raised: #232325;
+      --ad-border: rgba(255, 255, 255, 0.08);
+      --ad-border-strong: rgba(255, 255, 255, 0.14);
+      --ad-ink: #EDEDED;
+      --ad-ink-2: #A1A1A6;
+      --ad-ink-3: #85858B;
+      --ad-green: #4CC38A;
+      --ad-amber: #F59E0B;
+      --ad-red: #E5484D;
       --ad-ease: cubic-bezier(0.22, 1, 0.36, 1);
       min-height: 100dvh;
       background: var(--ad-bg);
       color: var(--ad-ink);
       display: grid;
-      grid-template-columns: 248px minmax(0, 1fr);
+      grid-template-columns: 236px minmax(0, 1fr);
       line-height: 1.6;
     }
     #admin-dashboard-section[hidden] { display: none !important; }
 
-    /* 左侧固定工作台导航栏（248px，4px 网格） */
+    /* 左侧深色固定侧边栏（无计数、无用户名、无刷新，仅导航与退出登录） */
     .ad-sidebar {
       position: sticky;
       top: 0;
       height: 100dvh;
       box-sizing: border-box;
-      background: var(--ad-surface);
+      background: var(--ad-deep);
       border-right: 1px solid var(--ad-border);
       padding: 20px 16px 16px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 24px;
     }
     .ad-brand {
       display: flex;
@@ -78,14 +96,15 @@
       text-decoration: none;
     }
     .ad-brand img {
-      height: 24px;
+      height: 22px;
       width: auto;
       display: block;
+      filter: brightness(0) invert(1);
+      opacity: 0.94;
     }
     .ad-brand-tag {
       font-size: 12px;
       color: var(--ad-ink-3);
-      letter-spacing: 0.01em;
     }
 
     .ad-nav-group {
@@ -93,12 +112,6 @@
       flex-direction: column;
       gap: 4px;
       flex: 1;
-    }
-    .ad-nav-kicker {
-      font-size: 12px;
-      color: var(--ad-ink-3);
-      padding: 0 8px 4px;
-      margin: 0;
     }
     .ad-nav-btn {
       appearance: none;
@@ -116,7 +129,7 @@
       gap: 10px;
       cursor: pointer;
       text-align: left;
-      transition: background-color 150ms var(--ad-ease), color 150ms var(--ad-ease), border-color 150ms var(--ad-ease);
+      transition: background-color 140ms var(--ad-ease), color 140ms var(--ad-ease), border-color 140ms var(--ad-ease);
     }
     .ad-nav-btn svg {
       width: 16px;
@@ -128,128 +141,128 @@
       stroke-linecap: round;
       stroke-linejoin: round;
       color: var(--ad-ink-3);
-      transition: color 150ms var(--ad-ease);
+      transition: color 140ms var(--ad-ease);
     }
     .ad-nav-btn:hover {
-      background: var(--ad-raised);
+      background: rgba(255, 255, 255, 0.05);
       color: var(--ad-ink);
     }
     .ad-nav-btn:hover svg { color: var(--ad-ink-2); }
-    .ad-nav-btn:focus-visible {
-      outline: 2px solid rgba(23, 23, 23, 0.24);
-      outline-offset: 1px;
-    }
+    .ad-nav-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.24); outline-offset: 1px; }
     .ad-nav-btn[aria-current="page"] {
       background: var(--ad-raised);
       border-color: var(--ad-border);
       color: var(--ad-ink);
       font-weight: 700;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
-    .ad-nav-btn[aria-current="page"] svg {
-      color: var(--ad-ink);
-    }
-    .ad-nav-label {
-      flex: 1;
-      min-width: 0;
-    }
-    .ad-nav-count {
-      font-size: 12px;
-      color: var(--ad-ink-3);
-      font-variant-numeric: tabular-nums;
-    }
-    .ad-nav-btn[aria-current="page"] .ad-nav-count {
-      color: var(--ad-ink);
-      font-weight: 700;
-    }
+    .ad-nav-btn[aria-current="page"] svg { color: var(--ad-ink); }
 
     .ad-sidebar-foot {
       border-top: 1px solid var(--ad-border);
       padding-top: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
     }
-    .ad-operator {
-      padding: 0 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .ad-operator small {
-      font-size: 12px;
+    .ad-logout-btn {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 0 10px;
+      height: 36px;
+      border: 0;
+      background: transparent;
       color: var(--ad-ink-3);
+      font-weight: 400;
     }
-    .ad-operator strong {
-      font-size: 14px;
-      font-weight: 700;
+    .ad-logout-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.05);
       color: var(--ad-ink);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .ad-foot-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      border-color: transparent;
     }
 
     /* 主工作区 */
     .ad-main {
       min-width: 0;
-      padding: 28px 32px 64px;
-      max-width: 1240px;
+      padding: 32px 40px 72px;
+      max-width: 1080px;
       width: 100%;
       box-sizing: border-box;
     }
 
-    /* 顶部运营摘要指标条（纯数字 + tabular-nums，无多余装饰） */
-    .ad-kpi-grid {
+    /* 页面标题 */
+    .ad-page-head {
+      margin-bottom: 24px;
+    }
+    .ad-page-head h1 {
+      margin: 0 0 4px;
+      font-size: 26px;
+      line-height: 1.25;
+      font-weight: 700;
+      color: var(--ad-ink);
+      text-wrap: balance;
+    }
+    .ad-page-head p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ad-ink-3);
+    }
+
+    /* 首页：仅首页显示待处理工单指标 */
+    .ad-home-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 28px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
     }
     .ad-kpi-card {
       appearance: none;
       text-align: left;
-      padding: 16px 20px;
+      padding: 20px 24px;
       border-radius: 12px;
       border: 1px solid var(--ad-border);
       background: var(--ad-surface);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 10px;
       cursor: pointer;
       transition: border-color 150ms var(--ad-ease), background-color 150ms var(--ad-ease), transform 120ms var(--ad-ease);
     }
     .ad-kpi-card:hover {
       border-color: var(--ad-border-strong);
-      background: #FFFFFF;
+      background: var(--ad-raised);
     }
     .ad-kpi-card:active { transform: scale(0.99); }
-    .ad-kpi-card:focus-visible { outline: 2px solid rgba(23, 23, 23, 0.24); outline-offset: 2px; }
     .ad-kpi-label {
       font-size: 13px;
-      color: var(--ad-ink-3);
+      color: var(--ad-ink-2);
       display: flex;
       align-items: center;
       gap: 8px;
     }
     .ad-kpi-value {
-      font-size: 28px;
-      line-height: 1.1;
+      font-size: 36px;
+      line-height: 1.05;
       font-weight: 700;
       color: var(--ad-ink);
       font-variant-numeric: tabular-nums;
     }
     .ad-kpi-sub {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--ad-ink-3);
       font-variant-numeric: tabular-nums;
     }
 
-    /* 标志性细节：6px 静默状态圆点 */
+    .ad-home-summary {
+      padding: 16px 0;
+      border-top: 1px solid var(--ad-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 14px;
+      color: var(--ad-ink-2);
+    }
+
+    /* 状态圆点 */
     .ad-dot {
       display: inline-block;
       width: 6px;
@@ -274,177 +287,157 @@
     .ad-status-amber { color: var(--ad-amber); }
     .ad-status-red { color: var(--ad-red); }
 
-    /* 页面标题与工具条 */
-    .ad-page-head {
-      margin-bottom: 20px;
-    }
-    .ad-page-head h1 {
-      margin: 0 0 4px;
-      font-size: 26px;
-      line-height: 1.25;
-      font-weight: 700;
-      color: var(--ad-ink);
-      text-wrap: balance;
-    }
-    .ad-page-head p {
-      margin: 0;
-      font-size: 14px;
-      color: var(--ad-ink-2);
-    }
-
+    /* 极简无外框底线筛选条（去框化） */
     .ad-toolbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 16px;
       flex-wrap: wrap;
-      margin-bottom: 16px;
+      border-bottom: 1px solid var(--ad-border);
+      padding-bottom: 12px;
+      margin-bottom: 4px;
     }
     .ad-tabs-inline {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 4px;
-      border-radius: 10px;
-      background: var(--ad-raised);
-      border: 1px solid var(--ad-border);
+      gap: 20px;
       flex-wrap: wrap;
     }
     .ad-filter-btn {
       appearance: none;
-      height: 30px;
-      padding: 0 12px;
+      position: relative;
+      padding: 4px 0 12px;
+      margin-bottom: -13px;
       border: 0;
-      border-radius: 6px;
+      border-bottom: 2px solid transparent;
       background: transparent;
-      color: var(--ad-ink-2);
-      font-size: 13px;
-      font-weight: 400;
+      color: var(--ad-ink-3);
+      font-size: 14px;
       cursor: pointer;
-      transition: background-color 140ms var(--ad-ease), color 140ms var(--ad-ease);
+      transition: color 140ms var(--ad-ease), border-color 140ms var(--ad-ease);
     }
-    .ad-filter-btn:hover { color: var(--ad-ink); }
+    .ad-filter-btn:hover { color: var(--ad-ink-2); }
     .ad-filter-btn.is-active {
-      background: var(--ad-surface);
       color: var(--ad-ink);
       font-weight: 700;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      border-bottom-color: var(--ad-ink);
     }
 
     .ad-search {
-      height: 36px;
-      min-width: 240px;
+      height: 34px;
+      min-width: 220px;
       padding: 0 12px;
-      border: 1px solid var(--ad-border-strong);
+      border: 1px solid var(--ad-border);
       border-radius: 8px;
       background: var(--ad-surface);
       color: var(--ad-ink);
-      font-size: 14px;
+      font-size: 13.5px;
       box-sizing: border-box;
-      transition: border-color 150ms var(--ad-ease);
+      transition: border-color 140ms var(--ad-ease), background-color 140ms var(--ad-ease);
     }
+    .ad-search::placeholder { color: var(--ad-ink-3); }
     .ad-search:focus {
       outline: none;
-      border-color: var(--ad-ink);
+      border-color: var(--ad-border-strong);
+      background: var(--ad-raised);
     }
 
-    /* 通用按钮（8px 统一控件圆角） */
+    /* 按钮（8px 统一控件圆角，克制深色） */
     .ad-btn {
       appearance: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      height: 36px;
+      height: 34px;
       padding: 0 14px;
       border-radius: 8px;
       border: 1px solid var(--ad-border-strong);
-      background: var(--ad-surface);
+      background: var(--ad-raised);
       color: var(--ad-ink);
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
       transition: background-color 140ms var(--ad-ease), border-color 140ms var(--ad-ease), color 140ms var(--ad-ease), transform 120ms var(--ad-ease), opacity 140ms var(--ad-ease);
     }
     .ad-btn:hover:not(:disabled) {
-      background: var(--ad-raised);
-      border-color: rgba(23, 23, 23, 0.22);
+      background: #2C2C30;
+      border-color: rgba(255, 255, 255, 0.22);
     }
     .ad-btn:active:not(:disabled) { transform: scale(0.98); }
-    .ad-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .ad-btn:focus-visible { outline: 2px solid rgba(23, 23, 23, 0.24); outline-offset: 2px; }
+    .ad-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ad-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.28); outline-offset: 2px; }
 
     .ad-btn-primary {
-      background: #171717;
-      border-color: #171717;
-      color: #FFFFFF;
+      background: #EDEDED;
+      border-color: #EDEDED;
+      color: #141415;
     }
     .ad-btn-primary:hover:not(:disabled) {
-      background: #2C2C2C;
-      border-color: #2C2C2C;
-      color: #FFFFFF;
+      background: #FFFFFF;
+      border-color: #FFFFFF;
+      color: #141415;
     }
     .ad-btn-danger {
-      background: #FFFFFF;
-      border-color: rgba(185, 28, 28, 0.28);
+      background: transparent;
+      border-color: rgba(229, 72, 77, 0.35);
       color: var(--ad-red);
     }
     .ad-btn-danger:hover:not(:disabled) {
-      background: #FEF2F2;
-      border-color: rgba(185, 28, 28, 0.45);
-      color: var(--ad-red);
+      background: rgba(229, 72, 77, 0.12);
+      border-color: rgba(229, 72, 77, 0.55);
+      color: #F87171;
     }
     .ad-btn-danger-solid {
+      background: #DC2626;
+      border-color: #DC2626;
+      color: #FFFFFF;
+    }
+    .ad-btn-danger-solid:hover:not(:disabled) {
       background: #B91C1C;
       border-color: #B91C1C;
       color: #FFFFFF;
     }
-    .ad-btn-danger-solid:hover:not(:disabled) {
-      background: #991B1B;
-      border-color: #991B1B;
-      color: #FFFFFF;
+    .ad-btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--ad-ink-2);
     }
-    .ad-btn-sm {
-      height: 32px;
-      padding: 0 12px;
-      font-size: 13px;
+    .ad-btn-ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: transparent;
+      color: var(--ad-ink);
     }
+
     .ad-back-btn {
       appearance: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 0;
+      padding: 0;
       border: 0;
       background: transparent;
-      color: var(--ad-ink-2);
-      font-size: 14px;
+      color: var(--ad-ink-3);
+      font-size: 13.5px;
       cursor: pointer;
       transition: color 140ms var(--ad-ease);
     }
     .ad-back-btn:hover { color: var(--ad-ink); }
 
-    /* 表面卡片与列表 */
-    .ad-card {
-      background: var(--ad-surface);
-      border: 1px solid var(--ad-border);
-      border-radius: 12px;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-      overflow: hidden;
+    /* 极简分隔线列表（无外层套框） */
+    .ad-stream {
+      display: flex;
+      flex-direction: column;
     }
-    .ad-card-padded {
-      padding: 20px 24px;
-    }
-
     .ad-record {
-      padding: 20px 24px;
-      border-top: 1px solid var(--ad-border);
+      padding: 20px 0;
+      border-bottom: 1px solid var(--ad-border);
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
-    .ad-record:first-child { border-top: 0; }
     .ad-record-head {
       display: flex;
       justify-content: space-between;
@@ -453,7 +446,7 @@
       flex-wrap: wrap;
     }
     .ad-record-title {
-      font-size: 15px;
+      font-size: 15.5px;
       font-weight: 700;
       color: var(--ad-ink);
       word-break: break-all;
@@ -461,17 +454,18 @@
     .ad-record-meta {
       margin-top: 4px;
       font-size: 13px;
-      color: var(--ad-ink-2);
-      line-height: 1.65;
+      color: var(--ad-ink-3);
+      line-height: 1.68;
       font-variant-numeric: tabular-nums;
     }
+    .ad-record-meta strong { color: var(--ad-ink-2); font-weight: 600; }
     .ad-record-body {
       padding: 12px 16px;
       border-radius: 8px;
-      background: var(--ad-raised);
-      border: 1px solid var(--ad-border);
+      background: var(--ad-surface);
+      border-left: 2px solid var(--ad-border-strong);
       font-size: 14px;
-      line-height: 1.68;
+      line-height: 1.7;
       color: var(--ad-ink);
       white-space: pre-wrap;
       word-break: break-word;
@@ -485,28 +479,30 @@
     .ad-inline-input {
       flex: 1;
       min-width: 220px;
-      height: 36px;
+      height: 34px;
       padding: 0 12px;
-      border: 1px solid var(--ad-border-strong);
+      border: 1px solid var(--ad-border);
       border-radius: 8px;
       background: var(--ad-surface);
-      font-size: 14px;
+      font-size: 13.5px;
       color: var(--ad-ink);
       box-sizing: border-box;
     }
+    .ad-inline-input::placeholder { color: var(--ad-ink-3); }
     .ad-inline-input:focus {
       outline: none;
-      border-color: var(--ad-ink);
+      border-color: var(--ad-border-strong);
+      background: var(--ad-raised);
     }
 
-    /* 账号与收件箱交互行 */
+    /* 账号与收件箱交互行（无外框，极细底线分隔） */
     .ad-list-row {
       appearance: none;
       width: 100%;
       border: 0;
-      border-top: 1px solid var(--ad-border);
+      border-bottom: 1px solid var(--ad-border);
       background: transparent;
-      padding: 14px 20px;
+      padding: 16px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -515,13 +511,12 @@
       cursor: pointer;
       transition: background-color 140ms var(--ad-ease);
     }
-    .ad-list-row:first-child { border-top: 0; }
-    .ad-list-row:hover { background: #F7F7F8; }
-    .ad-list-row:focus-visible { outline: 2px solid rgba(23, 23, 23, 0.24); outline-offset: -2px; }
+    .ad-list-row:hover { background: rgba(255, 255, 255, 0.035); }
+    .ad-list-row:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.24); outline-offset: -2px; }
     .ad-row-main {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
       min-width: 0;
       flex: 1;
     }
@@ -532,7 +527,7 @@
       overflow-wrap: anywhere;
     }
     .ad-row-sub {
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--ad-ink-3);
       display: flex;
       flex-wrap: wrap;
@@ -542,19 +537,12 @@
     .ad-row-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       flex-shrink: 0;
     }
     .ad-tag {
-      display: inline-flex;
-      align-items: center;
-      height: 22px;
-      padding: 0 8px;
-      border-radius: 6px;
-      border: 1px solid var(--ad-border);
-      background: var(--ad-raised);
-      color: var(--ad-ink-2);
       font-size: 12px;
+      color: var(--ad-ink-3);
     }
     .ad-chevron {
       color: var(--ad-ink-3);
@@ -562,20 +550,28 @@
       line-height: 1;
     }
 
-    /* 详情页头与结构化信息网格 */
+    /* 账号详情页 — 清晰层次、抓得住重点 */
     .ad-detail-head {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
-      margin-bottom: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--ad-border);
+      margin-bottom: 24px;
     }
     .ad-detail-head-left {
       display: flex;
       flex-direction: column;
       gap: 8px;
       min-width: 0;
+    }
+    .ad-detail-title-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
     }
     .ad-detail-title {
       margin: 0;
@@ -586,40 +582,56 @@
       word-break: break-all;
     }
     .ad-section-title {
-      margin: 24px 0 12px;
-      font-size: 16px;
+      margin: 32px 0 12px;
+      font-size: 15px;
       font-weight: 700;
       color: var(--ad-ink);
     }
 
-    .ad-meta-grid {
+    /* 核心档案 4 列清爽平铺（无零散套框） */
+    .ad-profile-primary {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 16px 24px;
-      padding: 20px 24px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--ad-border);
     }
-    .ad-meta-item small {
+    .ad-profile-secondary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 32px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--ad-border);
+      font-size: 13px;
+      color: var(--ad-ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+    .ad-profile-secondary strong {
+      color: var(--ad-ink-2);
+      font-weight: 400;
+    }
+    .ad-stat-block small {
       display: block;
       font-size: 12px;
       color: var(--ad-ink-3);
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
-    .ad-meta-item strong {
+    .ad-stat-block strong {
       display: block;
-      font-size: 14px;
+      font-size: 14.5px;
       font-weight: 600;
       color: var(--ad-ink);
-      word-break: break-word;
+      line-height: 1.45;
       font-variant-numeric: tabular-nums;
     }
-    .ad-meta-sub {
+    .ad-stat-sub {
       display: block;
       margin-top: 2px;
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--ad-ink-3);
     }
 
-    /* 登录日志结构化表格（设备 + 浏览器 + IP + 城市归属地） */
+    /* 登录日志结构化深色表格（无多余外框） */
     .ad-table-wrap {
       overflow-x: auto;
     }
@@ -630,23 +642,21 @@
     }
     .ad-table th {
       text-align: left;
-      padding: 12px 16px;
+      padding: 10px 12px 10px 0;
       font-size: 12px;
       font-weight: 600;
       color: var(--ad-ink-3);
-      background: #F9F9FA;
       border-bottom: 1px solid var(--ad-border);
       white-space: nowrap;
     }
     .ad-table td {
-      padding: 14px 16px;
-      border-top: 1px solid var(--ad-border);
+      padding: 14px 12px 14px 0;
+      border-bottom: 1px solid var(--ad-border);
       vertical-align: top;
       color: var(--ad-ink);
       font-variant-numeric: tabular-nums;
     }
-    .ad-table tbody tr:first-child td { border-top: 0; }
-    .ad-table tbody tr:hover td { background: #FAFAFB; }
+    .ad-table tbody tr:hover td { background: rgba(255, 255, 255, 0.025); }
     .ad-cell-primary {
       font-weight: 600;
       color: var(--ad-ink);
@@ -654,33 +664,28 @@
     .ad-cell-sub {
       margin-top: 2px;
       font-size: 12.5px;
-      color: var(--ad-ink-2);
-    }
-    .ad-code {
-      font-size: 13px;
-      font-variant-numeric: tabular-nums;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: var(--ad-raised);
-      color: var(--ad-ink);
+      color: var(--ad-ink-3);
     }
 
-    /* 邮件正文与标准模板回复 */
+    /* 邮件正文与无高亮原位模板回复区 */
     .ad-mail-meta {
-      font-size: 13.5px;
-      color: var(--ad-ink-2);
+      font-size: 13px;
+      color: var(--ad-ink-3);
       line-height: 1.7;
       padding-bottom: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
       border-bottom: 1px solid var(--ad-border);
       font-variant-numeric: tabular-nums;
     }
+    .ad-mail-meta strong { color: var(--ad-ink); font-weight: 600; }
     .ad-mail-text {
       font-size: 14.5px;
-      line-height: 1.75;
+      line-height: 1.78;
       color: var(--ad-ink);
       white-space: pre-wrap;
       word-break: break-word;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--ad-border);
     }
     .ad-mail-iframe {
       width: 100%;
@@ -688,126 +693,166 @@
       border: 1px solid var(--ad-border);
       border-radius: 8px;
       background: #FFFFFF;
+      margin-bottom: 24px;
     }
+
     .ad-reply-form {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 18px;
+      max-width: 720px;
     }
-    .ad-field {
+    .ad-reply-meta-row {
       display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 13px;
-      color: var(--ad-ink-2);
-    }
-    .ad-field input,
-    .ad-field textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--ad-border-strong);
-      border-radius: 8px;
-      background: var(--ad-surface);
-      font-size: 14.5px;
-      line-height: 1.65;
-      color: var(--ad-ink);
-      box-sizing: border-box;
-    }
-    .ad-field textarea { min-height: 160px; resize: vertical; }
-    .ad-field input:focus,
-    .ad-field textarea:focus {
-      outline: none;
-      border-color: var(--ad-ink);
-    }
-    .ad-template-shell {
-      border-radius: 10px;
-      border: 1px solid rgba(111, 99, 75, 0.22);
-      background: #FCF9F2;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
+      align-items: center;
       gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--ad-ink-3);
+    }
+    .ad-reply-subject-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--ad-border);
+      padding-bottom: 10px;
+    }
+    .ad-reply-subject-row span {
+      font-size: 13px;
+      color: var(--ad-ink-3);
+      white-space: nowrap;
+    }
+    .ad-reply-subject-row input {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: var(--ad-ink);
+      font-size: 14px;
+      padding: 2px 0;
+    }
+    .ad-reply-subject-row input:focus { outline: none; }
+
+    /* 直接呈现的邮件模板骨架（无彩色底框、无多层嵌套，原位填写） */
+    .ad-template-plain {
+      padding: 20px 0 20px 20px;
+      border-left: 2px solid var(--ad-border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
     .ad-template-brand {
       font-size: 22px;
       font-weight: 700;
-      color: #2A2118;
+      color: var(--ad-ink);
       line-height: 1.2;
     }
-    .ad-template-fixed {
-      font-size: 13px;
-      color: #6F634B;
-      line-height: 1.65;
+    .ad-template-title-input {
+      width: 100%;
+      padding: 8px 0;
+      border: 0;
+      border-bottom: 1px solid var(--ad-border-strong);
+      background: transparent;
+      color: var(--ad-ink);
+      font-size: 18px;
+      font-weight: 700;
+      box-sizing: border-box;
     }
+    .ad-template-title-input::placeholder { color: var(--ad-ink-3); font-weight: 400; }
+    .ad-template-title-input:focus { outline: none; border-bottom-color: var(--ad-ink); }
 
-    /* 反馈提示条 */
-    .ad-alert {
-      padding: 12px 16px;
-      border-radius: 8px;
-      font-size: 13.5px;
-      margin-bottom: 16px;
+    .ad-template-body-input {
+      width: 100%;
+      min-height: 150px;
+      padding: 10px 12px;
       border: 1px solid var(--ad-border);
+      border-radius: 8px;
       background: var(--ad-surface);
       color: var(--ad-ink);
+      font-size: 14.5px;
+      line-height: 1.75;
+      resize: vertical;
+      box-sizing: border-box;
     }
-    .ad-alert[hidden] { display: none !important; }
-    .ad-alert-success { background: #F0FDF4; border-color: #BBF7D0; color: #166534; }
-    .ad-alert-error { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
+    .ad-template-body-input::placeholder { color: var(--ad-ink-3); }
+    .ad-template-body-input:focus {
+      outline: none;
+      border-color: var(--ad-border-strong);
+      background: var(--ad-raised);
+    }
+    .ad-template-fixed {
+      font-size: 13.5px;
+      color: var(--ad-ink-3);
+      line-height: 1.7;
+    }
 
     .ad-empty {
-      padding: 32px 24px;
+      padding: 36px 0;
       color: var(--ad-ink-3);
       font-size: 14px;
     }
 
-    /* 网站自有确认弹窗（替代浏览器原生 window.confirm） */
+    /* 深色网站自有确认弹窗 */
     dialog.ad-modal {
-      width: min(440px, calc(100vw - 32px));
+      width: min(420px, calc(100vw - 32px));
       padding: 0;
-      border: 1px solid rgba(23, 23, 23, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 14px;
-      background: #FFFFFF;
-      color: #171717;
-      box-shadow: 0 20px 48px rgba(15, 23, 42, 0.16);
+      background: #19191B;
+      color: #EDEDED;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
       overflow: hidden;
     }
     dialog.ad-modal::backdrop {
-      background: rgba(15, 23, 42, 0.36);
+      background: rgba(0, 0, 0, 0.62);
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
     }
-    .ad-modal-head {
-      padding: 20px 24px 0;
-    }
-    .ad-modal-head h2 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-      color: #171717;
-      line-height: 1.35;
-    }
-    .ad-modal-body {
-      padding: 10px 24px 20px;
-      font-size: 14px;
-      line-height: 1.7;
-      color: #525252;
-      word-break: break-word;
-    }
+    .ad-modal-head { padding: 20px 24px 0; }
+    .ad-modal-head h2 { margin: 0; font-size: 17px; font-weight: 700; color: #EDEDED; line-height: 1.35; }
+    .ad-modal-body { padding: 10px 24px 20px; font-size: 14px; line-height: 1.7; color: #A1A1A6; word-break: break-word; }
     .ad-modal-foot {
       padding: 14px 24px;
-      background: #FAFAFA;
-      border-top: 1px solid rgba(23, 23, 23, 0.08);
+      background: #141415;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       justify-content: flex-end;
       gap: 8px;
     }
 
-    .ad-mobile-bar { display: none; }
+    /* 底部轻量自动消失 Toast（替代主界面横幅提示） */
+    .ad-toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(24px, env(safe-area-inset-bottom, 0px));
+      transform: translate(-50%, 16px);
+      z-index: 200;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #232325;
+      color: #EDEDED;
+      font-size: 13.5px;
+      line-height: 1.45;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: min(460px, calc(100vw - 32px));
+      text-align: center;
+    }
+    .ad-toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    .ad-toast.is-error {
+      border-color: rgba(229, 72, 77, 0.45);
+      color: #FCA5A5;
+    }
+
+    .ad-mobile-logout { display: none; }
 
     @media (max-width: 900px) {
-      #admin-dashboard-section {
-        grid-template-columns: 1fr;
-      }
+      #admin-dashboard-section { grid-template-columns: 1fr; }
       .ad-sidebar {
         position: sticky;
         top: 0;
@@ -816,11 +861,11 @@
         border-right: 0;
         border-bottom: 1px solid var(--ad-border);
         padding: 12px 16px;
-        gap: 12px;
+        gap: 10px;
       }
-      .ad-sidebar-foot,
-      .ad-nav-kicker { display: none; }
+      .ad-sidebar-foot { display: none; }
       .ad-brand { padding: 0; }
+      .ad-mobile-logout { display: inline-flex; }
       .ad-nav-group {
         flex-direction: row;
         overflow-x: auto;
@@ -828,31 +873,11 @@
         gap: 6px;
       }
       .ad-nav-group::-webkit-scrollbar { display: none; }
-      .ad-nav-btn {
-        width: auto;
-        flex: none;
-        padding: 0 12px;
-      }
-      .ad-mobile-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 16px;
-        padding: 10px 14px;
-        border-radius: 10px;
-        background: var(--ad-surface);
-        border: 1px solid var(--ad-border);
-        font-size: 13px;
-        color: var(--ad-ink-2);
-      }
-      .ad-mobile-bar-btns { display: flex; gap: 8px; }
-      .ad-main { padding: 16px 16px 48px; }
-      .ad-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px; }
-      .ad-kpi-card { padding: 12px 14px; }
-      .ad-kpi-value { font-size: 22px; }
+      .ad-nav-btn { width: auto; flex: none; padding: 0 12px; }
+      .ad-main { padding: 20px 16px 56px; }
+      .ad-home-grid { grid-template-columns: 1fr; gap: 12px; }
+      .ad-profile-primary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
       .ad-search { width: 100%; min-width: 0; }
-      .ad-record, .ad-meta-grid, .ad-card-padded { padding: 16px; }
     }
   </style>
 </head>
@@ -868,7 +893,7 @@
     <span class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
   </div>
 
-  <!-- 登录界面（保持原有设计不变） -->
+  <!-- 登录界面（单一管理员账号：支持密码登录、邮箱验证码登录、忘记密码） -->
   <section id="admin-auth-section" class="auth-page admin-auth-page" aria-labelledby="admin-hero-heading" hidden>
     <header class="auth-topbar">
       <div class="auth-topbar-brand">
@@ -897,46 +922,62 @@
         <div class="auth-card-head">
           <img class="mobile-auth-logo" src="/assets/gpaway-logo.svg" alt="GPAway">
           <h2 id="admin-card-title">管理员登录</h2>
-          <p id="admin-card-subtitle">使用独立用户名和密码登录后台。</p>
+          <p id="admin-card-subtitle">使用管理员用户名和密码，或通过邮箱验证码登录。</p>
         </div>
 
-        <div class="auth-tabs" id="admin-auth-tabs" role="tablist" aria-label="管理员认证方式" data-mode="login">
+        <div class="auth-tabs" id="admin-auth-tabs" role="tablist" aria-label="管理员登录方式" data-mode="password">
           <span class="auth-tab-indicator" aria-hidden="true"></span>
-          <button type="button" class="auth-tab" role="tab" data-auth-tab="login" aria-selected="true">登录</button>
-          <button type="button" class="auth-tab" role="tab" data-auth-tab="register" aria-selected="false">创建账号</button>
+          <button type="button" class="auth-tab" role="tab" data-auth-tab="password" aria-selected="true">密码登录</button>
+          <button type="button" class="auth-tab" role="tab" data-auth-tab="code" aria-selected="false">邮箱验证码</button>
         </div>
 
         <p id="admin-auth-feedback" class="auth-error" role="alert" aria-live="polite"></p>
 
+        <!-- 方式 1：密码登录 -->
         <form id="admin-login-form" class="auth-fields" novalidate autocomplete="off">
           <label class="auth-field">
             <span>管理员用户名</span>
-            <input id="login-username" type="text" autocomplete="username" placeholder="请输入独立用户名（非邮箱）" required>
+            <input id="login-username" type="text" autocomplete="username" placeholder="请输入管理员用户名" required>
           </label>
           <label class="auth-field" style="margin-top:12px;">
             <span>密码</span>
             <input id="login-password" type="password" autocomplete="current-password" placeholder="请输入管理员密码" required>
           </label>
           <button type="submit" id="btn-admin-login" class="button primary auth-submit" style="margin-top:18px;">登录</button>
+          <div class="admin-auth-aux">
+            <button type="button" id="btn-show-forgot" class="admin-auth-link">忘记密码？</button>
+          </div>
         </form>
 
-        <form id="admin-register-form" class="auth-fields" hidden novalidate autocomplete="off">
+        <!-- 方式 2：邮箱验证码登录 -->
+        <form id="admin-code-login-form" class="auth-fields" hidden novalidate autocomplete="off">
           <label class="auth-field">
-            <span>授权验证码</span>
+            <span>授权邮箱验证码</span>
             <div class="admin-code-row">
-              <input id="reg-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" required>
-              <button type="button" id="btn-send-setup-code" class="button secondary admin-btn-sm" style="white-space:nowrap;">发送验证码</button>
+              <input id="code-login-input" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" required>
+              <button type="button" id="btn-send-login-code" class="button secondary admin-btn-sm" style="white-space:nowrap;">发送验证码</button>
+            </div>
+          </label>
+          <button type="submit" id="btn-admin-code-login" class="button primary auth-submit" style="margin-top:18px;">验证并登录</button>
+        </form>
+
+        <!-- 忘记密码重置 -->
+        <form id="admin-reset-form" class="auth-fields" hidden novalidate autocomplete="off">
+          <label class="auth-field">
+            <span>授权邮箱验证码</span>
+            <div class="admin-code-row">
+              <input id="reset-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" required>
+              <button type="button" id="btn-send-reset-code" class="button secondary admin-btn-sm" style="white-space:nowrap;">发送验证码</button>
             </div>
           </label>
           <label class="auth-field" style="margin-top:12px;">
-            <span>设置独立用户名</span>
-            <input id="reg-username" type="text" autocomplete="username" placeholder="3–40 位字母、数字或下划线" required>
+            <span>设置新密码</span>
+            <input id="reset-password" type="password" autocomplete="new-password" placeholder="至少 10 位新密码" required>
           </label>
-          <label class="auth-field" style="margin-top:12px;">
-            <span>设置密码</span>
-            <input id="reg-password" type="password" autocomplete="new-password" placeholder="至少 10 位强密码" required>
-          </label>
-          <button type="submit" id="btn-admin-register" class="button primary auth-submit" style="margin-top:18px;">验证并创建账号</button>
+          <button type="submit" id="btn-admin-reset" class="button primary auth-submit" style="margin-top:18px;">重置密码并登录</button>
+          <div class="admin-auth-aux">
+            <button type="button" id="btn-back-login" class="admin-auth-link">返回登录</button>
+          </div>
         </form>
       </div>
     </div>
@@ -944,90 +985,84 @@
     <p class="auth-bottom-disclaimer">GPAway 是面向温州肯恩大学学生的独立学业规划平台，非学校官方系统。</p>
   </section>
 
-  <!-- 管理员工作台（登录后界面 · Unslop 改装） -->
+  <!-- 管理员工作台（登录后深色 Graphite 界面） -->
   <div id="admin-dashboard-section" hidden>
     <aside class="ad-sidebar">
-      <a class="ad-brand" href="https://gpaway.cn/" aria-label="GPAway 首页">
-        <img src="/assets/gpaway-logo.svg" alt="GPAway">
-        <span class="ad-brand-tag">管理后台</span>
-      </a>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <a class="ad-brand" href="https://gpaway.cn/" aria-label="GPAway 首页">
+          <img src="/assets/gpaway-logo.svg" alt="GPAway">
+        </a>
+        <button type="button" id="btn-admin-logout-m" class="ad-btn ad-btn-ghost ad-mobile-logout" style="height:30px;padding:0 10px;font-size:13px;">退出登录</button>
+      </div>
 
       <nav class="ad-nav-group" aria-label="管理员导航">
-        <p class="ad-nav-kicker">工作台</p>
-        <button type="button" class="ad-nav-btn" data-dash-tab="appeals" aria-current="page">
+        <button type="button" class="ad-nav-btn" data-dash-tab="overview" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>首页</span>
+        </button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="appeals">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
-          <span class="ad-nav-label">申诉请求</span>
-          <span class="ad-nav-count" id="count-appeals">0</span>
+          <span>申诉请求</span>
         </button>
         <button type="button" class="ad-nav-btn" data-dash-tab="exports">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span class="ad-nav-label">导出数据请求</span>
-          <span class="ad-nav-count" id="count-exports">0</span>
+          <span>导出数据请求</span>
         </button>
         <button type="button" class="ad-nav-btn" data-dash-tab="users">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span class="ad-nav-label">账号管理</span>
-          <span class="ad-nav-count" id="count-users">0</span>
+          <span>账号管理</span>
         </button>
         <button type="button" class="ad-nav-btn" data-dash-tab="inbox">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
-          <span class="ad-nav-label">邮件收件箱</span>
-          <span class="ad-nav-count" id="count-inbox">0</span>
+          <span>邮件收件箱</span>
         </button>
       </nav>
 
       <div class="ad-sidebar-foot">
-        <div class="ad-operator">
-          <small>当前管理员</small>
-          <strong id="admin-username-display"></strong>
-        </div>
-        <div class="ad-foot-actions">
-          <button type="button" id="btn-refresh-dash" class="ad-btn ad-btn-sm">刷新</button>
-          <button type="button" id="btn-admin-logout" class="ad-btn ad-btn-sm">退出登录</button>
-        </div>
+        <button type="button" id="btn-admin-logout" class="ad-btn ad-logout-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>退出登录</span>
+        </button>
       </div>
     </aside>
 
     <main class="ad-main">
-      <div class="ad-mobile-bar">
-        <span>管理员：<strong id="admin-username-mobile" style="color:var(--ad-ink);"></strong></span>
-        <div class="ad-mobile-bar-btns">
-          <button type="button" id="btn-refresh-dash-m" class="ad-btn ad-btn-sm">刷新</button>
-          <button type="button" id="btn-admin-logout-m" class="ad-btn ad-btn-sm">退出</button>
+      <!-- 面板 0：首页（仅此处展示未处理工单数量） -->
+      <section id="panel-overview" data-dash-panel="overview">
+        <header class="ad-page-head">
+          <h1>待处理工单概览</h1>
+          <p id="overview-subtitle">当前所有待处理事项汇总，点击任意卡片进入处理。</p>
+        </header>
+
+        <div class="ad-home-grid">
+          <button type="button" class="ad-kpi-card" data-kpi-jump="appeals">
+            <span class="ad-kpi-label"><span class="ad-dot ad-dot-amber"></span>待审核申诉</span>
+            <span class="ad-kpi-value" id="kpi-appeals-pending">0</span>
+            <span class="ad-kpi-sub" id="kpi-appeals-total">共 0 条记录</span>
+          </button>
+          <button type="button" class="ad-kpi-card" data-kpi-jump="exports">
+            <span class="ad-kpi-label"><span class="ad-dot ad-dot-amber"></span>未处理导出</span>
+            <span class="ad-kpi-value" id="kpi-exports-pending">0</span>
+            <span class="ad-kpi-sub" id="kpi-exports-total">共 0 条任务</span>
+          </button>
+          <button type="button" class="ad-kpi-card" data-kpi-jump="inbox">
+            <span class="ad-kpi-label"><span class="ad-dot ad-dot-amber"></span>未回复邮件</span>
+            <span class="ad-kpi-value" id="kpi-inbox-unreplied">0</span>
+            <span class="ad-kpi-sub" id="kpi-inbox-total">共 0 封来信</span>
+          </button>
         </div>
-      </div>
 
-      <!-- 实时摘要指标 -->
-      <div class="ad-kpi-grid" aria-label="后台待办摘要">
-        <button type="button" class="ad-kpi-card" data-kpi-jump="appeals">
-          <span class="ad-kpi-label"><span class="ad-dot ad-dot-amber"></span>待审核申诉</span>
-          <span class="ad-kpi-value" id="kpi-appeals-pending">0</span>
-          <span class="ad-kpi-sub" id="kpi-appeals-total">共 0 条记录</span>
-        </button>
-        <button type="button" class="ad-kpi-card" data-kpi-jump="exports">
-          <span class="ad-kpi-label"><span class="ad-dot ad-dot-amber"></span>未处理导出</span>
-          <span class="ad-kpi-value" id="kpi-exports-pending">0</span>
-          <span class="ad-kpi-sub" id="kpi-exports-total">共 0 条任务</span>
-        </button>
-        <button type="button" class="ad-kpi-card" data-kpi-jump="users">
-          <span class="ad-kpi-label"><span class="ad-dot ad-dot-red"></span>暂停中账号</span>
-          <span class="ad-kpi-value" id="kpi-users-suspended">0</span>
-          <span class="ad-kpi-sub" id="kpi-users-total">共 0 个账号</span>
-        </button>
-        <button type="button" class="ad-kpi-card" data-kpi-jump="inbox">
-          <span class="ad-kpi-label"><span class="ad-dot ad-dot-amber"></span>未回复邮件</span>
-          <span class="ad-kpi-value" id="kpi-inbox-unreplied">0</span>
-          <span class="ad-kpi-sub" id="kpi-inbox-total">共 0 封来信</span>
-        </button>
-      </div>
-
-      <div id="admin-dash-feedback" class="ad-alert" role="status" aria-live="polite" hidden></div>
+        <div class="ad-home-summary">
+          <span id="overview-account-line">已验证注册账号 0 个 · 暂停中 0 个</span>
+          <button type="button" class="ad-btn ad-btn-ghost" data-kpi-jump="users" style="padding:0 8px;">查看账号管理 ›</button>
+        </div>
+      </section>
 
       <!-- 面板 1：申诉请求 -->
-      <section id="panel-appeals" data-dash-panel="appeals">
+      <section id="panel-appeals" data-dash-panel="appeals" hidden>
         <header class="ad-page-head">
           <h1>申诉请求</h1>
-          <p>审核暂停账号的复核申诉，保留或清理已完成审批记录。</p>
+          <p>审核暂停账号的复核申诉，已处理记录支持手动删除。</p>
         </header>
         <div class="ad-toolbar">
           <div class="ad-tabs-inline">
@@ -1036,14 +1071,14 @@
             <button type="button" class="ad-filter-btn" data-filter-appeals="processed">已处理</button>
           </div>
         </div>
-        <div id="appeals-list" class="ad-card"></div>
+        <div id="appeals-list" class="ad-stream"></div>
       </section>
 
       <!-- 面板 2：导出数据请求 -->
       <section id="panel-exports" data-dash-panel="exports" hidden>
         <header class="ad-page-head">
           <h1>导出数据请求</h1>
-          <p>查看用户的个人学业数据导出任务并维护处理状态。</p>
+          <p>查看个人学业数据导出任务，已处理记录支持手动删除。</p>
         </header>
         <div class="ad-toolbar">
           <div class="ad-tabs-inline">
@@ -1052,7 +1087,7 @@
             <button type="button" class="ad-filter-btn" data-filter-exports="processed">已处理</button>
           </div>
         </div>
-        <div id="exports-list" class="ad-card"></div>
+        <div id="exports-list" class="ad-stream"></div>
       </section>
 
       <!-- 面板 3：账号管理 -->
@@ -1060,7 +1095,7 @@
         <div id="users-list-view">
           <header class="ad-page-head">
             <h1>账号管理</h1>
-            <p>查看所有注册账号的注册设备、浏览器、IP 城市归属地与登录日志。</p>
+            <p>仅展示已完成邮箱验证的有效账号，点击查看设备、浏览器与城市归属地日志。</p>
           </header>
           <div class="ad-toolbar">
             <div class="ad-tabs-inline">
@@ -1070,20 +1105,25 @@
             </div>
             <input type="search" id="users-search-input" class="ad-search" placeholder="搜索邮箱">
           </div>
-          <div id="users-list" class="ad-card"></div>
+          <div id="users-list" class="ad-stream"></div>
         </div>
 
         <div id="user-detail-view" hidden>
           <div class="ad-detail-head">
             <div class="ad-detail-head-left">
               <button type="button" id="btn-back-users" class="ad-back-btn">‹ 返回账号管理</button>
-              <h1 class="ad-detail-title" id="detail-email-heading">账号详情</h1>
+              <div class="ad-detail-title-row">
+                <h1 class="ad-detail-title" id="detail-email-heading">账号详情</h1>
+                <span id="detail-status-inline"></span>
+              </div>
             </div>
             <div id="detail-action-slot"></div>
           </div>
-          <div id="detail-info-grid" class="ad-card ad-meta-grid"></div>
-          <h2 class="ad-section-title">登录与注册日志</h2>
-          <div id="detail-login-logs" class="ad-card"></div>
+
+          <div id="detail-info-wrap"></div>
+
+          <h2 class="ad-section-title">登录日志</h2>
+          <div id="detail-login-logs"></div>
         </div>
       </section>
 
@@ -1092,7 +1132,7 @@
         <div id="inbox-list-view">
           <header class="ad-page-head">
             <h1>邮件收件箱</h1>
-            <p>查看发送至 support@gpaway.cn 与 privacy@gpaway.cn 的来信，并套用标准模板回复。</p>
+            <p>接收发送至 support@gpaway.cn 与 privacy@gpaway.cn 的来信并直接回复。</p>
           </header>
           <div class="ad-toolbar">
             <div class="ad-tabs-inline">
@@ -1102,7 +1142,7 @@
             </div>
             <input type="search" id="inbox-search-input" class="ad-search" placeholder="搜索发件人或主题">
           </div>
-          <div id="inbox-list" class="ad-card"></div>
+          <div id="inbox-list" class="ad-stream"></div>
         </div>
 
         <div id="inbox-detail-view" hidden>
@@ -1114,48 +1154,41 @@
             <div id="inbox-detail-badge"></div>
           </div>
 
-          <div id="inbox-detail-card" class="ad-card ad-card-padded"></div>
+          <div id="inbox-detail-card"></div>
 
-          <h2 class="ad-section-title" id="inbox-replies-heading" hidden>历史回复记录</h2>
-          <div id="inbox-replies-list" class="ad-card" hidden></div>
+          <h2 class="ad-section-title" id="inbox-replies-heading" hidden>历史回复</h2>
+          <div id="inbox-replies-list" class="ad-stream" hidden></div>
 
-          <h2 class="ad-section-title">使用标准模板回复</h2>
-          <div class="ad-card ad-card-padded">
-            <p id="inbox-reply-sender-note" class="ad-record-meta" style="margin-top:0;margin-bottom:16px;"></p>
-            <form id="inbox-reply-form" class="ad-reply-form" novalidate>
-              <label class="ad-field">
-                <span>邮件主题（用于收件箱会话归档）</span>
-                <input id="inbox-reply-subject" type="text" maxlength="200" required>
-              </label>
+          <h2 class="ad-section-title">回复邮件</h2>
+          <form id="inbox-reply-form" class="ad-reply-form" novalidate>
+            <div id="inbox-reply-sender-note" class="ad-reply-meta-row"></div>
 
-              <div class="ad-template-shell">
-                <div class="ad-template-brand">GPAway</div>
-                <label class="ad-field">
-                  <span>模板标题（邮件正文大标题）</span>
-                  <input id="inbox-reply-title" type="text" maxlength="120" placeholder="请输入正文大标题" required>
-                </label>
-                <div class="ad-template-fixed">尊敬的用户：</div>
-                <label class="ad-field">
-                  <span>模板正文内容（空行自动分段）</span>
-                  <textarea id="inbox-reply-body" placeholder="请输入回复正文内容" required></textarea>
-                </label>
-                <div class="ad-template-fixed">
-                  GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。<br>
-                  <strong style="color:#4A3F32;">GPAway 团队</strong>
-                </div>
+            <label class="ad-reply-subject-row">
+              <span>邮件主题</span>
+              <input id="inbox-reply-subject" type="text" maxlength="200" required>
+            </label>
+
+            <div class="ad-template-plain">
+              <div class="ad-template-brand">GPAway</div>
+              <input id="inbox-reply-title" class="ad-template-title-input" type="text" maxlength="120" placeholder="在此填写邮件大标题" required>
+              <div class="ad-template-fixed">尊敬的用户：</div>
+              <textarea id="inbox-reply-body" class="ad-template-body-input" placeholder="在此填写回复正文内容（空行自动分段）" required></textarea>
+              <div class="ad-template-fixed">
+                GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。<br>
+                <strong style="color:#EDEDED;">GPAway 团队</strong>
               </div>
+            </div>
 
-              <div class="ad-actions">
-                <button type="submit" id="btn-send-inbox-reply" class="ad-btn ad-btn-primary">发送回复</button>
-              </div>
-            </form>
-          </div>
+            <div class="ad-actions">
+              <button type="submit" id="btn-send-inbox-reply" class="ad-btn ad-btn-primary">发送回复</button>
+            </div>
+          </form>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- 网站自有确认弹窗（替代浏览器原生 window.confirm） -->
+  <!-- 网站自有深色确认弹窗 -->
   <dialog id="admin-confirm-dialog" class="ad-modal" aria-labelledby="ad-modal-title">
     <div class="ad-modal-head">
       <h2 id="ad-modal-title">确认操作</h2>
@@ -1166,6 +1199,9 @@
       <button type="button" id="ad-modal-confirm" class="ad-btn ad-btn-primary">确认</button>
     </div>
   </dialog>
+
+  <!-- 底部轻量自动消失 Toast -->
+  <div id="ad-toast" class="ad-toast" role="status" aria-live="polite"></div>
 
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
@@ -1182,13 +1218,13 @@
       const bootLoading = document.getElementById('admin-boot-loading');
       const authSection = document.getElementById('admin-auth-section');
       const dashSection = document.getElementById('admin-dashboard-section');
-      const usernameDisplay = document.getElementById('admin-username-display');
-      const usernameMobile = document.getElementById('admin-username-mobile');
       const authFeedback = document.getElementById('admin-auth-feedback');
-      const dashFeedback = document.getElementById('admin-dash-feedback');
       const authTabsWrap = document.getElementById('admin-auth-tabs');
       const cardTitle = document.getElementById('admin-card-title');
       const cardSubtitle = document.getElementById('admin-card-subtitle');
+      const loginForm = document.getElementById('admin-login-form');
+      const codeLoginForm = document.getElementById('admin-code-login-form');
+      const resetForm = document.getElementById('admin-reset-form');
       const usersSearchInput = document.getElementById('users-search-input');
       const usersListView = document.getElementById('users-list-view');
       const userDetailView = document.getElementById('user-detail-view');
@@ -1200,6 +1236,7 @@
       const confirmBodyEl = document.getElementById('ad-modal-body');
       const confirmCancelBtn = document.getElementById('ad-modal-cancel');
       const confirmOkBtn = document.getElementById('ad-modal-confirm');
+      const toastEl = document.getElementById('ad-toast');
 
       let dashData = { appeals: [], exports: [], users: [], inbox: [] };
       let appealsFilter = 'all';
@@ -1211,6 +1248,18 @@
       let selectedUserId = null;
       let selectedEmailId = null;
       let stopSketch = null;
+      let toastTimer = null;
+
+      function showToast(msg, isError = false) {
+        if (!msg) return;
+        toastEl.textContent = msg;
+        toastEl.classList.toggle('is-error', Boolean(isError));
+        toastEl.classList.add('is-visible');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('is-visible');
+        }, 2800);
+      }
 
       function showAdminConfirm({ title, message, confirmText = '确认', danger = false }) {
         return new Promise((resolve) => {
@@ -1248,11 +1297,6 @@
         authFeedback.style.color = isSuccess ? '#15803D' : '';
         authFeedback.classList.toggle('is-visible', Boolean(msg));
       }
-      function showDashAlert(type, msg) {
-        dashFeedback.className = 'ad-alert ad-alert-' + type;
-        dashFeedback.textContent = msg;
-        dashFeedback.hidden = false;
-      }
       function esc(str) {
         return String(str ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
       }
@@ -1262,21 +1306,38 @@
         else history.replaceState(null, '', path);
       }
 
-      document.querySelectorAll('[data-auth-tab]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const target = btn.dataset.authTab;
-          authTabsWrap.dataset.mode = target;
-          document.querySelectorAll('[data-auth-tab]').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
-          document.getElementById('admin-login-form').hidden = target !== 'login';
-          document.getElementById('admin-register-form').hidden = target !== 'register';
-          cardTitle.textContent = target === 'register' ? '创建管理员账号' : '管理员登录';
-          cardSubtitle.textContent = target === 'register' ? '需先通过授权验证码核验。' : '使用独立用户名和密码登录后台。';
-          showAuthMsg('');
+      function setAuthMode(mode) {
+        showAuthMsg('');
+        if (mode === 'forgot') {
+          authTabsWrap.hidden = true;
+          loginForm.hidden = true;
+          codeLoginForm.hidden = true;
+          resetForm.hidden = false;
+          cardTitle.textContent = '重置管理员密码';
+          cardSubtitle.textContent = '向管理员授权邮箱发送验证码后设置新密码。';
+          return;
+        }
+        authTabsWrap.hidden = false;
+        authTabsWrap.dataset.mode = mode === 'code' ? 'register' : 'login';
+        document.querySelectorAll('[data-auth-tab]').forEach(b => {
+          b.setAttribute('aria-selected', String(b.dataset.authTab === mode));
         });
+        loginForm.hidden = mode !== 'password';
+        codeLoginForm.hidden = mode !== 'code';
+        resetForm.hidden = true;
+        cardTitle.textContent = '管理员登录';
+        cardSubtitle.textContent = mode === 'code'
+          ? '验证码将发送至管理员授权邮箱，5 分钟内有效。'
+          : '使用管理员用户名和密码，或通过邮箱验证码登录。';
+      }
+
+      document.querySelectorAll('[data-auth-tab]').forEach(btn => {
+        btn.addEventListener('click', () => setAuthMode(btn.dataset.authTab));
       });
+      document.getElementById('btn-show-forgot').addEventListener('click', () => setAuthMode('forgot'));
+      document.getElementById('btn-back-login').addEventListener('click', () => setAuthMode('password'));
 
       function switchDashTab(tab, push = true, resetDetail = true) {
-        dashFeedback.hidden = true;
         document.querySelectorAll('[data-dash-tab]').forEach(b => {
           const active = b.dataset.dashTab === tab;
           if (active) b.setAttribute('aria-current', 'page');
@@ -1294,7 +1355,7 @@
             inboxDetailView.hidden = true;
             inboxListView.hidden = false;
           }
-          syncPath('/' + tab, push);
+          syncPath(tab === 'overview' ? '/overview' : '/' + tab, push);
         }
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
@@ -1328,14 +1389,12 @@
         selectedUserId = null;
         userDetailView.hidden = true;
         usersListView.hidden = false;
-        dashFeedback.hidden = true;
         syncPath('/users', true);
       });
       document.getElementById('btn-back-inbox').addEventListener('click', () => {
         selectedEmailId = null;
         inboxDetailView.hidden = true;
         inboxListView.hidden = false;
-        dashFeedback.hidden = true;
         syncPath('/inbox', true);
       });
 
@@ -1362,12 +1421,12 @@
                 <div class="ad-record-meta">
                   暂停原因：${esc(item.suspensionReasonLabel || item.suspensionReason)} · 暂停时间：${esc(item.suspendedAtFormatted)}<br>
                   提交时间：${esc(item.createdAtFormatted)} · ${esc(activityText)}
-                  ${item.handledBy ? `<br>审批人：<strong>${esc(item.handledBy)}</strong> · 审批时间：${esc(item.handledAt)} · 结论：${esc(item.decisionReason || '—')}` : ''}
+                  ${item.handledBy ? `<br>审批结论：${esc(item.decisionReason || '—')} · ${esc(item.handledAt)}` : ''}
                 </div>
               </div>
               <div>${statusHtml}</div>
             </div>
-            <div class="ad-record-body">申诉说明：${esc(item.appealReason)}</div>`;
+            <div class="ad-record-body">${esc(item.appealReason)}</div>`;
 
           if (item.handledStatus === 'unprocessed') {
             const actions = document.createElement('div');
@@ -1384,20 +1443,20 @@
                 const res = await fetch('/api/admin?action=review-appeal', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appealId: item.id, decision: 'approve', note: noteInput.value }) });
                 const d = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(d.error || '批准失败');
-                showDashAlert('success', '申诉已批准，账号已恢复并保留审批记录。');
+                showToast('已批准申诉并恢复账号');
                 await loadDashboard(false);
-              } catch (err) { showDashAlert('error', err.message); setBtnLoading(approveBtn, false, '批准并恢复账号'); rejectBtn.disabled = false; }
+              } catch (err) { showToast(err.message, true); setBtnLoading(approveBtn, false, '批准并恢复账号'); rejectBtn.disabled = false; }
             });
             rejectBtn.addEventListener('click', async () => {
-              if (!noteInput.value.trim()) { showDashAlert('error', '拒绝申诉前请先填写拒绝原因。'); noteInput.focus(); return; }
+              if (!noteInput.value.trim()) { showToast('拒绝申诉前请先填写拒绝原因', true); noteInput.focus(); return; }
               setBtnLoading(rejectBtn, true, '拒绝申诉'); approveBtn.disabled = true;
               try {
                 const res = await fetch('/api/admin?action=review-appeal', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appealId: item.id, decision: 'reject', note: noteInput.value }) });
                 const d = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(d.error || '操作失败');
-                showDashAlert('success', '已拒绝申诉、发送结果邮件并保留审批记录。');
+                showToast('已拒绝申诉并发送结果邮件');
                 await loadDashboard(false);
-              } catch (err) { showDashAlert('error', err.message); setBtnLoading(rejectBtn, false, '拒绝申诉'); approveBtn.disabled = false; }
+              } catch (err) { showToast(err.message, true); setBtnLoading(rejectBtn, false, '拒绝申诉'); approveBtn.disabled = false; }
             });
             actions.append(noteInput, approveBtn, rejectBtn);
             row.appendChild(actions);
@@ -1406,17 +1465,17 @@
             actions.className = 'ad-actions';
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
-            delBtn.className = 'ad-btn ad-btn-danger ad-btn-sm';
-            delBtn.textContent = '删除此审批记录';
+            delBtn.className = 'ad-btn ad-btn-danger';
+            delBtn.textContent = '删除记录';
             delBtn.addEventListener('click', async () => {
               const ok = await showAdminConfirm({
-                title: '删除申诉审批记录',
-                message: `确定要手动删除 ${item.email} 的这条申诉审批记录吗？此操作无法撤销。`,
+                title: '删除申诉记录',
+                message: `确定要删除 ${item.email} 的这条已处理申诉记录吗？此操作无法撤销。`,
                 confirmText: '确认删除',
                 danger: true
               });
               if (!ok) return;
-              setBtnLoading(delBtn, true, '删除此审批记录');
+              setBtnLoading(delBtn, true, '删除记录');
               try {
                 const res = await fetch('/api/admin?action=delete-appeal-record', {
                   method: 'POST', credentials: 'include',
@@ -1425,11 +1484,11 @@
                 });
                 const d = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(d.error || '删除失败');
-                showDashAlert('success', '已手动删除该条申诉审批记录。');
+                showToast('已删除申诉记录');
                 await loadDashboard(false);
               } catch (err) {
-                showDashAlert('error', err.message);
-                setBtnLoading(delBtn, false, '删除此审批记录');
+                showToast(err.message, true);
+                setBtnLoading(delBtn, false, '删除记录');
               }
             });
             actions.appendChild(delBtn);
@@ -1458,7 +1517,7 @@
                   请求时间：${esc(item.createdAtFormatted)} · 任务状态：<strong>${esc(item.taskStatus)}</strong>
                   ${item.completedAtFormatted ? ` · 完成时间：${esc(item.completedAtFormatted)}` : ''}
                   ${item.errorMessage ? `<br><span style="color:var(--ad-red);">异常信息：${esc(item.errorMessage)}</span>` : ''}
-                  ${item.handledBy ? `<br>处理人：<strong>${esc(item.handledBy)}</strong> · 处理时间：${esc(item.handledAt)} · 备注：${esc(item.handledNote || '—')}` : ''}
+                  ${item.handledAt ? `<br>处理时间：${esc(item.handledAt)} · 备注：${esc(item.handledNote || '—')}` : ''}
                 </div>
               </div>
               <div>${statusHtml}</div>
@@ -1477,11 +1536,44 @@
               const res = await fetch('/api/admin?action=handle-export', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exportId: item.id, handledStatus: nextStatus, note: noteInput.value }) });
               const d = await res.json().catch(() => ({}));
               if (!res.ok) throw new Error(d.error || '更新失败');
-              showDashAlert('success', '导出请求状态已更新。');
+              showToast('状态已更新');
               await loadDashboard(false);
-            } catch (err) { showDashAlert('error', err.message); setBtnLoading(toggleBtn, false, nextStatus === 'processed' ? '标记为已处理' : '标记为未处理'); }
+            } catch (err) { showToast(err.message, true); setBtnLoading(toggleBtn, false, nextStatus === 'processed' ? '标记为已处理' : '标记为未处理'); }
           });
           actions.append(noteInput, toggleBtn);
+
+          if (item.handledStatus === 'processed') {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'ad-btn ad-btn-danger';
+            delBtn.textContent = '删除记录';
+            delBtn.addEventListener('click', async () => {
+              const ok = await showAdminConfirm({
+                title: '删除导出记录',
+                message: `确定要删除 ${item.email} 的这条已处理导出记录吗？此操作无法撤销。`,
+                confirmText: '确认删除',
+                danger: true
+              });
+              if (!ok) return;
+              setBtnLoading(delBtn, true, '删除记录');
+              try {
+                const res = await fetch('/api/admin?action=delete-export-record', {
+                  method: 'POST', credentials: 'include',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ exportId: item.id })
+                });
+                const d = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(d.error || '删除失败');
+                showToast('已删除导出记录');
+                await loadDashboard(false);
+              } catch (err) {
+                showToast(err.message, true);
+                setBtnLoading(delBtn, false, '删除记录');
+              }
+            });
+            actions.appendChild(delBtn);
+          }
+
           row.appendChild(actions);
           container.appendChild(row);
         });
@@ -1492,11 +1584,11 @@
         switchDashTab('users', false, false);
         usersListView.hidden = true;
         userDetailView.hidden = false;
-        dashFeedback.hidden = true;
         syncPath('/users/' + encodeURIComponent(userId), push);
         document.getElementById('detail-email-heading').textContent = '正在加载';
+        document.getElementById('detail-status-inline').innerHTML = '';
         document.getElementById('detail-action-slot').innerHTML = '';
-        document.getElementById('detail-info-grid').innerHTML = '<div style="padding:8px 0;"><span class="gp-spinner" aria-hidden="true"></span></div>';
+        document.getElementById('detail-info-wrap').innerHTML = '<div style="padding:12px 0;"><span class="gp-spinner" aria-hidden="true"></span></div>';
         document.getElementById('detail-login-logs').innerHTML = '';
 
         try {
@@ -1506,6 +1598,10 @@
           const u = d.user;
 
           document.getElementById('detail-email-heading').textContent = u.email;
+          document.getElementById('detail-status-inline').innerHTML = u.suspended
+            ? '<span class="ad-status ad-status-red"><span class="ad-dot ad-dot-red"></span>已暂停</span>'
+            : '<span class="ad-status ad-status-green"><span class="ad-dot ad-dot-green"></span>正常</span>';
+
           const actionSlot = document.getElementById('detail-action-slot');
           actionSlot.innerHTML = '';
           const actionBtn = document.createElement('button');
@@ -1516,7 +1612,7 @@
             actionBtn.addEventListener('click', async () => {
               const ok = await showAdminConfirm({
                 title: '暂停用户账号',
-                message: `确定要暂停账号 ${u.email} 吗？暂停后用户将无法登录主站，系统会自动发送附带申诉入口的通知邮件。`,
+                message: `确定要暂停账号 ${u.email} 吗？系统会自动发送附带直达申诉链接的通知邮件。`,
                 confirmText: '确认暂停',
                 danger: true
               });
@@ -1530,11 +1626,11 @@
                 });
                 const sd = await sRes.json().catch(() => ({}));
                 if (!sRes.ok) throw new Error(sd.error || '暂停失败');
-                showDashAlert('success', sd.emailSent ? `已暂停账号 ${u.email}，并已发送通知邮件。` : `已暂停账号 ${u.email}。`);
+                showToast(sd.emailSent ? '已暂停账号并发送通知邮件' : '已暂停账号');
                 await loadDashboard(false);
                 await openUserDetail(u.id, false);
               } catch (err) {
-                showDashAlert('error', err.message);
+                showToast(err.message, true);
                 setBtnLoading(actionBtn, false, '暂停账号');
               }
             });
@@ -1544,7 +1640,7 @@
             actionBtn.addEventListener('click', async () => {
               const ok = await showAdminConfirm({
                 title: '恢复用户账号',
-                message: `确定要恢复账号 ${u.email} 的正常访问权限吗？系统将向用户发送恢复通知邮件。`,
+                message: `确定要恢复账号 ${u.email} 的正常访问权限吗？`,
                 confirmText: '确认恢复',
                 danger: false
               });
@@ -1558,37 +1654,48 @@
                 });
                 const rd = await rRes.json().catch(() => ({}));
                 if (!rRes.ok) throw new Error(rd.error || '恢复失败');
-                showDashAlert('success', `已恢复账号 ${u.email} 的正常访问。`);
+                showToast('已恢复账号访问权限');
                 await loadDashboard(false);
                 await openUserDetail(u.id, false);
               } catch (err) {
-                showDashAlert('error', err.message);
+                showToast(err.message, true);
                 setBtnLoading(actionBtn, false, '恢复账号');
               }
             });
           }
           actionSlot.appendChild(actionBtn);
 
-          const statusHtml = u.suspended
-            ? '<span class="ad-status ad-status-red"><span class="ad-dot ad-dot-red"></span>已暂停</span>'
-            : '<span class="ad-status ad-status-green"><span class="ad-dot ad-dot-green"></span>正常</span>';
-
-          document.getElementById('detail-info-grid').innerHTML = `
-            <div class="ad-meta-item"><small>账号状态</small><strong>${statusHtml}</strong></div>
-            <div class="ad-meta-item"><small>注册方式</small><strong>${esc(u.provider)}</strong></div>
-            <div class="ad-meta-item"><small>注册时间</small><strong>${esc(u.createdAtFormatted)}</strong></div>
-            <div class="ad-meta-item"><small>最近登录时间</small><strong>${esc(u.lastSignInFormatted)}</strong></div>
-            <div class="ad-meta-item"><small>注册设备</small><strong>${esc(u.registerDevice || '未记录')}</strong></div>
-            <div class="ad-meta-item"><small>注册浏览器</small><strong>${esc(u.registerBrowser || '未记录')}</strong></div>
-            <div class="ad-meta-item"><small>注册 IP 与城市归属地</small><strong><span class="ad-code">${esc(u.registerIp)}</span></strong><span class="ad-meta-sub">${esc(u.registerLocation || '未记录')}</span></div>
-            <div class="ad-meta-item"><small>用户 ID</small><strong><span class="ad-code">${esc(u.id)}</span></strong></div>
-            ${u.suspended ? `<div class="ad-meta-item"><small>暂停时间</small><strong style="color:var(--ad-red);">${esc(u.suspendedAtFormatted)}</strong></div>` : ''}
+          document.getElementById('detail-info-wrap').innerHTML = `
+            <div class="ad-profile-primary">
+              <div class="ad-stat-block">
+                <small>注册方式</small>
+                <strong>${esc(u.provider)}</strong>
+              </div>
+              <div class="ad-stat-block">
+                <small>注册时间</small>
+                <strong>${esc(u.createdAtFormatted)}</strong>
+              </div>
+              <div class="ad-stat-block">
+                <small>最近登录</small>
+                <strong>${esc(u.lastSignInFormatted)}</strong>
+              </div>
+              <div class="ad-stat-block">
+                <small>注册设备与浏览器</small>
+                <strong>${esc(u.registerDevice || '未记录')}</strong>
+                <span class="ad-stat-sub">${esc(u.registerBrowser || '未记录')}</span>
+              </div>
+            </div>
+            <div class="ad-profile-secondary">
+              <span>注册 IP：<strong>${esc(u.registerIp)}</strong>${u.registerLocation && u.registerLocation !== '未记录' ? `（${esc(u.registerLocation)}）` : ''}</span>
+              <span>用户 ID：<strong>${esc(u.id)}</strong></span>
+              ${u.suspended ? `<span style="color:var(--ad-red);">暂停时间：${esc(u.suspendedAtFormatted)}</span>` : ''}
+            </div>
           `;
 
           const logsEl = document.getElementById('detail-login-logs');
           const logs = u.loginLogs || [];
           if (!logs.length) {
-            logsEl.innerHTML = '<div class="ad-empty">暂无登录日志记录（用户下次登录后将自动记录设备、浏览器与城市归属地）。</div>';
+            logsEl.innerHTML = '<div class="ad-empty">暂无登录日志记录。</div>';
           } else {
             logsEl.innerHTML = `
               <div class="ad-table-wrap">
@@ -1614,7 +1721,7 @@
                           <div class="ad-cell-sub">${esc(l.browser || '未记录')}</div>
                         </td>
                         <td>
-                          <div><span class="ad-code">${esc(l.ipAddress)}</span></div>
+                          <div class="ad-cell-primary">${esc(l.ipAddress)}</div>
                           <div class="ad-cell-sub">${esc(l.location || '未知归属地')}</div>
                         </td>
                       </tr>
@@ -1624,7 +1731,7 @@
               </div>`;
           }
         } catch (err) {
-          showDashAlert('error', err.message);
+          showToast(err.message, true);
         }
       }
 
@@ -1649,7 +1756,13 @@
             ? '<span class="ad-status ad-status-red"><span class="ad-dot ad-dot-red"></span>已暂停</span>'
             : '<span class="ad-status ad-status-green"><span class="ad-dot ad-dot-green"></span>正常</span>';
           btn.innerHTML = `
-            <span class="ad-row-main"><span class="ad-row-title">${esc(user.email)}</span></span>
+            <span class="ad-row-main">
+              <span class="ad-row-title">${esc(user.email)}</span>
+              <span class="ad-row-sub">
+                <span>${esc(user.provider || '邮箱注册')}</span>
+                <span>最近登录：${esc(user.lastSignInFormatted || '尚未登录')}</span>
+              </span>
+            </span>
             <span class="ad-row-right">${statusHtml}<span class="ad-chevron" aria-hidden="true">›</span></span>`;
           btn.addEventListener('click', () => openUserDetail(user.id, true));
           container.appendChild(btn);
@@ -1661,11 +1774,10 @@
         switchDashTab('inbox', false, false);
         inboxListView.hidden = true;
         inboxDetailView.hidden = false;
-        dashFeedback.hidden = true;
         syncPath('/inbox/' + encodeURIComponent(emailId), push);
         document.getElementById('inbox-detail-subject').textContent = '正在加载';
         document.getElementById('inbox-detail-badge').innerHTML = '';
-        document.getElementById('inbox-detail-card').innerHTML = '<div style="padding:8px 0;"><span class="gp-spinner" aria-hidden="true"></span></div>';
+        document.getElementById('inbox-detail-card').innerHTML = '<div style="padding:12px 0;"><span class="gp-spinner" aria-hidden="true"></span></div>';
         document.getElementById('inbox-replies-heading').hidden = true;
         document.getElementById('inbox-replies-list').hidden = true;
         document.getElementById('inbox-reply-title').value = '';
@@ -1683,8 +1795,7 @@
           const cardEl = document.getElementById('inbox-detail-card');
           const metaHtml = `
             <div class="ad-mail-meta">
-              发件人：<strong style="color:var(--ad-ink);">${esc(m.from)}</strong><br>
-              收件邮箱：<strong>${esc(m.mailbox)}</strong> · 收信时间：${esc(m.createdAtFormatted)}
+              发件人：<strong>${esc(m.from)}</strong> · 收信时间：${esc(m.createdAtFormatted)}
             </div>`;
           if (m.text && m.text.trim()) {
             cardEl.innerHTML = metaHtml + `<div class="ad-mail-text">${esc(m.text)}</div>`;
@@ -1710,7 +1821,7 @@
                 <div class="ad-record-head">
                   <div>
                     <div class="ad-record-title">${esc(r.subject)}</div>
-                    <div class="ad-record-meta">发件邮箱：${esc(r.mailbox)} · 处理人：<strong>${esc(r.repliedBy)}</strong> · 发送时间：${esc(r.createdAtFormatted)}</div>
+                    <div class="ad-record-meta">发件邮箱：${esc(r.mailbox)} · 发送时间：${esc(r.createdAtFormatted)}</div>
                   </div>
                   <span class="ad-status ad-status-green"><span class="ad-dot ad-dot-green"></span>已发送</span>
                 </div>
@@ -1719,12 +1830,12 @@
             `).join('');
           }
 
-          const senderLabel = m.mailbox === 'privacy@gpaway.cn' ? 'GPAway 隐私事务 <privacy@gpaway.cn>' : 'GPAway 支持 <support@gpaway.cn>';
-          document.getElementById('inbox-reply-sender-note').textContent = `发件身份：${senderLabel} · 收件人：${m.fromEmail}`;
+          const senderLabel = m.mailbox === 'privacy@gpaway.cn' ? 'privacy@gpaway.cn' : 'support@gpaway.cn';
+          document.getElementById('inbox-reply-sender-note').textContent = `发件邮箱：${senderLabel} · 收件人：${m.fromEmail}`;
           const defaultSubj = /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`;
           document.getElementById('inbox-reply-subject').value = defaultSubj;
         } catch (err) {
-          showDashAlert('error', err.message);
+          showToast(err.message, true);
         }
       }
 
@@ -1772,18 +1883,17 @@
         const templateTitle = document.getElementById('inbox-reply-title').value.trim();
         const bodyText = document.getElementById('inbox-reply-body').value.trim();
         if (!templateTitle) {
-          showDashAlert('error', '请先填写模板标题（邮件正文大标题）。');
+          showToast('请先填写邮件大标题', true);
           document.getElementById('inbox-reply-title').focus();
           return;
         }
         if (!bodyText) {
-          showDashAlert('error', '请先填写回复正文内容。');
+          showToast('请先填写回复正文内容', true);
           document.getElementById('inbox-reply-body').focus();
           return;
         }
         const btn = document.getElementById('btn-send-inbox-reply');
         setBtnLoading(btn, true, '发送回复');
-        dashFeedback.hidden = true;
         try {
           const res = await fetch('/api/admin?action=inbox-reply', {
             method: 'POST',
@@ -1793,11 +1903,11 @@
           });
           const d = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(d.error || '回复发送失败');
-          showDashAlert('success', '回复已按 GPAway 标准邮件模板发送。');
+          showToast('回复邮件已发送');
           await loadDashboard(false);
           await openInboxDetail(selectedEmailId, false);
         } catch (err) {
-          showDashAlert('error', err.message);
+          showToast(err.message, true);
         } finally {
           setBtnLoading(btn, false, '发送回复');
         }
@@ -1814,39 +1924,40 @@
           const eid = decodeURIComponent(path.slice('/inbox/'.length));
           if (eid) { await openInboxDetail(eid, false); return; }
         }
-        if (path === '/exports' || hash === 'exports') switchDashTab('exports', false, true);
+        if (path === '/appeals' || hash === 'appeals') switchDashTab('appeals', false, true);
+        else if (path === '/exports' || hash === 'exports') switchDashTab('exports', false, true);
         else if (path === '/users' || hash === 'users') switchDashTab('users', false, true);
         else if (path === '/inbox' || hash === 'inbox') switchDashTab('inbox', false, true);
-        else switchDashTab('appeals', false, true);
+        else switchDashTab('overview', false, true);
       }
 
       async function loadDashboard(syncRoute = true) {
         const res = await fetch('/api/admin?action=dashboard', { credentials: 'include' });
         if (res.status === 401) { showAuthView(false); return; }
-        if (!res.ok) { showDashAlert('error', '无法加载后台数据，请稍后重试。'); return; }
+        if (!res.ok) { showToast('无法加载后台数据，请稍后重试', true); return; }
         dashData = await res.json();
-        const uname = dashData.admin?.username || '';
-        usernameDisplay.textContent = uname;
-        usernameMobile.textContent = uname;
 
         const appeals = dashData.appeals || [];
         const exportsList = dashData.exports || [];
         const users = dashData.users || [];
         const inbox = dashData.inbox || [];
 
-        document.getElementById('count-appeals').textContent = String(appeals.length);
-        document.getElementById('count-exports').textContent = String(exportsList.length);
-        document.getElementById('count-users').textContent = String(users.length);
-        document.getElementById('count-inbox').textContent = String(inbox.length);
+        const pendingAppeals = appeals.filter(a => a.handledStatus === 'unprocessed').length;
+        const pendingExports = exportsList.filter(e => e.handledStatus === 'unprocessed').length;
+        const unrepliedInbox = inbox.filter(m => !m.replied).length;
+        const suspendedUsers = users.filter(u => u.suspended).length;
+        const totalPending = pendingAppeals + pendingExports + unrepliedInbox;
 
-        document.getElementById('kpi-appeals-pending').textContent = String(appeals.filter(a => a.handledStatus === 'unprocessed').length);
+        document.getElementById('kpi-appeals-pending').textContent = String(pendingAppeals);
         document.getElementById('kpi-appeals-total').textContent = `共 ${appeals.length} 条记录`;
-        document.getElementById('kpi-exports-pending').textContent = String(exportsList.filter(e => e.handledStatus === 'unprocessed').length);
+        document.getElementById('kpi-exports-pending').textContent = String(pendingExports);
         document.getElementById('kpi-exports-total').textContent = `共 ${exportsList.length} 条任务`;
-        document.getElementById('kpi-users-suspended').textContent = String(users.filter(u => u.suspended).length);
-        document.getElementById('kpi-users-total').textContent = `共 ${users.length} 个账号`;
-        document.getElementById('kpi-inbox-unreplied').textContent = String(inbox.filter(m => !m.replied).length);
+        document.getElementById('kpi-inbox-unreplied').textContent = String(unrepliedInbox);
         document.getElementById('kpi-inbox-total').textContent = `共 ${inbox.length} 封来信`;
+        document.getElementById('overview-subtitle').textContent = totalPending > 0
+          ? `当前共有 ${totalPending} 项未处理工单，点击任意卡片进入处理。`
+          : '当前所有工单均已处理完毕。';
+        document.getElementById('overview-account-line').textContent = `已验证注册账号 ${users.length} 个 · 暂停中 ${suspendedUsers} 个`;
 
         renderAppeals();
         renderExports();
@@ -1862,6 +1973,7 @@
         document.body.classList.remove('is-admin-logged-in');
         dashSection.hidden = true;
         authSection.hidden = false;
+        setAuthMode('password');
         syncPath('/login', push);
         if (window.GPAwayAuthSketch) {
           if (stopSketch) stopSketch();
@@ -1873,7 +1985,21 @@
         if (!dashSection.hidden) applyDashRouteFromPath();
       });
 
-      document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+      async function sendEmailCode(btn) {
+        showAuthMsg(''); setBtnLoading(btn, true, '发送验证码');
+        try {
+          const res = await fetch('/api/admin?action=request-setup-code', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || '发送失败');
+          showAuthMsg(d.message || '验证码已发送至管理员授权邮箱，请查收。', true);
+        } catch (err) { showAuthMsg(err.message); }
+        finally { setBtnLoading(btn, false, '发送验证码'); }
+      }
+
+      document.getElementById('btn-send-login-code').addEventListener('click', () => sendEmailCode(document.getElementById('btn-send-login-code')));
+      document.getElementById('btn-send-reset-code').addEventListener('click', () => sendEmailCode(document.getElementById('btn-send-reset-code')));
+
+      loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = document.getElementById('btn-admin-login');
         showAuthMsg(''); setBtnLoading(btn, true, '登录');
@@ -1886,29 +2012,31 @@
         finally { setBtnLoading(btn, false, '登录'); }
       });
 
-      document.getElementById('btn-send-setup-code').addEventListener('click', async () => {
-        const btn = document.getElementById('btn-send-setup-code');
-        showAuthMsg(''); setBtnLoading(btn, true, '发送验证码');
-        try {
-          const res = await fetch('/api/admin?action=request-setup-code', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
-          const d = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(d.error || '发送失败');
-          showAuthMsg(d.message || '授权验证码已发送，请查收邮箱。', true);
-        } catch (err) { showAuthMsg(err.message); }
-        finally { setBtnLoading(btn, false, '发送验证码'); }
-      });
-
-      document.getElementById('admin-register-form').addEventListener('submit', async (e) => {
+      codeLoginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const btn = document.getElementById('btn-admin-register');
-        showAuthMsg(''); setBtnLoading(btn, true, '验证并创建账号');
+        const btn = document.getElementById('btn-admin-code-login');
+        showAuthMsg(''); setBtnLoading(btn, true, '验证并登录');
         try {
-          const res = await fetch('/api/admin?action=register', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ setupCode: document.getElementById('reg-code').value.trim(), username: document.getElementById('reg-username').value.trim(), password: document.getElementById('reg-password').value }) });
+          const res = await fetch('/api/admin?action=login-code', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: document.getElementById('code-login-input').value.trim() }) });
           const d = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(d.error || '创建失败');
+          if (!res.ok) throw new Error(d.error || '登录失败');
           await loadDashboard(true);
         } catch (err) { showAuthMsg(err.message); }
-        finally { setBtnLoading(btn, false, '验证并创建账号'); }
+        finally { setBtnLoading(btn, false, '验证并登录'); }
+      });
+
+      resetForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btn-admin-reset');
+        showAuthMsg(''); setBtnLoading(btn, true, '重置密码并登录');
+        try {
+          const res = await fetch('/api/admin?action=reset-password', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: document.getElementById('reset-code').value.trim(), newPassword: document.getElementById('reset-password').value }) });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || '重置失败');
+          await loadDashboard(true);
+          showToast('密码已重置并登录');
+        } catch (err) { showAuthMsg(err.message); }
+        finally { setBtnLoading(btn, false, '重置密码并登录'); }
       });
 
       async function handleLogout(btn, label) {
@@ -1917,18 +2045,9 @@
         setBtnLoading(btn, false, label);
         showAuthView(true);
       }
-      async function handleRefresh(btn) {
-        setBtnLoading(btn, true, '刷新');
-        await loadDashboard(false);
-        if (selectedUserId) await openUserDetail(selectedUserId, false);
-        if (selectedEmailId) await openInboxDetail(selectedEmailId, false);
-        setBtnLoading(btn, false, '刷新');
-      }
 
       document.getElementById('btn-admin-logout').addEventListener('click', () => handleLogout(document.getElementById('btn-admin-logout'), '退出登录'));
-      document.getElementById('btn-admin-logout-m').addEventListener('click', () => handleLogout(document.getElementById('btn-admin-logout-m'), '退出'));
-      document.getElementById('btn-refresh-dash').addEventListener('click', () => handleRefresh(document.getElementById('btn-refresh-dash')));
-      document.getElementById('btn-refresh-dash-m').addEventListener('click', () => handleRefresh(document.getElementById('btn-refresh-dash-m')));
+      document.getElementById('btn-admin-logout-m').addEventListener('click', () => handleLogout(document.getElementById('btn-admin-logout-m'), '退出登录'));
 
       try {
         const res = await fetch('/api/admin?action=me', { credentials: 'include' });
