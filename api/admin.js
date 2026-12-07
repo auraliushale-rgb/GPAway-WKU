@@ -341,17 +341,15 @@ module.exports = async function adminHandler(request, response) {
       });
     }
 
-    // Legacy auth methods are permanently disabled — TOTP only
+    // Legacy auth methods are permanently disabled — TOTP only for login
     if (request.method === 'POST' && ['login', 'login-code', 'reset-password', 'register'].includes(action)) {
       return response.status(403).json({ error: '其他登录方式已全部停用，请使用动态验证码登录。' });
     }
 
-    // One-time setup email code — ONLY allowed before TOTP is bound
+    // Authorized email code — ONLY for binding/rebinding a TOTP authenticator (cannot log in directly)
     if (request.method === 'POST' && action === 'request-setup-code') {
       const admin = await getPrimaryAdmin(env);
-      if (!admin || admin.totp_enabled) {
-        return response.status(403).json({ error: '动态验证器已绑定，其他验证方式已全部停用。' });
-      }
+      if (!admin) return response.status(404).json({ error: '未找到管理员账号。' });
       const bfKey = `setup:${clientIp}`;
       const bf = await checkBruteForce(env, bfKey);
       if (bf.blocked) {
@@ -382,18 +380,16 @@ module.exports = async function adminHandler(request, response) {
 
       await sendRawTransactionalEmail({
         to: ADMIN_APPROVER_EMAIL,
-        subject: '动态验证器首次绑定验证码',
+        subject: '动态验证器绑定验证码',
         html: renderAdminAuthorizeCodeEmail(ADMIN_APPROVER_EMAIL, code)
       });
-      return response.json({ ok: true, message: '首次绑定验证码已发送至授权邮箱。' });
+      return response.json({ ok: true, message: '验证码已发送至授权邮箱，请查收。' });
     }
 
-    // Step 1 of one-time TOTP binding: verify one-time email code & return local SVG QR
+    // Step 1 of TOTP binding/rebinding: verify email code & stage pending secret without disrupting active authenticator
     if (request.method === 'POST' && action === 'init-totp') {
       const admin = await getPrimaryAdmin(env);
-      if (!admin || admin.totp_enabled) {
-        return response.status(403).json({ error: '动态验证器已绑定，无法重复初始化。' });
-      }
+      if (!admin) return response.status(404).json({ error: '未找到管理员账号。' });
       const bfKey = `init-totp:${clientIp}`;
       const bf = await checkBruteForce(env, bfKey);
       if (bf.blocked) {
@@ -407,9 +403,9 @@ module.exports = async function adminHandler(request, response) {
       const encryptedSecret = encryptTotpSecret(secret);
       const patchRes = await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}`, {
         method: 'PATCH',
-        body: { totp_secret: encryptedSecret, totp_enabled: false }
+        body: { totp_pending_secret: encryptedSecret }
       });
-      if (!patchRes.ok) throw new Error('TOTP secret save failed');
+      if (!patchRes.ok) throw new Error('TOTP pending secret save failed');
 
       const otpauthUri = buildOtpAuthUri({
         issuer: 'GPAway Admin',
@@ -433,11 +429,12 @@ module.exports = async function adminHandler(request, response) {
       });
     }
 
-    // Step 2 of one-time TOTP binding: confirm first 6-digit code & permanently enable TOTP-only mode
+    // Step 2 of TOTP binding/rebinding: confirm 6-digit code from new authenticator & promote pending secret
     if (request.method === 'POST' && action === 'confirm-totp') {
       const admin = await getPrimaryAdmin(env);
-      if (!admin || admin.totp_enabled || !admin.totp_secret) {
-        return response.status(403).json({ error: '当前状态不可确认绑定。' });
+      const candidateEncrypted = admin?.totp_pending_secret || (!admin?.totp_enabled ? admin?.totp_secret : null);
+      if (!admin || !candidateEncrypted) {
+        return response.status(403).json({ error: '请先通过邮箱验证生成新的绑定二维码。' });
       }
       const bfKey = `confirm-totp:${clientIp}`;
       const bf = await checkBruteForce(env, bfKey);
@@ -445,8 +442,8 @@ module.exports = async function adminHandler(request, response) {
         return response.status(429).json({ error: `尝试次数过多，请 ${bf.minutes} 分钟后再试。` });
       }
       const { code } = request.body || {};
-      const secret = decryptTotpSecret(admin.totp_secret);
-      if (!secret) return response.status(500).json({ error: '验证器密钥读取失败，请重新初始化。' });
+      const secret = decryptTotpSecret(candidateEncrypted);
+      if (!secret) return response.status(500).json({ error: '验证器密钥读取失败，请重新生成二维码。' });
 
       const check = verifyTotpCode(secret, code, null, 1);
       if (!check.valid) {
@@ -457,6 +454,8 @@ module.exports = async function adminHandler(request, response) {
       const patchRes = await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}`, {
         method: 'PATCH',
         body: {
+          totp_secret: candidateEncrypted,
+          totp_pending_secret: null,
           totp_enabled: true,
           totp_last_step: check.step,
           last_login_at: new Date().toISOString()
