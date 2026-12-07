@@ -1130,8 +1130,11 @@
         list.forEach(item => {
           const row = document.createElement('div');
           row.className = 'ad-record';
+          const isRejected = item.handledNote === 'rejected';
           const statusHtml = item.handledStatus === 'processed'
-            ? '<span class="ad-status ad-status-green"><span class="ad-dot ad-dot-green"></span>已处理</span>'
+            ? (isRejected
+                ? '<span class="ad-status ad-status-red"><span class="ad-dot ad-dot-red"></span>已拒绝</span>'
+                : '<span class="ad-status ad-status-green"><span class="ad-dot ad-dot-green"></span>已批准</span>')
             : '<span class="ad-status ad-status-amber"><span class="ad-dot ad-dot-amber"></span>未处理</span>';
 
           const head = document.createElement('div');
@@ -1142,7 +1145,6 @@
               <div class="ad-record-meta">
                 ${esc(item.createdAtFormatted)} · ${esc(item.taskStatus)}
                 ${item.errorMessage ? ` · <span style="color:var(--ad-red);">${esc(item.errorMessage)}</span>` : ''}
-                ${item.handledNote ? `<br>备注：${esc(item.handledNote)}` : ''}
               </div>
             </div>`;
           const headRight = document.createElement('div');
@@ -1181,26 +1183,37 @@
           head.appendChild(headRight);
           row.appendChild(head);
 
-          const actions = document.createElement('div');
-          actions.className = 'ad-actions';
-          const noteInput = document.createElement('input');
-          noteInput.type = 'text'; noteInput.className = 'ad-inline-input'; noteInput.placeholder = '备注'; noteInput.value = item.handledNote || '';
-          const nextStatus = item.handledStatus === 'processed' ? 'unprocessed' : 'processed';
-          const toggleBtn = document.createElement('button');
-          toggleBtn.type = 'button'; toggleBtn.className = 'ad-btn';
-          toggleBtn.textContent = nextStatus === 'processed' ? '标记已处理' : '标记未处理';
-          toggleBtn.addEventListener('click', async () => {
-            setBtnLoading(toggleBtn, true, toggleBtn.textContent);
-            try {
-              const res = await fetch('/api/admin?action=handle-export', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exportId: item.id, handledStatus: nextStatus, note: noteInput.value }) });
-              const d = await res.json().catch(() => ({}));
-              if (!res.ok) throw new Error(d.error || '更新失败');
-              showToast('已更新');
-              await loadDashboard(false);
-            } catch (err) { showToast(err.message, true); setBtnLoading(toggleBtn, false, nextStatus === 'processed' ? '标记已处理' : '标记未处理'); }
-          });
-          actions.append(noteInput, toggleBtn);
-          row.appendChild(actions);
+          if (item.handledStatus === 'unprocessed') {
+            const actions = document.createElement('div');
+            actions.className = 'ad-actions';
+            const approveBtn = document.createElement('button');
+            approveBtn.type = 'button'; approveBtn.className = 'ad-btn ad-btn-primary'; approveBtn.textContent = '批准';
+            const rejectBtn = document.createElement('button');
+            rejectBtn.type = 'button'; rejectBtn.className = 'ad-btn ad-btn-danger'; rejectBtn.textContent = '拒绝';
+            const submitDecision = async (decision, activeBtn, otherBtn, label, toastMsg) => {
+              setBtnLoading(activeBtn, true, label);
+              otherBtn.disabled = true;
+              try {
+                const res = await fetch('/api/admin?action=handle-export', {
+                  method: 'POST', credentials: 'include',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ exportId: item.id, decision })
+                });
+                const d = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(d.error || '操作失败');
+                showToast(toastMsg);
+                await loadDashboard(false);
+              } catch (err) {
+                showToast(err.message, true);
+                setBtnLoading(activeBtn, false, label);
+                otherBtn.disabled = false;
+              }
+            };
+            approveBtn.addEventListener('click', () => submitDecision('approve', approveBtn, rejectBtn, '批准', '已批准'));
+            rejectBtn.addEventListener('click', () => submitDecision('reject', rejectBtn, approveBtn, '拒绝', '已拒绝'));
+            actions.append(approveBtn, rejectBtn);
+            row.appendChild(actions);
+          }
           container.appendChild(row);
         });
       }
