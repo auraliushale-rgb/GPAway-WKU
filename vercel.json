@@ -18,7 +18,7 @@
       "continue": true
     },
     {
-      "src": "^/(?:login|appeals|exports|users(?:/[^/]+)?|inbox(?:/[^/]+)?)?/?$",
+      "src": "^/(?:login|overview|appeals|exports|users(?:/[^/]+)?|inbox(?:/[^/]+)?)?/?$",
       "has": [{ "type": "host", "value": "admin.gpaway.cn" }],
       "dest": "/admin.html"
     },
