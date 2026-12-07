@@ -1072,27 +1072,26 @@ module.exports = async function adminHandler(request, response) {
     }
 
     if (request.method === 'POST' && action === 'handle-export') {
-      const { exportId, handledStatus = 'processed', note = '' } = request.body || {};
+      const { exportId, decision } = request.body || {};
       if (typeof exportId !== 'string' || !UUID_RE.test(exportId)) {
         return response.status(400).json({ error: '无效的导出请求编号。' });
       }
-      if (!['processed', 'unprocessed'].includes(handledStatus)) {
-        return response.status(400).json({ error: '无效的处理状态。' });
+      if (!['approve', 'reject'].includes(decision)) {
+        return response.status(400).json({ error: '无效的审核操作。' });
       }
-      const cleanNote = typeof note === 'string' ? note.trim().slice(0, 1000) : '';
       const nowIso = new Date().toISOString();
 
       const patchRes = await supabaseRest(env, `/rest/v1/gpaway_export_requests?id=eq.${encodeURIComponent(exportId)}`, {
         method: 'PATCH',
         body: {
-          handled_status: handledStatus,
+          handled_status: 'processed',
           handled_by: session.username,
           handled_at: nowIso,
-          handled_note: cleanNote || null
+          handled_note: decision === 'approve' ? 'approved' : 'rejected'
         }
       });
       if (!patchRes.ok) throw new Error('Export update failed');
-      return response.json({ ok: true });
+      return response.json({ ok: true, decision });
     }
 
     return response.status(400).json({ error: '不支持的操作类型。' });
