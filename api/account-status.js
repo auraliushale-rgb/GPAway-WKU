@@ -23,6 +23,44 @@ function detectProvider(user) {
   return 'email';
 }
 
+function isPrivateIp(ip) {
+  const s = String(ip || '').trim();
+  if (!s || s === 'unknown' || s === '::1' || s === '127.0.0.1') return true;
+  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|fe80:|fc00:|fd00:)/i.test(s)) return true;
+  return false;
+}
+
+function formatVercelGeoHeader(request) {
+  const safeDecode = (v) => {
+    if (!v) return '';
+    try { return decodeURIComponent(String(v)).trim(); } catch { return String(v).trim(); }
+  };
+  const country = safeDecode(request.headers['x-vercel-ip-country']);
+  const region = safeDecode(request.headers['x-vercel-ip-country-region']);
+  const city = safeDecode(request.headers['x-vercel-ip-city']);
+  const parts = [country, region, city].filter(Boolean);
+  return parts.length ? parts.join(' · ') : '';
+}
+
+async function resolveCityLocation(ip, request) {
+  if (!isPrivateIp(ip)) {
+    try {
+      const res = await fetch(
+        `http://ip-api.com/json/${encodeURIComponent(ip)}?lang=zh-CN&fields=status,country,regionName,city`,
+        { signal: AbortSignal.timeout(2200) }
+      );
+      if (res.ok) {
+        const d = await res.json().catch(() => null);
+        if (d && d.status === 'success') {
+          const parts = [d.country, d.regionName, d.city].filter((p, i, arr) => p && arr.indexOf(p) === i);
+          if (parts.length) return parts.join(' · ');
+        }
+      }
+    } catch {}
+  }
+  return formatVercelGeoHeader(request) || null;
+}
+
 module.exports = async function accountStatus(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -48,6 +86,7 @@ module.exports = async function accountStatus(request, response) {
       }
       const ipAddress = getClientIp(request);
       const userAgent = String(request.headers['user-agent'] || '').slice(0, 300);
+      const location = await resolveCityLocation(ipAddress, request);
       await supabaseRest(env, '/rest/v1/gpaway_login_logs', {
         method: 'POST',
         body: {
@@ -56,6 +95,7 @@ module.exports = async function accountStatus(request, response) {
           event_type: requested,
           provider: detectProvider(user),
           ip_address: ipAddress,
+          location,
           user_agent: userAgent
         }
       });
