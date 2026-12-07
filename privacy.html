@@ -7,12 +7,12 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261206-v10">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261206-v10">
-  <link rel="stylesheet" href="/assets/public-terms.css?v=20261206-v10">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261206-v10">
-  <script src="/assets/auth-sketch.js?v=20261206-v10" defer></script>
-  <script src="/assets/subpage-auth.js?v=20261206-v10" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261207-v11">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261207-v11">
+  <link rel="stylesheet" href="/assets/public-terms.css?v=20261207-v11">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261207-v11">
+  <script src="/assets/auth-sketch.js?v=20261207-v11" defer></script>
+  <script src="/assets/subpage-auth.js?v=20261207-v11" defer></script>
   <style>
     .privacy-topbar-actions {
       display: flex;
@@ -131,9 +131,9 @@
         <img src="/assets/gpaway-logo.svg" alt="GPAway" class="terms-logo-img">
       </a>
       <div class="privacy-topbar-actions">
-        <button type="button" id="btn-nav-enter" class="privacy-topbar-btn">前往隐私门户</button>
-        <button type="button" id="btn-nav-history" class="privacy-topbar-btn" hidden>查看历史请求</button>
-        <button type="button" id="btn-nav-submit" class="privacy-topbar-btn" hidden>提交隐私请求</button>
+        <a href="/portal/export" id="btn-nav-enter" class="privacy-topbar-btn">前往隐私门户</a>
+        <a href="/portal/history" id="btn-nav-history" class="privacy-topbar-btn" hidden>查看历史请求</a>
+        <a href="/portal/export" id="btn-nav-submit" class="privacy-topbar-btn" hidden>提交隐私请求</a>
         <button type="button" id="btn-nav-logout" class="privacy-topbar-btn" hidden>退出登录</button>
       </div>
     </header>
@@ -373,7 +373,13 @@
         el.hidden = false;
       }
 
-      function switchReqTab(tab) {
+      function syncUrl(path, push = true) {
+        if (location.pathname === path && !location.search) return;
+        if (push) history.pushState(null, '', path);
+        else history.replaceState(null, '', path);
+      }
+
+      function switchReqTab(tab, updatePath = false) {
         activeReqTab = tab === 'delete' ? 'delete' : 'export';
         document.querySelectorAll('[data-req-tab]').forEach(btn => {
           const on = btn.dataset.reqTab === activeReqTab;
@@ -382,9 +388,10 @@
         });
         document.getElementById('req-panel-export').hidden = activeReqTab !== 'export';
         document.getElementById('req-panel-delete').hidden = activeReqTab !== 'delete';
+        if (updatePath) syncUrl('/portal/' + activeReqTab, true);
       }
 
-      function showPolicyView() {
+      function showPolicyView(push = true) {
         activeView = 'policy';
         bootEl.hidden = true;
         loginHost.hidden = true;
@@ -397,7 +404,7 @@
         btnNavHistory.hidden = true;
         btnNavSubmit.hidden = true;
         btnNavLogout.hidden = true;
-        history.replaceState(null, '', '/');
+        syncUrl('/', push);
         updateTocOnScroll();
       }
 
@@ -415,11 +422,16 @@
         }
       }
 
-      function openLoginGate(targetView, targetTab) {
-        const returnUrl = location.origin + '/?view=' + encodeURIComponent(targetView) + (targetTab ? '&tab=' + encodeURIComponent(targetTab) : '');
+      function openLoginGate(targetView, targetTab, push = true) {
+        const destPath = targetView === 'history'
+          ? '/portal/history'
+          : ('/portal/' + (targetTab === 'delete' ? 'delete' : 'export'));
+        const returnUrl = location.origin + destPath;
+        activeView = 'login';
         bootEl.hidden = true;
         portalShell.hidden = true;
         loginHost.hidden = false;
+        syncUrl('/login', push);
         window.GPAwaySubpageLogin.mount('privacy-login-host', {
           title: '隐私门户',
           subtitle: '温州肯恩大学个人学业系统',
@@ -427,7 +439,7 @@
           returnTo: returnUrl,
           logoHref: '/',
           onSuccess: () => {
-            openProtectedView(targetView, targetTab);
+            openProtectedView(targetView, targetTab, true);
           }
         });
       }
@@ -446,7 +458,7 @@
         listEl.innerHTML = '<div class="subpage-row"><span class="gp-spinner" aria-hidden="true"></span></div>';
         try {
           const res = await fetch('/api/export-data', { credentials: 'include' });
-          if (res.status === 401) { openLoginGate('history'); return; }
+          if (res.status === 401) { openLoginGate('history', null, false); return; }
           if (!res.ok) { showAlert(feedbackEl, 'error', '无法加载历史请求记录，请稍后重试。'); return; }
           const data = await res.json();
           document.getElementById('hist-email').textContent = data.user.email;
@@ -495,11 +507,11 @@
         }
       }
 
-      async function openProtectedView(targetView, targetTab) {
+      async function openProtectedView(targetView, targetTab, push = true) {
         bootEl.hidden = false;
         const user = await checkSession();
         if (!user) {
-          openLoginGate(targetView, targetTab);
+          openLoginGate(targetView, targetTab, push);
           return;
         }
         bootEl.hidden = true;
@@ -518,7 +530,7 @@
           viewSubmit.hidden = true;
           btnNavHistory.classList.add('is-active');
           btnNavSubmit.classList.remove('is-active');
-          history.replaceState(null, '', '/?view=history');
+          syncUrl('/portal/history', push);
           await loadHistoryData();
         } else {
           activeView = 'submit';
@@ -530,29 +542,35 @@
           document.getElementById('sub-google').textContent = user.googleLinked ? '已关联 Google 登录' : '未关联 Google 登录';
           document.getElementById('submit-meta').hidden = false;
           document.getElementById('del-google-info').hidden = !user.googleLinked;
-          switchReqTab(targetTab || activeReqTab);
-          history.replaceState(null, '', '/?view=submit&tab=' + activeReqTab);
+          switchReqTab(targetTab || activeReqTab, false);
+          syncUrl('/portal/' + activeReqTab, push);
         }
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
 
       document.getElementById('privacy-logo-link').addEventListener('click', (e) => {
         e.preventDefault();
-        showPolicyView();
+        showPolicyView(true);
       });
       document.querySelectorAll('[data-go-policy]').forEach(btn => {
-        btn.addEventListener('click', showPolicyView);
+        btn.addEventListener('click', () => showPolicyView(true));
       });
-      btnNavEnter.addEventListener('click', () => openProtectedView('submit', 'export'));
-      btnNavHistory.addEventListener('click', () => openProtectedView('history'));
-      btnNavSubmit.addEventListener('click', () => openProtectedView('submit', 'export'));
-      document.getElementById('btn-hist-to-submit').addEventListener('click', () => openProtectedView('submit', 'export'));
+      btnNavEnter.addEventListener('click', (e) => {
+        e.preventDefault();
+        openProtectedView('submit', 'export', true);
+      });
+      btnNavHistory.addEventListener('click', (e) => {
+        e.preventDefault();
+        openProtectedView('history', null, true);
+      });
+      btnNavSubmit.addEventListener('click', (e) => {
+        e.preventDefault();
+        openProtectedView('submit', 'export', true);
+      });
+      document.getElementById('btn-hist-to-submit').addEventListener('click', () => openProtectedView('submit', 'export', true));
       btnNavLogout.addEventListener('click', () => window.GPAwaySubpageLogin.logout('/'));
       document.querySelectorAll('[data-req-tab]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          switchReqTab(btn.dataset.reqTab);
-          history.replaceState(null, '', '/?view=submit&tab=' + activeReqTab);
-        });
+        btn.addEventListener('click', () => switchReqTab(btn.dataset.reqTab, true));
       });
 
       const reqExportBtn = document.getElementById('btn-request-export');
@@ -567,7 +585,7 @@
             body: JSON.stringify({})
           });
           const data = await res.json().catch(() => ({}));
-          if (res.status === 401) { openLoginGate('submit', 'export'); return; }
+          if (res.status === 401) { openLoginGate('submit', 'export', false); return; }
           if (!res.ok) showAlert(exportFeedbackEl, 'error', data.error || '导出请求失败，请稍后重试。');
           else showAlert(exportFeedbackEl, 'success', '您的数据已导出完成并存入私有存储空间，同时已发送通知邮件至您的邮箱。请前往右上角「查看历史请求」获取安全下载链接。');
         } catch {
@@ -596,7 +614,7 @@
             body: JSON.stringify({ step: 'send-code' })
           });
           const data = await res.json().catch(() => ({}));
-          if (res.status === 401) { openLoginGate('submit', 'delete'); return; }
+          if (res.status === 401) { openLoginGate('submit', 'delete', false); return; }
           if (!res.ok) { showAlert(delFeedbackEl, 'error', data.error || '发送验证码失败，请稍后重试。'); setButtonLoading(sendCodeBtn, false, '发送验证码'); return; }
           showAlert(delFeedbackEl, 'success', '6 位数字验证码已发送至您的注册邮箱，5 分钟内有效。');
           let left = 60;
@@ -628,7 +646,7 @@
             body: JSON.stringify({ step: 'confirm', code, confirmed: true })
           });
           const data = await res.json().catch(() => ({}));
-          if (res.status === 401) { openLoginGate('submit', 'delete'); return; }
+          if (res.status === 401) { openLoginGate('submit', 'delete', false); return; }
           if (!res.ok) { showAlert(delFeedbackEl, 'error', data.error || '账号删除失败，请重试。'); setButtonLoading(deleteBtn, false, '确认永久删除账号'); return; }
           try { localStorage.clear(); sessionStorage.clear(); } catch {}
           delFormEl.hidden = true;
@@ -647,14 +665,27 @@
         }
       });
 
-      const params = new URLSearchParams(location.search);
-      const initView = params.get('view');
-      const initTab = params.get('tab');
-      if (initView === 'history' || initView === 'submit') {
-        await openProtectedView(initView, initTab);
-      } else {
-        showPolicyView();
+      async function syncRouteFromLocation() {
+        const path = (location.pathname || '/').replace(/\/+$/, '') || '/';
+        const params = new URLSearchParams(location.search);
+        const initView = params.get('view');
+        const initTab = params.get('tab');
+
+        if (path === '/portal/history' || initView === 'history') {
+          await openProtectedView('history', null, false);
+        } else if (path === '/portal/delete' || (initView === 'submit' && initTab === 'delete')) {
+          await openProtectedView('submit', 'delete', false);
+        } else if (path === '/portal' || path === '/portal/export' || initView === 'submit') {
+          await openProtectedView('submit', 'export', false);
+        } else if (path === '/login') {
+          await openProtectedView('submit', 'export', false);
+        } else {
+          showPolicyView(false);
+        }
       }
+
+      window.addEventListener('popstate', syncRouteFromLocation);
+      await syncRouteFromLocation();
     });
   </script>
 </body>
