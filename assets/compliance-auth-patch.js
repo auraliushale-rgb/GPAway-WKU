@@ -68,6 +68,89 @@
     });
   }
 
+  // 4c. Clean URL path routing for main GPAway app views (/courses/*, /settings/*)
+  const appShell = document.getElementById('app-shell');
+  if (appShell) {
+    let syncingFromPath = false;
+    const isOAuthUrl = () => /[?&](code|state|error)=|access_token=/.test(location.search + location.hash);
+
+    function setAppPath(path, push = true) {
+      if (syncingFromPath || isOAuthUrl()) return;
+      if (location.pathname === path && !location.search) return;
+      try {
+        if (push) history.pushState(null, '', path);
+        else history.replaceState(null, '', path);
+      } catch {}
+    }
+
+    function applyPathToApp() {
+      if (appShell.hidden || isOAuthUrl()) return;
+      const p = (location.pathname || '/').replace(/\/+$/, '') || '/';
+      syncingFromPath = true;
+      try {
+        if (p === '/courses' || p === '/courses/us' || p === '/courses/us/registered') {
+          document.querySelector('[data-usview="registered"]')?.click();
+        } else if (p === '/courses/us/planned') {
+          document.querySelector('[data-usview="planned"]')?.click();
+        } else if (p === '/courses/us/minor') {
+          document.querySelector('[data-usview="minor"]')?.click();
+        } else if (p === '/courses/china') {
+          document.querySelector('[data-system="China"]')?.click();
+        } else if (p === '/settings') {
+          document.querySelector('[data-page="settings"]')?.click();
+          document.querySelector('[data-settings-back]')?.click();
+        } else if (p.startsWith('/settings/')) {
+          const sub = p.slice('/settings/'.length);
+          document.querySelector('[data-page="settings"]')?.click();
+          document.querySelector(`[data-settings-open="${sub}"]`)?.click();
+        } else if (p === '/') {
+          document.querySelector('[data-page="home"]')?.click();
+        }
+      } finally {
+        syncingFromPath = false;
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      if (syncingFromPath || appShell.hidden) return;
+      const t = e.target.closest('button, a');
+      if (!t) return;
+      if (t.matches('[data-page="home"]')) setAppPath('/');
+      else if (t.matches('[data-page="settings"]')) setAppPath('/settings');
+      else if (t.matches('[data-usview="registered"], [data-m-view="registered"]')) setAppPath('/courses/us/registered');
+      else if (t.matches('[data-usview="planned"], [data-m-view="planned"]')) setAppPath('/courses/us/planned');
+      else if (t.matches('[data-usview="minor"], [data-m-view="minor"]')) setAppPath('/courses/us/minor');
+      else if (t.matches('[data-system="China"], [data-m-sys="China"]')) setAppPath('/courses/china');
+      else if (t.matches('[data-m-sys="US"]')) setAppPath('/courses/us/registered');
+      else if (t.matches('[data-start="US"]')) setAppPath('/courses/us/registered');
+      else if (t.matches('[data-settings-open]')) {
+        const sub = t.getAttribute('data-settings-open');
+        if (sub) setAppPath('/settings/' + sub);
+      } else if (t.matches('[data-settings-back]')) {
+        setAppPath('/settings');
+      }
+    });
+
+    window.addEventListener('popstate', () => {
+      if (!appShell.hidden) applyPathToApp();
+    });
+
+    let initialApplied = false;
+    const shellObserver = new MutationObserver(() => {
+      if (!appShell.hidden && !initialApplied) {
+        initialApplied = true;
+        setTimeout(applyPathToApp, 0);
+      } else if (appShell.hidden) {
+        initialApplied = false;
+      }
+    });
+    shellObserver.observe(appShell, { attributes: true, attributeFilter: ['hidden'] });
+    if (!appShell.hidden) {
+      initialApplied = true;
+      setTimeout(applyPathToApp, 0);
+    }
+  }
+
   // 5. Ensure login button shows spinner while busy
   if (submitBtn && authForm) {
     const observer = new MutationObserver(() => {
