@@ -13,10 +13,12 @@ const privacyVersion = 'v2.0';
 const googleRequestKey = 'gpaway.google-login';
 const googleStatePrefix = 'gpaway-google-';
 
+/** 判断当前域名是否属于 gpaway.cn（用于跨子域 Cookie Domain 设置）。 */
 function isGpawayDomain() {
   return location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
 }
 
+/** 按名称读取当前文档中的指定 Cookie 值。 */
 function readCookie(name) {
   const prefix = name + '=';
   for (const part of document.cookie.split(';')) {
@@ -28,18 +30,21 @@ function readCookie(name) {
   return '';
 }
 
+/** 设置主域与子域共享的登录态 Cookie。 */
 function setSharedCookie(name, value) {
   const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
   const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${name}=${encodeURIComponent(value)}; Path=/${domainAttr}${secureAttr}; SameSite=Lax`;
 }
 
+/** 清除主域与子域共享的指定 Cookie。 */
 function clearSharedCookie(name) {
   const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
   const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${name}=; Path=/${domainAttr}${secureAttr}; SameSite=Lax; Max-Age=0`;
 }
 
+/** 根据 Supabase 会话状态同步更新或清除共享访问令牌 Cookie。 */
 function syncSessionCookie(session) {
   if (session?.access_token) {
     setSharedCookie('gpaway_at', session.access_token);
@@ -48,6 +53,7 @@ function syncSessionCookie(session) {
   }
 }
 
+/** 向 /api/account-status 上报登录或注册审计事件（同会话去重）。 */
 function recordLoginEvent(user, explicitType) {
   try {
     const createdMs = Date.parse(user?.created_at || '');
@@ -61,6 +67,7 @@ function recordLoginEvent(user, explicitType) {
   } catch {}
 }
 
+/** 判断用户是否通过第三方 OAuth（Google/Apple/Azure）登录。 */
 function isThirdPartyAuthUser(user) {
   if (!user) return false;
   const primaryProvider = user.app_metadata?.provider || '';
@@ -71,25 +78,30 @@ function isThirdPartyAuthUser(user) {
   return identities.length > 0 && !identities.some(i => i.provider === 'email');
 }
 
+/** 向主站全局 Toast/提示组件发送状态消息。 */
 function notify(message) {
   window.__gpawayAnnounce?.(message);
 }
 
+/** 检测到账号被暂停时立即跳转至 /account/suspended 说明页。 */
 function redirectToSuspended() {
   location.assign('/account/suspended');
 }
 
+/** 从云端 gpaway_account_state 表读取当前用户的课程与 GPA 规划数据。 */
 async function readState() {
   const { data, error } = await client.from(table).select('state,revision').maybeSingle();
   if (error) throw error;
   return data;
 }
 
+/** 防抖调度云端数据保存任务，避免高频写入。 */
 function queueSave() {
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => void flushSave(), 400);
 }
 
+/** 立即将本地修改后的学业规划状态按乐观锁版本号提交至云端。 */
 async function flushSave() {
   if (saveInFlight) return saveInFlight;
   const account = active;
@@ -119,6 +131,7 @@ async function flushSave() {
   try { await saveInFlight; } finally { saveInFlight = undefined; }
 }
 
+/** 调用服务端 RPC 记录用户对当前版本服务条款与隐私政策的同意凭证。 */
 async function recordServerConsent() {
   const { error: rpcError } = await client.rpc('gpaway_record_agreement_consent', {
     p_terms_version: agreementVersion,
@@ -136,6 +149,7 @@ async function recordServerConsent() {
   if (error) throw error;
 }
 
+/** 完成登录后核验暂停状态与协议版本，并加载云端个人资料与学业数据。 */
 async function attach(user, session) {
   if (!user || active?.id === user.id) return;
   if (session) syncSessionCookie(session);
@@ -210,6 +224,7 @@ async function attach(user, session) {
   else if (dirty) queueSave();
 }
 
+/** 深度比对两份学业规划状态对象是否一致，避免冗余保存。 */
 function sameState(left, right) {
   if (left === right) return true;
   if (!left || !right || typeof left !== 'object' || typeof right !== 'object') return false;
@@ -219,15 +234,18 @@ function sameState(left, right) {
     keys.every(key => Object.hasOwn(right, key) && sameState(left[key], right[key]));
 }
 
+/** 生成用于 Google OAuth PKCE 流程的安全随机字符串。 */
 function randomHex() {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
     byte.toString(16).padStart(2, '0')).join('');
 }
 
+/** 计算字符串的 SHA-256 摘要字节。 */
 async function sha256(value) {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
 }
 
+/** 校验 OAuth 登录回跳地址是否属于 GPAway 合法域名，防止开放重定向漏洞。 */
 function isAllowedReturnTarget(raw) {
   if (typeof raw !== 'string' || !raw) return false;
   if (/^\/account\/(appeal|suspended)$/.test(raw)) return true;
@@ -239,6 +257,7 @@ function isAllowedReturnTarget(raw) {
   }
 }
 
+/** 解析并校验 Google OAuth 回调 URL 中的授权码与 state 参数。 */
 function readGoogleCallback() {
   const url = new URL(location.href);
   const state = url.searchParams.get('state');
@@ -262,6 +281,7 @@ function readGoogleCallback() {
   return { code, verifier: request.verifier, nonce: request.nonce, returnTo };
 }
 
+/** 调用 /api/google-exchange 兑换 id_token 并完成 Supabase 登录。 */
 async function finishGoogleLogin(callback) {
   if (!callback.code) throw new Error('登录失败');
   const response = await fetch('/api/google-exchange', {
@@ -289,6 +309,7 @@ async function finishGoogleLogin(callback) {
   await attach(data.user, data.session);
 }
 
+/** 初始化主站云端账号模块、恢复会话并绑定登录/注册/登出与数据同步钩子。 */
 async function initialize() {
   if (!window.__gpawayEnterCloud) return;
   const googleCallback = readGoogleCallback();
@@ -333,6 +354,7 @@ async function initialize() {
     }
   });
 
+  /** 调用 /api/major-change 发送换专业验证码或提交经验证的专业变更。 */
   async function requestMajorChange(payload, account) {
     const { data, error } = await client.auth.getSession();
     if (error || !account || active !== account || data.session?.user?.id !== account.id) {
