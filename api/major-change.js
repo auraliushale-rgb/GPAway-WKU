@@ -1,6 +1,6 @@
 const { createHmac, randomInt } = require('node:crypto');
 const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
-const { sendAutomatedEmail, sendRawTransactionalEmail, renderMajorChangeCodeEmail } = require('./_lib/email');
+const { signAppealToken, sendAutomatedEmail, sendRawTransactionalEmail, renderMajorChangeCodeEmail } = require('./_lib/email');
 
 module.exports = async function majorChange(request, response) {
   applyCors(request, response, 'POST, OPTIONS');
@@ -52,6 +52,10 @@ module.exports = async function majorChange(request, response) {
       if (result?.status === 'suspended') {
         const suspensionId = result.suspensionId || `${user.id}-${Date.now()}`;
         const suspendedAtText = formatBeijingTime(result.suspendedAt || new Date().toISOString());
+        const appealToken = result.suspensionId ? signAppealToken(user.id, result.suspensionId) : '';
+        const appealUrl = appealToken
+          ? `https://gpaway.cn/account/appeal?token=${encodeURIComponent(appealToken)}`
+          : 'https://gpaway.cn/account/appeal';
         await sendAutomatedEmail(env, {
           eventKey: `account_suspended:${suspensionId}`,
           eventType: 'account_suspended',
@@ -61,7 +65,7 @@ module.exports = async function majorChange(request, response) {
             suspended_at: suspendedAtText,
             reason: '1个月内频繁更换专业三次',
             suspended_url: 'https://gpaway.cn/account/suspended',
-            appeal_url: 'https://gpaway.cn/account/appeal',
+            appeal_url: appealUrl,
             terms_url: 'https://gpaway.cn/legal/terms'
           }
         }).catch(() => {});
