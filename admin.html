@@ -289,7 +289,7 @@
     }
     .admin-log-row:first-child { border-top: 0; }
 
-    /* 来信正文与回复框 */
+    /* 来信正文与模板回复框 */
     .admin-mail-card {
       padding: var(--panel-padding);
       margin-bottom: var(--page-gap);
@@ -349,6 +349,26 @@
       outline: none;
       border-color: rgba(46, 48, 54, 0.28);
       background: #FFFFFF;
+    }
+    .admin-template-shell {
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(111, 99, 75, 0.18);
+      background: #fcf9f2;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .admin-template-brand {
+      font-family: Palatino, 'Palatino Linotype', Georgia, 'Times New Roman', serif;
+      font-size: 24px;
+      color: #2a2118;
+      line-height: 1.2;
+    }
+    .admin-template-fixed {
+      font-size: 13.5px;
+      color: #6f634b;
+      line-height: 1.65;
     }
 
     .admin-empty {
@@ -594,7 +614,7 @@
           <header class="page-heading">
             <p class="kicker">管理中心</p>
             <h1>邮件收件箱</h1>
-            <p class="lede">查看发送至 support@gpaway.cn 与 privacy@gpaway.cn 的全部来信，并直接以统一邮件模板回复。</p>
+            <p class="lede">查看发送至 support@gpaway.cn 与 privacy@gpaway.cn 的全部来信，并直接套用统一模板回复。</p>
           </header>
           <div class="admin-toolbar">
             <div class="admin-filter-group">
@@ -621,18 +641,32 @@
           <h2 class="admin-section-subhead" id="inbox-replies-heading" hidden>历史回复记录</h2>
           <div id="inbox-replies-list" class="card admin-list-card" hidden style="margin-bottom:var(--page-gap);"></div>
 
-          <h2 class="admin-section-subhead">回复此邮件</h2>
+          <h2 class="admin-section-subhead">使用标准模板回复</h2>
           <div class="card admin-mail-card">
             <p id="inbox-reply-sender-note" class="admin-record-meta" style="margin-top:0;margin-bottom:14px;"></p>
             <form id="inbox-reply-form" class="admin-reply-form" novalidate>
               <label class="admin-reply-field">
-                <span>回复主题</span>
+                <span>邮件主题（收件箱标题，用于邮件会话归档）</span>
                 <input id="inbox-reply-subject" type="text" maxlength="200" required>
               </label>
-              <label class="admin-reply-field">
-                <span>回复正文（将自动套用 GPAway 标准邮件模板发送）</span>
-                <textarea id="inbox-reply-body" placeholder="请输入回复内容…" required></textarea>
-              </label>
+
+              <div class="admin-template-shell">
+                <div class="admin-template-brand">GPAway</div>
+                <label class="admin-reply-field">
+                  <span>模板标题（邮件中间的大标题）</span>
+                  <input id="inbox-reply-title" type="text" maxlength="120" placeholder="请输入正文大标题（例如：关于您来信的回复）" required>
+                </label>
+                <div class="admin-template-fixed">尊敬的用户：</div>
+                <label class="admin-reply-field">
+                  <span>模板正文内容（空行将自动分段）</span>
+                  <textarea id="inbox-reply-body" placeholder="请输入回复正文内容…" required></textarea>
+                </label>
+                <div class="admin-template-fixed">
+                  GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。<br>
+                  <strong style="color:#4a3f32;">GPAway 团队</strong>
+                </div>
+              </div>
+
               <div class="admin-actions">
                 <button type="submit" id="btn-send-inbox-reply" class="button primary admin-btn-sm">发送回复</button>
               </div>
@@ -1045,6 +1079,7 @@
         document.getElementById('inbox-detail-card').innerHTML = '<div style="padding:12px;"><span class="gp-spinner" aria-hidden="true"></span></div>';
         document.getElementById('inbox-replies-heading').hidden = true;
         document.getElementById('inbox-replies-list').hidden = true;
+        document.getElementById('inbox-reply-title').value = '';
         document.getElementById('inbox-reply-body').value = '';
 
         try {
@@ -1144,10 +1179,16 @@
       document.getElementById('inbox-reply-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!selectedEmailId) return;
-        const bodyText = document.getElementById('inbox-reply-body').value.trim();
         const subject = document.getElementById('inbox-reply-subject').value.trim();
+        const templateTitle = document.getElementById('inbox-reply-title').value.trim();
+        const bodyText = document.getElementById('inbox-reply-body').value.trim();
+        if (!templateTitle) {
+          showDashAlert('error', '请先填写模板标题（邮件中间的大标题）。');
+          document.getElementById('inbox-reply-title').focus();
+          return;
+        }
         if (!bodyText) {
-          showDashAlert('error', '请先填写回复内容。');
+          showDashAlert('error', '请先填写回复正文内容。');
           document.getElementById('inbox-reply-body').focus();
           return;
         }
@@ -1159,7 +1200,7 @@
             method: 'POST',
             credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ emailId: selectedEmailId, subject, bodyText })
+            body: JSON.stringify({ emailId: selectedEmailId, subject, templateTitle, bodyText })
           });
           const d = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(d.error || '回复发送失败');
