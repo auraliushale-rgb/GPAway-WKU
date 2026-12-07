@@ -8,10 +8,10 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261207-v15">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261207-v15">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261207-v15">
-  <script src="/assets/auth-sketch.js?v=20261207-v15" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261207-v16">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261207-v16">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261207-v16">
+  <script src="/assets/auth-sketch.js?v=20261207-v16" defer></script>
   <style>
     /* =========================================================================
        GPAway 管理员后台（全链路深色 Graphite 主题：启动加载 / 登录 / 工作台）
@@ -41,7 +41,7 @@
     }
     .lg-ambient-blobs { display: none !important; }
 
-    /* 全深色启动加载页（永不闪白） */
+    /* 全深色启动加载页 */
     .admin-boot {
       position: fixed; inset: 0; z-index: 99;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
@@ -50,7 +50,7 @@
     .admin-boot[hidden] { display: none !important; }
     .admin-boot img { height: 32px; width: auto; filter: brightness(0) invert(1); opacity: 0.94; }
 
-    /* 全深色管理员登录页（无玻璃发亮高光，保留原橙色手绘动效） */
+    /* 全深色管理员登录页（无玻璃发亮高光，仅保留原橙色手绘动效） */
     .admin-auth-page {
       min-height: 100dvh;
       background: #141415 !important;
@@ -100,6 +100,8 @@
       border-radius: 10px !important;
       color: #EDEDED !important;
       box-shadow: none !important;
+      height: 42px !important;
+      box-sizing: border-box !important;
     }
     .admin-auth-page .auth-field input:-webkit-autofill,
     .admin-auth-page .auth-field input:-webkit-autofill:hover,
@@ -123,19 +125,38 @@
       box-shadow: none !important;
     }
     .admin-auth-page .auth-submit:hover:not(:disabled) { background: #FFFFFF !important; }
-    .admin-auth-page .admin-btn-sm {
-      height: 42px;
-      padding: 0 14px;
+    /* 严格像素级对齐验证码输入框与发送验证码按钮 */
+    .admin-code-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 6px;
+    }
+    .admin-auth-page .admin-code-row input {
+      flex: 1;
+      min-width: 0;
+      margin: 0 !important;
+      height: 42px !important;
+      box-sizing: border-box !important;
+    }
+    .admin-auth-page .admin-code-row .admin-btn-sm {
+      flex: none;
+      margin: 0 !important;
+      height: 42px !important;
+      padding: 0 14px !important;
       font-size: 13.5px;
+      line-height: 1;
       border-radius: 10px !important;
       background: #232325 !important;
       border: 1px solid rgba(255, 255, 255, 0.14) !important;
       color: #EDEDED !important;
       box-shadow: none !important;
+      box-sizing: border-box !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
     }
-    .admin-auth-page .admin-btn-sm:hover:not(:disabled) { background: #2D2D32 !important; }
-    .admin-code-row { display: flex; gap: 8px; align-items: stretch; }
-    .admin-code-row input { flex: 1; min-width: 0; }
+    .admin-auth-page .admin-code-row .admin-btn-sm:hover:not(:disabled) { background: #2D2D32 !important; }
     .admin-auth-aux { margin-top: 14px; display: flex; justify-content: flex-end; }
     .admin-auth-link {
       appearance: none; border: 0 !important; padding: 2px 0; background: transparent !important;
@@ -349,7 +370,7 @@
     #admin-dashboard-section .ad-inline-input::placeholder { color: var(--ad-ink-3) !important; }
     #admin-dashboard-section .ad-inline-input:focus { outline: none !important; border-color: rgba(255, 255, 255, 0.30) !important; background: var(--ad-raised) !important; }
 
-    /* 账号与收件箱卡片行（支持外部直接删除按钮） */
+    /* 账号与收件箱卡片行 */
     #admin-dashboard-section .ad-list-item {
       border-top: 1px solid var(--ad-border);
       display: flex;
@@ -839,11 +860,6 @@
 
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
-      const scenesHost = document.getElementById('admin-auth-scenes');
-      if (scenesHost && window.GPAwayAuthSketch?.PREVIEW_SCENE_HTML) {
-        scenesHost.insertAdjacentHTML('beforeend', window.GPAwayAuthSketch.PREVIEW_SCENE_HTML);
-      }
-
       if (!sessionStorage.getItem('gpaway_admin_tab_alive')) {
         await fetch('/api/admin?action=logout', { method: 'POST', credentials: 'include' }).catch(() => {});
         sessionStorage.setItem('gpaway_admin_tab_alive', '1');
