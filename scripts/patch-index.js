@@ -151,4 +151,11 @@ if (!html.includes('compliance-auth-patch.js')) {
 }
 
 fs.writeFileSync(indexPath, html, 'utf8');
-console.log('Patched index.html successfully (v=' + ASSET_VER + ').');
+
+const adminPath = path.join(rootDir, 'admin.html');
+if (fs.existsSync(adminPath)) {
+  const adminHtml = fs.readFileSync(adminPath, 'utf8').replaceAll('?v=20261207-v12', `?v=${ASSET_VER}`);
+  fs.writeFileSync(adminPath, adminHtml, 'utf8');
+}
+
+console.log('Patched index.html and admin.html successfully (v=' + ASSET_VER + ').');
