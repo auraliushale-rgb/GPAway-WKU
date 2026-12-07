@@ -10,7 +10,7 @@ const rootDir = path.join(__dirname, '..');
 const indexPath = path.join(rootDir, 'index.html');
 const termsPath = path.join(rootDir, 'terms.html');
 const stylesPath = path.join(rootDir, 'assets', 'styles.css');
-const ASSET_VER = '20261207-v19';
+const ASSET_VER = '20261207-v20';
 
 const NOTO_SERIF_HEAD_LINKS = `  <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
   <link rel="preconnect" href="https://gstatic.loli.net" crossorigin>
@@ -230,7 +230,7 @@ for (const fileName of ['admin.html', 'privacy.html', 'terms.html', 'appeal.html
       /<link rel="preload" href="\/assets\/fonts\/noto-serif-sc-Regular\.woff2[^"]*" as="font" type="font\/woff2" crossorigin>/g,
       '<link rel="preload" href="/assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>'
     )
-    .replace(/\?v=20261207-v(?:12|13|14|15|16|17|18)/g, `?v=${ASSET_VER}`);
+    .replace(/\?v=20261207-v(?:12|13|14|15|16|17|18|19)/g, `?v=${ASSET_VER}`);
   content = injectFullSongtiLink(content);
   fs.writeFileSync(p, content, 'utf8');
 }

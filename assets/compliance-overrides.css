@@ -322,12 +322,13 @@ body {
 }
 .agreement-modal-check-label input { margin-top: 3px; width: 16px; height: 16px; }
 
-/* ==================== 用户端动态验证器（TOTP 2FA）设置与登录面板 ==================== */
+/* ==================== 用户端动态验证器（TOTP 2FA）极简设置卡片、弹簧弹窗与登录面板 ==================== */
 .settings-totp-card {
-  padding: 20px 22px;
+  padding: 18px 22px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .gp-totp-head {
   display: flex;
@@ -335,16 +336,15 @@ body {
   justify-content: space-between;
   gap: 16px;
 }
+.gp-totp-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .gp-totp-title {
   display: block;
   font-size: 1rem;
   color: var(--ink-strong, #22242A);
-}
-.gp-totp-sub {
-  margin: 4px 0 0;
-  font-size: 0.84rem;
-  line-height: 1.5;
-  color: var(--ink-secondary, rgba(46, 48, 54, 0.66));
 }
 .gp-totp-switch {
   position: relative;
@@ -364,7 +364,7 @@ body {
   inset: 0;
   border-radius: 999px;
   background: rgba(46, 48, 54, 0.22);
-  transition: background 0.22s ease;
+  transition: background 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .gp-totp-slider::before {
   content: "";
@@ -376,7 +376,7 @@ body {
   border-radius: 50%;
   background: #ffffff;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .gp-totp-switch input:checked + .gp-totp-slider {
   background: #1f5c35;
@@ -384,46 +384,30 @@ body {
 .gp-totp-switch input:checked + .gp-totp-slider::before {
   transform: translateX(20px);
 }
-.gp-totp-status-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.gp-totp-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  background: rgba(46, 48, 54, 0.08);
-  color: var(--ink, #2E3036);
-}
-.gp-totp-badge.is-on {
-  background: #e6f4ea;
-  color: #1c5c30;
-  font-weight: 700;
-}
 .gp-totp-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(46, 48, 54, 0.08);
+  animation: gp-totp-step-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.gp-totp-empty {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--ink-secondary, rgba(46, 48, 54, 0.62));
+.gp-totp-list[hidden] {
+  display: none !important;
 }
 .gp-totp-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 14px;
+  padding: 10px 14px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.62);
   border: 1px solid rgba(46, 48, 54, 0.08);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+}
+.gp-totp-item:hover {
+  background: rgba(255, 255, 255, 0.86);
 }
 .gp-totp-item strong {
   display: block;
@@ -435,44 +419,84 @@ body {
   font-size: 0.78rem;
   color: var(--ink-secondary, rgba(46, 48, 54, 0.62));
 }
+
+/* 弹窗丝滑弹簧出入场动效 */
+@keyframes gp-totp-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes gp-totp-dialog-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+@keyframes gp-totp-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes gp-totp-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .gp-totp-dialog {
-  max-width: min(480px, calc(100vw - 28px));
+  max-width: min(440px, calc(100vw - 28px));
   width: 100%;
   border-radius: 24px;
   padding: 0;
+  will-change: transform, opacity;
+}
+.gp-totp-dialog[open] {
+  animation: gp-totp-dialog-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.gp-totp-dialog[open]::backdrop {
+  background: rgba(24, 28, 36, 0.26);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: gp-totp-backdrop-in 0.26s ease forwards;
+}
+.gp-totp-dialog.is-closing {
+  animation: gp-totp-dialog-out 0.2s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+.gp-totp-dialog.is-closing::backdrop {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.gp-totp-step:not([hidden]) {
+  animation: gp-totp-step-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .gp-totp-dlg-inner {
   padding: 22px 24px 26px;
 }
 .gp-totp-dlg-inner .dialog-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 0 0 14px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   border-bottom: 1px solid rgba(46, 48, 54, 0.08);
 }
-.gp-totp-providers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 14px;
-}
-.gp-totp-pill {
-  padding: 7px 13px;
-  border-radius: 999px;
-  border: 1px solid rgba(46, 48, 54, 0.14);
-  background: rgba(255, 255, 255, 0.72);
-  color: var(--ink, #2E3036);
-  font-size: 0.84rem;
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-}
-.gp-totp-pill.is-active {
-  background: #1a1c20;
-  color: #ffffff;
-  border-color: #1a1c20;
+.gp-totp-dlg-inner .dialog-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
 }
 .gp-totp-field {
   margin-bottom: 14px;
@@ -537,6 +561,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  animation: gp-totp-step-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .gp-login-totp-panel input {
   text-align: center;
