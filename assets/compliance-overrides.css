@@ -1,31 +1,49 @@
 /* GPAway 合规、字体规范、登录卡片垂直居中与留白平衡、协议弹窗排版样式 */
 
-/* 统一全站字体加载策略：
-   1. 英文与数字使用预加载且长期缓存的 GPAway Times New Roman（font-display: fallback，避免慢速闪烁），指标与系统 Times New Roman 完全一致
-   2. 中文优先使用系统完整字库宋体（Songti SC / STSong / Noto Serif CJK SC / Source Han Serif SC / SimSun），彻底消除子集字体缺字导致的“同句混字”与慢速加载闪烁 */
+/* 严格全站字体规范：所有英文与数字 = Times New Roman，所有中文 = 宋体（完整字符集 Noto Serif SC，跨平台零缺字混排、零黑体回退） */
 @font-face {
   font-family: "GPAway Times New Roman";
   src: url("./fonts/tinos-Regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
-  font-display: fallback;
+  font-display: swap;
   unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
 }
 @font-face {
   font-family: "GPAway Times New Roman";
   src: url("./fonts/tinos-Bold.woff2") format("woff2");
   font-style: normal;
-  font-weight: 700;
-  font-display: fallback;
+  font-weight: 600 700;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "GPAway Times New Roman";
+  src: url("./fonts/tinos-Italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "GPAway Times New Roman";
+  src: url("./fonts/tinos-BoldItalic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 600 700;
+  font-display: swap;
   unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
 }
 
 :root {
-  --font-editorial: "GPAway Times New Roman", "Times New Roman", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", "宋体", "GPAway Song", serif;
+  --font-editorial: "GPAway Times New Roman", "Times New Roman", "Noto Serif SC", "Songti SC", "STSong", "SimSun", "宋体", serif;
 }
 
-/* 全站正文、表单控件、弹窗统一字体族与中文严格换行规则 */
-html, body, button, input, textarea, select, dialog, [lang="en"], .auth-provider-label, .pv-card, .subpage-badge, .subpage-meta-item {
+/* 强制全站所有元素（含 code / pre / 表格 / 表单 / 弹窗 / 占位符 / 伪元素）统一采用 英文 Times New Roman + 中文宋体 */
+*, *::before, *::after,
+html, body, button, input, textarea, select, option, optgroup, dialog, code, pre, kbd, samp, table, th, td {
+  font-family: var(--font-editorial) !important;
+}
+::placeholder {
   font-family: var(--font-editorial) !important;
 }
 body {
@@ -265,7 +283,7 @@ body {
   text-underline-offset: 3px;
 }
 #agreement-dialog .agreement-full-doc code {
-  font-family: "GPAway Times New Roman", "Times New Roman", serif !important;
+  font-family: var(--font-editorial) !important;
   font-size: 0.92em;
   padding: 1px 5px;
   border-radius: 5px;
