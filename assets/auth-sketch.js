@@ -94,6 +94,7 @@
     let sketchRaf = 0;
     let sceneTimer = 0;
     let stopped = false;
+    let pausedByHide = false;
 
     function sampleStroke(segs, startMs, durMs, widthScale, seedBase) {
       const raw = [];
@@ -173,17 +174,6 @@
       sampleStroke([[396, 58, 378, 66, 360, 76, 338, 84], [338, 84, 310, 94, 282, 98, 258, 104], [258, 104, 286, 92, 304, 86, 318, 84]], 1950, 880, 0.96, 683)
     ];
 
-    /* 隐私门户优雅手绘 10 笔（柔美连续流线，无生硬直角）：
-       0: 舒展丝带地平线
-       1: 优雅花瓣形守护盾左弧
-       2: 优雅花瓣形守护盾右弧
-       3: 丝带拱形锁梁
-       4: 温润水滴/椭圆护心锁身
-       5: 纤细精致锁孔与垂线
-       6: 飘逸流风加密波浪丝带
-       7: 古典花环水滴形钥匙柄
-       8: 舒展流线钥匙杆与双轻齿
-       9: 环绕盾牌的轻盈月桂护翼 */
     const privacyStrokes = [
       sampleStroke([[34, 168, 118, 150, 232, 146, 336, 156], [336, 156, 372, 160, 398, 154, 418, 144]], 0, 1220, 1.08, 11),
       sampleStroke([[164, 26, 138, 42, 108, 52, 98, 62], [98, 62, 92, 104, 118, 142, 164, 160]], 220, 1180, 1.08, 73),
@@ -527,7 +517,10 @@
       const startTs = performance.now();
       let lastDraw = -Infinity;
       function tick(now) {
-        if (stopped || (authPageEl && authPageEl.hidden) || !sceneSketch.classList.contains('is-active')) return;
+        if (stopped || (authPageEl && authPageEl.hidden) || !sceneSketch.classList.contains('is-active')) {
+          sketchRaf = 0;
+          return;
+        }
         const interval = window.innerWidth <= 760 ? 30 : 15;
         if (!document.hidden && now - lastDraw >= interval) {
           lastDraw = now;
@@ -541,20 +534,31 @@
     function playScene(name) {
       if (stopped) return;
       clearTimeout(sceneTimer);
+      sceneTimer = 0;
       cancelAnimationFrame(sketchRaf);
+      sketchRaf = 0;
+      pausedByHide = false;
       const isMobile = window.matchMedia('(max-width: 760px)').matches;
       const showSketch = (!scenePreview || isMobile) ? true : (name === 'sketch');
       if (editorialEl) editorialEl.classList.toggle('is-preview-mode', !showSketch);
-      sceneSketch.classList.remove('is-active');
-      if (scenePreview) scenePreview.classList.remove('is-active');
       const target = showSketch ? sceneSketch : scenePreview;
       if (!target) return;
-      void target.offsetWidth;
-      target.classList.add('is-active');
-      if (showSketch) startCalligraphicDraw();
+      if (showSketch) {
+        if (scenePreview) scenePreview.classList.remove('is-active');
+        if (!sceneSketch.classList.contains('is-active')) {
+          sceneSketch.classList.add('is-active');
+        }
+        startCalligraphicDraw();
+      } else {
+        sceneSketch.classList.remove('is-active');
+        scenePreview.classList.remove('is-active');
+        void scenePreview.offsetWidth;
+        scenePreview.classList.add('is-active');
+      }
       if (reduceMotion.matches) return;
       const holdMs = showSketch ? 9800 : 4400;
       sceneTimer = setTimeout(() => {
+        sceneTimer = 0;
         if (stopped) return;
         if (!document.hidden && !(authPageEl && authPageEl.hidden)) {
           playScene((!scenePreview || isMobile) ? 'sketch' : (showSketch ? 'preview' : 'sketch'));
@@ -562,26 +566,30 @@
       }, holdMs);
     }
 
-    /* 解决浏览器切后台再切回时动画停滞/空白问题 */
-    function handleVisibilityResume() {
+    /* 仅在标签页真正隐藏后再切回时恢复，避免 Chrome 窗口 focus 事件反复重启导致画面闪烁 */
+    function handleVisibilityChange() {
       if (stopped) return;
       if (document.hidden) {
+        pausedByHide = true;
         clearTimeout(sceneTimer);
+        sceneTimer = 0;
         cancelAnimationFrame(sketchRaf);
-      } else if (!(authPageEl && authPageEl.hidden)) {
+        sketchRaf = 0;
+      } else if (pausedByHide && !(authPageEl && authPageEl.hidden)) {
+        pausedByHide = false;
         playScene('sketch');
       }
     }
-    document.addEventListener('visibilitychange', handleVisibilityResume);
-    window.addEventListener('focus', handleVisibilityResume);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     playScene('sketch');
     return function stop() {
       stopped = true;
       cancelAnimationFrame(sketchRaf);
+      sketchRaf = 0;
       clearTimeout(sceneTimer);
-      document.removeEventListener('visibilitychange', handleVisibilityResume);
-      window.removeEventListener('focus', handleVisibilityResume);
+      sceneTimer = 0;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }
 
