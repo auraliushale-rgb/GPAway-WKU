@@ -1,4 +1,4 @@
-const { createHash } = require('node:crypto');
+const { createHash, createHmac, timingSafeEqual } = require('node:crypto');
 const { supabaseRest } = require('./supabase');
 
 const FROM_NO_REPLY = 'GPAway <no-reply@gpaway.cn>';
@@ -7,6 +7,38 @@ const FROM_PRIVACY = 'GPAway 隐私事务 <privacy@gpaway.cn>';
 
 const SERIF_FONT = "'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif";
 const DEFAULT_SECURITY_NOTE = 'GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。';
+
+function getAppealTokenSecret() {
+  return process.env.GPAWAY_SUSPENDED_CODE_SECRET || process.env.GPAWAY_ADMIN_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+}
+
+function signAppealToken(userId, suspensionId, ttlMs = 7 * 24 * 60 * 60 * 1000) {
+  const secret = getAppealTokenSecret();
+  if (!secret || !userId || !suspensionId) return '';
+  const payload = Buffer.from(JSON.stringify({ uid: userId, sid: suspensionId, exp: Date.now() + ttlMs }), 'utf8').toString('base64url');
+  const sig = createHmac('sha256', secret).update('appeal:' + payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyAppealToken(token) {
+  const secret = getAppealTokenSecret();
+  if (!secret || typeof token !== 'string') return null;
+  const parts = token.trim().split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return null;
+  const expected = createHmac('sha256', secret).update('appeal:' + payload).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!parsed?.uid || !parsed?.sid || !parsed?.exp || Date.now() > Number(parsed.exp)) return null;
+    return { userId: String(parsed.uid), suspensionId: String(parsed.sid) };
+  } catch {
+    return null;
+  }
+}
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -170,14 +202,14 @@ const DEFAULT_TEMPLATES = {
     display_name: '账号暂停通知',
     from_address: FROM_NO_REPLY,
     subject: '您的账号已被暂停',
-    variables: ['email'],
+    variables: ['email', 'appeal_url'],
     html_body: wrapEmailLayout(
       '您的账号已被暂停',
       `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您的 GPAway 账号已被暂停。账号邮箱：</td></tr>
       <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
       <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">我们的自动化程序检测到该账号的使用行为违反了 GPAway 的用户协议。账号暂停期间，您将无法继续使用相关服务。</td></tr>
       <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">如果您认为这是误判，可以提交申诉。请点击下方按钮，在申诉页面填写账号邮箱和申诉理由。</td></tr>
-      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="https://gpaway.cn/account/appeal" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">提交申诉</a></td></tr>`,
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="{{appeal_url}}" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">提交申诉</a></td></tr>`,
       {
         preheader: '您的 GPAway 账号已被暂停，如有异议可提交申诉。',
         securityNote: '申诉时请勿提供任何密码或验证码。GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。'
@@ -251,7 +283,7 @@ const DEFAULT_TEMPLATES = {
       `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您申请导出的 GPAway 账号数据已准备好。账号邮箱：</td></tr>
       <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
       <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">请在下方下载导出文件：</td></tr>
-      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="https://gpaway.cn/account/export" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">下载数据</a></td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="https://privacy.gpaway.cn/portal/history" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">下载数据</a></td></tr>
       <tr><td align="left" style="padding:10px 0 0 0; font-family:${SERIF_FONT}; font-size:13px; line-height:24px; color:#7a6e5a; word-break:break-all;">下载链接将于 {{expires_at}} 失效。</td></tr>`,
       {
         preheader: '您的数据导出文件已准备好，请在有效期内下载。',
@@ -371,8 +403,9 @@ async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}
   }
 
   const tpl = await resolveTemplate(env, eventType);
-  const subject = renderTemplateString(tpl.subject, variables);
-  const html = renderTemplateString(tpl.html_body, variables);
+  const mergedVars = { appeal_url: 'https://gpaway.cn/account/appeal', ...variables };
+  const subject = renderTemplateString(tpl.subject, mergedVars);
+  const html = renderTemplateString(tpl.html_body, mergedVars);
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -438,6 +471,8 @@ module.exports = {
   FROM_SUPPORT,
   FROM_PRIVACY,
   DEFAULT_TEMPLATES,
+  signAppealToken,
+  verifyAppealToken,
   wrapEmailLayout,
   renderMajorChangeCodeEmail,
   renderDeleteAccountCodeEmail,
