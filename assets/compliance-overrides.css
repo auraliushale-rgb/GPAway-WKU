@@ -26,8 +26,11 @@ html, body, button, input, textarea, select, [lang="en"], .auth-provider-label, 
 .auth-card-head {
   margin-bottom: 20px;
 }
-.auth-footnote-reveal {
-  margin-top: 16px;
+.auth-footnote-reveal,
+.auth-footnote-reveal.is-collapsed {
+  grid-template-rows: 1fr !important;
+  margin-top: 16px !important;
+  opacity: 1 !important;
 }
 .auth-footnote {
   margin-bottom: 0 !important;
