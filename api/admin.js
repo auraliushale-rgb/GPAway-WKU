@@ -1,3 +1,4 @@
+const { randomUUID } = require('node:crypto');
 const QRCode = require('qrcode');
 const { applyCors, getSupabaseEnv, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
 const {
@@ -33,6 +34,27 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const INBOX_MAILBOXES = ['support@gpaway.cn', 'privacy@gpaway.cn'];
 const SERIF_FONT = "'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif";
 const ipGeoCache = new Map();
+
+function getAdminTotpEntries(admin) {
+  const rawList = Array.isArray(admin?.totp_secrets) ? admin.totp_secrets : [];
+  const entries = rawList
+    .filter(e => e && typeof e.secret === 'string' && e.secret)
+    .map(e => ({
+      id: e.id || randomUUID(),
+      secret: e.secret,
+      last_step: e.last_step ?? null,
+      created_at: e.created_at || admin?.created_at || new Date().toISOString()
+    }));
+  if (admin?.totp_secret && !entries.some(e => e.secret === admin.totp_secret)) {
+    entries.unshift({
+      id: 'primary',
+      secret: admin.totp_secret,
+      last_step: admin.totp_last_step ?? null,
+      created_at: admin.created_at || new Date().toISOString()
+    });
+  }
+  return entries;
+}
 
 function isPrivateIp(ip) {
   const s = String(ip || '').trim();
@@ -335,9 +357,10 @@ module.exports = async function adminHandler(request, response) {
     // Public auth status check (never leaks secret or email)
     if (request.method === 'GET' && action === 'auth-status') {
       const admin = await getPrimaryAdmin(env);
+      const entries = getAdminTotpEntries(admin);
       return response.json({
         ok: true,
-        totpEnabled: Boolean(admin?.totp_enabled)
+        totpEnabled: Boolean(admin?.totp_enabled && entries.length > 0)
       });
     }
 
@@ -346,7 +369,7 @@ module.exports = async function adminHandler(request, response) {
       return response.status(403).json({ error: '其他登录方式已全部停用，请使用动态验证码登录。' });
     }
 
-    // Authorized email code — ONLY for binding/rebinding a TOTP authenticator (cannot log in directly)
+    // Authorized email code — ONLY for adding a new TOTP authenticator (cannot log in directly)
     if (request.method === 'POST' && action === 'request-setup-code') {
       const admin = await getPrimaryAdmin(env);
       if (!admin) return response.status(404).json({ error: '未找到管理员账号。' });
@@ -386,7 +409,7 @@ module.exports = async function adminHandler(request, response) {
       return response.json({ ok: true, message: '验证码已发送至授权邮箱，请查收。' });
     }
 
-    // Step 1 of TOTP binding/rebinding: verify email code & stage pending secret without disrupting active authenticator
+    // Step 1 of adding a TOTP authenticator: verify email code & stage pending secret
     if (request.method === 'POST' && action === 'init-totp') {
       const admin = await getPrimaryAdmin(env);
       if (!admin) return response.status(404).json({ error: '未找到管理员账号。' });
@@ -429,7 +452,7 @@ module.exports = async function adminHandler(request, response) {
       });
     }
 
-    // Step 2 of TOTP binding/rebinding: confirm 6-digit code from new authenticator & promote pending secret
+    // Step 2 of adding a TOTP authenticator: confirm 6-digit code & APPEND to existing authenticators (all coexist)
     if (request.method === 'POST' && action === 'confirm-totp') {
       const admin = await getPrimaryAdmin(env);
       const candidateEncrypted = admin?.totp_pending_secret || (!admin?.totp_enabled ? admin?.totp_secret : null);
@@ -451,29 +474,37 @@ module.exports = async function adminHandler(request, response) {
         return response.status(400).json({ error: '动态验证码不正确，请检查手机时间后重试。' });
       }
 
+      const nowIso = new Date().toISOString();
+      const existingEntries = getAdminTotpEntries(admin);
+      if (!existingEntries.some(e => e.secret === candidateEncrypted)) {
+        existingEntries.push({
+          id: randomUUID(),
+          secret: candidateEncrypted,
+          last_step: check.step,
+          created_at: nowIso
+        });
+      }
+
       const patchRes = await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}`, {
         method: 'PATCH',
         body: {
-          totp_secret: candidateEncrypted,
+          totp_secret: admin.totp_secret || candidateEncrypted,
+          totp_secrets: existingEntries,
           totp_pending_secret: null,
           totp_enabled: true,
           totp_last_step: check.step,
-          last_login_at: new Date().toISOString()
+          last_login_at: nowIso
         }
       });
       if (!patchRes.ok) throw new Error('TOTP enable failed');
 
-      await supabaseRest(env, `/rest/v1/gpaway_admin_sessions?admin_id=eq.${encodeURIComponent(admin.id)}`, {
-        method: 'DELETE'
-      }).catch(() => {});
-
       await clearFailedLogin(env, bfKey);
       const sessionToken = await createAdminSession(env, admin);
       setAdminSessionCookie(response, sessionToken);
-      return response.json({ ok: true, admin: { username: admin.username } });
+      return response.json({ ok: true, admin: { username: admin.username }, totalAuthenticators: existingEntries.length });
     }
 
-    // Daily TOTP-only login
+    // Daily TOTP-only login — accepts ANY bound authenticator for this admin account
     if (request.method === 'POST' && action === 'login-totp') {
       const bfKey = `login-totp:${clientIp}`;
       const bf = await checkBruteForce(env, bfKey);
@@ -481,24 +512,37 @@ module.exports = async function adminHandler(request, response) {
         return response.status(429).json({ error: `验证失败次数过多，已触发安全锁定，请 ${bf.minutes} 分钟后再试。` });
       }
       const admin = await getPrimaryAdmin(env);
-      if (!admin || !admin.totp_enabled || !admin.totp_secret) {
+      const entries = getAdminTotpEntries(admin);
+      if (!admin || !admin.totp_enabled || !entries.length) {
         return response.status(403).json({ error: '尚未完成动态验证器绑定。' });
       }
       const { code } = request.body || {};
-      const secret = decryptTotpSecret(admin.totp_secret);
-      if (!secret) return response.status(500).json({ error: '验证器配置异常。' });
 
-      const check = verifyTotpCode(secret, code, admin.totp_last_step, 1);
-      if (!check.valid) {
+      let matchedIndex = -1;
+      let matchedStep = null;
+      for (let i = 0; i < entries.length; i++) {
+        const plain = decryptTotpSecret(entries[i].secret);
+        if (!plain) continue;
+        const check = verifyTotpCode(plain, code, entries[i].last_step, 1);
+        if (check.valid) {
+          matchedIndex = i;
+          matchedStep = check.step;
+          break;
+        }
+      }
+
+      if (matchedIndex === -1) {
         await recordFailedLogin(env, bfKey, bf.row);
         return response.status(401).json({ error: '动态验证码不正确或已过期。' });
       }
 
+      entries[matchedIndex] = { ...entries[matchedIndex], last_step: matchedStep };
       await clearFailedLogin(env, bfKey);
       await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}`, {
         method: 'PATCH',
         body: {
-          totp_last_step: check.step,
+          totp_secrets: entries,
+          totp_last_step: matchedStep,
           last_login_at: new Date().toISOString()
         }
       }).catch(() => {});
