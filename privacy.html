@@ -7,12 +7,12 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261207-v11">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261207-v11">
-  <link rel="stylesheet" href="/assets/public-terms.css?v=20261207-v11">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261207-v11">
-  <script src="/assets/auth-sketch.js?v=20261207-v11" defer></script>
-  <script src="/assets/subpage-auth.js?v=20261207-v11" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261207-v13">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261207-v13">
+  <link rel="stylesheet" href="/assets/public-terms.css?v=20261207-v13">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261207-v13">
+  <script src="/assets/auth-sketch.js?v=20261207-v13" defer></script>
+  <script src="/assets/subpage-auth.js?v=20261207-v13" defer></script>
   <style>
     .privacy-topbar-actions {
       display: flex;
@@ -107,6 +107,18 @@
       font-family: inherit;
     }
     .privacy-back-link:hover { color: var(--ink-strong); }
+    .gp-ext-arrow {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      margin-left: 4px;
+      vertical-align: -0.06em;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
   </style>
 </head>
 <body class="terms-center-body">
@@ -147,7 +159,7 @@
             <span class="terms-nav-title">隐私门户说明</span>
           </button>
           <a class="terms-nav-btn" href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
-            <span class="terms-nav-title">完整隐私权政策 ↗</span>
+            <span class="terms-nav-title">完整隐私权政策<svg class="gp-ext-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></span>
           </a>
         </nav>
 
