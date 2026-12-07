@@ -5,11 +5,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const BUCKET = 'gpaway-exports';
 const EXPORT_TTL_DAYS = 7;
 
+/** 渲染免登录邮件下载链接失效或异常时的友好中文提示页面 HTML。 */
 function renderDownloadNoticeHtml(title, message) {
   const esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · GPAway</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fcf9f2;color:#2a2118;font-family:'Times New Roman',Times,'Songti SC',SimSun,STSong,'Noto Serif SC',serif;padding:24px;}main{max-width:440px;width:100%;padding:32px 28px;border:1px solid #e5dcc8;background:#fffdf8;}h1{margin:0 0 12px;font-size:22px;font-weight:normal;}p{margin:0 0 20px;font-size:15px;line-height:1.75;color:#5c5040;}a{display:inline-block;padding:8px 18px;background:#7a2a25;color:#fcf9f2;text-decoration:none;font-size:14px;}</style></head><body><main><h1>${esc(title)}</h1><p>${esc(message)}</p><a href="https://privacy.gpaway.cn/portal/history">前往隐私门户</a></main></body></html>`;
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · GPAway</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fcf9f2;color:#2a2118;font-family:'Noto Serif SC',serif;padding:24px;}main{max-width:440px;width:100%;padding:32px 28px;border:1px solid #e5dcc8;background:#fffdf8;}h1{margin:0 0 12px;font-size:22px;font-weight:normal;}p{margin:0 0 20px;font-size:15px;line-height:1.75;color:#5c5040;}a{display:inline-block;padding:8px 18px;background:#7a2a25;color:#fcf9f2;text-decoration:none;font-size:14px;}</style></head><body><main><h1>${esc(title)}</h1><p>${esc(message)}</p><a href="https://privacy.gpaway.cn/portal/history">前往隐私门户</a></main></body></html>`;
 }
 
+/** 为已生成的导出压缩包向 Supabase Storage 申请 15 分钟有效的签名下载直链。 */
 async function createSignedDownloadUrl(env, item) {
   const signRes = await fetch(
     new URL(`/storage/v1/object/sign/${BUCKET}/${item.storage_path}`, env.url),
@@ -33,6 +35,7 @@ async function createSignedDownloadUrl(env, item) {
   return signedUrl;
 }
 
+/** 汇总用户账号信息、学业课程状态、申诉与协议同意记录，生成 JSON 归档并上传至私有存储桶。 */
 async function generateExportArchive(env, exportRow, user) {
   const [stateRes, consentsRes, suspensionsRes, appealsRes] = await Promise.all([
     supabaseRest(env, `/rest/v1/gpaway_account_state?user_id=eq.${encodeURIComponent(user.id)}&limit=1`),
@@ -127,6 +130,7 @@ async function generateExportArchive(env, exportRow, user) {
   return { storagePath, completedAt, expiresAt };
 }
 
+/** 数据导出主接口：支持邮件签名直链免密下载（GET）、导出历史查询（GET）与发起新导出请求（POST）。 */
 module.exports = async function exportDataHandler(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -135,7 +139,7 @@ module.exports = async function exportDataHandler(request, response) {
     return response.status(405).end();
   }
 
-  // Support passwordless 1-click download from export_completed email via signed token
+  // 支持来自 export_completed 通知邮件的 7 天免密签名直链下载
   if (
     request.method === 'GET' &&
     request.query?.action === 'download' &&

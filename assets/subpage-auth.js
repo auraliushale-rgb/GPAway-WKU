@@ -5,18 +5,22 @@
   const GOOGLE_REQ_KEY = 'gpaway.google-login';
   const GOOGLE_STATE_PREFIX = 'gpaway-google-';
 
+  /** 判断当前页面是否运行在 gpaway.cn 主域或子域下。 */
   function isGpawayHost() {
     return location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
   }
 
+  /** 使用 Web Crypto API 生成密码学安全随机十六进制字符串（用于 OAuth PKCE/State）。 */
   function randomHex() {
     return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  /** 计算字符串的 SHA-256 哈希字节数组（用于 PKCE code_challenge）。 */
   async function sha256Bytes(value) {
     return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
   }
 
+  /** 从 /api/cloud-config 拉取并缓存 Supabase 与 Google 登录公开配置。 */
   async function getCloudConfig() {
     if (cachedConfig) return cachedConfig;
     const res = await fetch('/api/cloud-config', { credentials: 'include' });
@@ -27,7 +31,7 @@
     return data;
   }
 
-  /* 会话级 Cookie（不设 Max-Age），关闭浏览器后自动失效 */
+  /** 将 Supabase 访问令牌写入会话级跨子域共享 Cookie（不设 Max-Age，关闭浏览器自动失效）。 */
   function setSessionCookie(accessToken) {
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     const domain = isGpawayHost() ? '; Domain=.gpaway.cn' : '';
@@ -35,6 +39,7 @@
     try { sessionStorage.setItem('gpaway_tab_alive', '1'); } catch {}
   }
 
+  /** 清除跨子域登录 Cookie 与标签页存活标记。 */
   function clearSessionCookies() {
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     const domain = isGpawayHost() ? '; Domain=.gpaway.cn' : '';
@@ -43,7 +48,7 @@
     try { sessionStorage.removeItem('gpaway_tab_alive'); } catch {}
   }
 
-  /* 关闭标签页/网址后重新打开自动退出登录（同标签页刷新、站内跳转、Google 回调均保持登录） */
+  /** 确保关闭标签页后重新打开自动退出登录（同标签页刷新、站内跳转、Google 回调均保持登录）。 */
   function ensureTabSession() {
     try {
       const params = new URLSearchParams(location.search);
@@ -71,6 +76,7 @@
     } catch {}
   }
 
+  /** 退出当前子页面登录状态并跳转至指定目标地址。 */
   function logout(redirectUrl) {
     clearSessionCookies();
     try {
@@ -83,6 +89,7 @@
     else location.reload();
   }
 
+  /** 在子页面指定容器中挂载与主站视觉一致的邮箱/Google 登录面板。 */
   function mount(containerId, {
     title,
     subtitle = '温州肯恩大学个人学业系统',
@@ -209,11 +216,13 @@
     let passwordStepOpen = false;
     let googleInFlight = false;
 
+    /** 在登录表单区域展示或清空错误提示信息。 */
     function showErr(msg) {
       errEl.textContent = msg || '';
       errEl.classList.toggle('is-visible', Boolean(msg));
     }
 
+    /** 切换登录/发送验证码按钮的加载转圈动画与禁用状态。 */
     function setBtnSpinner(btn, loading, restoreHtml) {
       btn.disabled = loading;
       btn.innerHTML = loading
@@ -237,6 +246,7 @@
       }
     });
 
+    /** 展开邮箱登录的第二步密码输入区域。 */
     function revealPasswordStep() {
       const email = emailInput.value.trim();
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {

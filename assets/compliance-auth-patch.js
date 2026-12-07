@@ -1,4 +1,4 @@
-/* GPAway Compliance & Auth UX Patch (loads right after liquid-glass-auth.js) */
+/* GPAway 合规与登录体验增强补丁（紧随 liquid-glass-auth.js 加载） */
 (function () {
   const authPage = document.getElementById('auth-page');
   const authBootOverlay = document.getElementById('auth-boot-overlay');
@@ -7,12 +7,12 @@
   const authForm = document.getElementById('auth-form');
   const submitBtn = document.getElementById('auth-submit');
 
-  // 1. Suspension redirect (path-based under gpaway.cn)
+  // 1. 账号暂停跳转（跳转至主域 /account/suspended）
   window.__gpawayShowSuspension = () => {
     location.assign('/account/suspended');
   };
 
-  // 2. Auth boot overlay & error helpers
+  // 2. 启动核验遮罩与登录错误提示工具
   window.__gpawaySetAuthBootLoading = (visible, label = '正在核验登录状态…') => {
     if (authBootLabel && label) authBootLabel.textContent = label;
     if (authBootOverlay) authBootOverlay.hidden = !visible;
@@ -30,7 +30,7 @@
     window.__gpawayAnnounce?.(msg);
   };
 
-  // 3. Hide "修改邮箱" in Settings for third-party OAuth users (Google, etc.)
+  // 3. 第三方 OAuth 登录用户隐藏设置页中的“修改邮箱”入口
   window.__gpawaySyncThirdPartyEmailUI = (isThirdParty) => {
     window.__gpawayIsThirdPartyUser = Boolean(isThirdParty);
     const editBtn = document.getElementById('profile-edit-email-btn');
@@ -42,7 +42,7 @@
     }
   };
 
-  // 4. Resume login page animation when returning from background tab
+  // 4. 从后台标签页切回登录页时恢复手绘动画可见状态
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && authPage && !authPage.hidden && !window.__gpawayActiveAccount) {
       const sketchScene = document.getElementById('auth-scene-sketch');
@@ -54,7 +54,7 @@
     }
   });
 
-  // 4b. Always keep the bottom terms/privacy footnote visible and interactive on both login & register tabs
+  // 4b. 始终保持底部服务条款/隐私政策提示在登录与注册页签下均可点击
   const footnoteReveal = document.querySelector('.auth-footnote-reveal');
   if (footnoteReveal) {
     const keepFootnoteInteractive = () => {
@@ -68,12 +68,13 @@
     });
   }
 
-  // 4c. Clean URL path routing for main GPAway app views (/courses/*, /settings/*)
+  // 4c. 主站课程与设置视图友好路径路由同步（/courses/*、/settings/*）
   const appShell = document.getElementById('app-shell');
   if (appShell) {
     let syncingFromPath = false;
     const isOAuthUrl = () => /[?&](code|state|error)=|access_token=/.test(location.search + location.hash);
 
+    /** 同步更新浏览器地址栏友好路由路径（不刷新页面）。 */
     function setAppPath(path, push = true) {
       if (syncingFromPath || isOAuthUrl()) return;
       if (location.pathname === path && !location.search) return;
@@ -83,6 +84,7 @@
       } catch {}
     }
 
+    /** 根据当前 URL 路径自动切换到主站对应的课程或设置视图。 */
     function applyPathToApp() {
       if (appShell.hidden || isOAuthUrl()) return;
       const p = (location.pathname || '/').replace(/\/+$/, '') || '/';
@@ -151,7 +153,7 @@
     }
   }
 
-  // 5. Ensure login button shows spinner while busy
+  // 5. 登录提交期间在按钮上显示加载转圈动画
   if (submitBtn && authForm) {
     const observer = new MutationObserver(() => {
       const busy = submitBtn.disabled && (submitBtn.textContent.trim() === '登录' || submitBtn.textContent.trim() === '继续');
@@ -162,7 +164,7 @@
     observer.observe(submitBtn, { attributes: true, attributeFilter: ['disabled'] });
   }
 
-  // 6. Detect browser Back from Google OAuth without authorizing -> show 登录失败
+  // 6. 检测用户从 Google 授权页直接点浏览器返回未完成登录时的提示
   let oauthPending = false;
   document.querySelectorAll('[data-auth-provider="google"]').forEach(btn => {
     btn.addEventListener('click', () => { oauthPending = true; });
@@ -175,8 +177,7 @@
     }
   });
 
-  // 7. Enforce explicit active checkbox after 15-second countdown in agreement modal
-  //    AND show 登录失败 if user clicks 暂不同意
+  // 7. 注册协议弹窗：15 秒倒计时结束后强制要求主动勾选同意框，点击暂不同意时提示登录失败
   const agreeDialog = document.getElementById('agreement-dialog');
   const agreeConfirmBtn = document.getElementById('agreement-confirm-btn');
   const agreeModalCheck = document.getElementById('agreement-modal-check');
