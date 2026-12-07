@@ -9,7 +9,8 @@
  * - 关闭登录动态验证（POST action=disable，必须通过邮箱验证）
  * - 移除已绑定验证器（POST action=remove）
  * - 登录页动态验证码校验（POST action=verify-login）
- * - 登录页备用邮箱验证码校验（POST action=verify-login-email）
+ * - 登录页备用邮箱验证码校验并生成重绑二维码（POST action=verify-login-email）
+ * - 登录页确认重绑新动态验证器并放行登录（POST action=confirm-rebind-login）
  */
 const { createHmac, randomInt, randomUUID } = require('node:crypto');
 const QRCode = require('qrcode');
@@ -182,7 +183,6 @@ module.exports = async function userTotpHandler(request, response) {
         return response.status(503).json({ error: '邮件服务暂不可用，请稍后重试。' });
       }
 
-      // 60 秒冷却 & 1 小时最多 5 次限流
       const recentRes = await supabaseRest(
         env,
         `/rest/v1/gpaway_user_totp_codes?user_id=eq.${encodeURIComponent(user.id)}&purpose=eq.${encodeURIComponent(purpose)}&order=issued_at.desc&limit=5`
@@ -250,15 +250,7 @@ module.exports = async function userTotpHandler(request, response) {
         return response.status(codeCheck.status).json({ error: codeCheck.error });
       }
 
-      const providerNames = {
-        okta: 'Okta Verify',
-        microsoft: 'Microsoft Authenticator',
-        google: 'Google Authenticator',
-        other: '动态验证器'
-      };
-      const cleanProvider = Object.prototype.hasOwnProperty.call(providerNames, provider) ? provider : 'other';
-      const cleanLabel = String(label || '').trim().slice(0, 48) || providerNames[cleanProvider];
-
+      const cleanLabel = String(label || '').trim().slice(0, 48) || '动态验证器';
       const plainSecret = generateTotpSecret();
       const encryptedSecret = encryptTotpSecret(plainSecret);
       const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
@@ -271,7 +263,7 @@ module.exports = async function userTotpHandler(request, response) {
           enabled: Boolean(existingRow?.enabled),
           totp_secrets: entries,
           pending_secret: encryptedSecret,
-          pending_label: `${cleanProvider}|${cleanLabel}`,
+          pending_label: `other|${cleanLabel}`,
           pending_expires_at: expiresAt,
           updated_at: new Date().toISOString()
         }
@@ -286,7 +278,7 @@ module.exports = async function userTotpHandler(request, response) {
       const qrSvg = await QRCode.toString(otpauthUri, {
         type: 'svg',
         margin: 1,
-        width: 220,
+        width: 200,
         color: { dark: '#1a1c20', light: '#ffffff' }
       });
 
@@ -294,7 +286,7 @@ module.exports = async function userTotpHandler(request, response) {
         ok: true,
         secret: plainSecret,
         qrSvg,
-        provider: cleanProvider,
+        provider: 'other',
         label: cleanLabel
       });
     }
@@ -340,7 +332,6 @@ module.exports = async function userTotpHandler(request, response) {
       });
       if (!patchRes.ok) throw new Error('Failed to save bound TOTP');
 
-      // 发送绑定成功安全通知邮件
       await sendUserTotpEmail({
         to: user.email,
         subject: '已绑定新的动态验证器',
@@ -469,7 +460,7 @@ module.exports = async function userTotpHandler(request, response) {
       return response.json({ ok: true });
     }
 
-    // 9. 登录页“验证器无法使用”时的备用邮箱验证码核验
+    // 9. 登录页“验证器无法使用”时的备用邮箱验证码核验 -> 验证通过后生成重新设置动态验证器的二维码
     if (action === 'verify-login-email') {
       const { emailCode } = request.body || {};
       const codeCheck = await verifyUserEmailCode(env, user.id, 'login_fallback', emailCode);
@@ -477,6 +468,92 @@ module.exports = async function userTotpHandler(request, response) {
         return response.status(codeCheck.status).json({ error: codeCheck.error });
       }
       await clearFailedLogin(env, `user-totp:${user.id}`);
+
+      const existingRow = await getUserTotpRow(env, user.id);
+      const entries = getNormalizedEntries(existingRow);
+      const plainSecret = generateTotpSecret();
+      const encryptedSecret = encryptTotpSecret(plainSecret);
+      const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
+
+      await supabaseRest(env, '/rest/v1/gpaway_user_totp', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates' },
+        body: {
+          user_id: user.id,
+          enabled: true,
+          totp_secrets: entries,
+          pending_secret: encryptedSecret,
+          pending_label: 'rebind|新动态验证器',
+          pending_expires_at: expiresAt,
+          updated_at: new Date().toISOString()
+        }
+      });
+
+      const otpauthUri = buildOtpAuthUri({
+        issuer: 'GPAway',
+        account: user.email,
+        secret: plainSecret
+      });
+      const qrSvg = await QRCode.toString(otpauthUri, {
+        type: 'svg',
+        margin: 1,
+        width: 184,
+        color: { dark: '#1a1c20', light: '#ffffff' }
+      });
+
+      return response.json({
+        ok: true,
+        rebindRequired: true,
+        qrSvg,
+        secret: plainSecret
+      });
+    }
+
+    // 10. 登录页邮箱验证后确认重新绑定新动态验证器并完成登录
+    if (action === 'confirm-rebind-login') {
+      const { totpCode } = request.body || {};
+      const row = await getUserTotpRow(env, user.id);
+      if (!row?.pending_secret || (row.pending_expires_at && new Date(row.pending_expires_at).getTime() <= Date.now())) {
+        return response.status(400).json({ error: '二维码已过期，请重新发送邮箱验证码。' });
+      }
+      const plainSecret = decryptTotpSecret(row.pending_secret);
+      if (!plainSecret) {
+        return response.status(500).json({ error: '无法解析临时密钥，请重试。' });
+      }
+      const check = verifyTotpCode(plainSecret, totpCode, null, 1);
+      if (!check.valid) {
+        return response.status(400).json({ error: '6 位动态验证码不正确，请重试。' });
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextEntries = [{
+        id: randomUUID(),
+        label: '新动态验证器',
+        provider: 'other',
+        secret: row.pending_secret,
+        last_step: check.step,
+        created_at: nowIso
+      }];
+
+      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_user_totp?user_id=eq.${encodeURIComponent(user.id)}`, {
+        method: 'PATCH',
+        body: {
+          enabled: true,
+          totp_secrets: nextEntries,
+          pending_secret: null,
+          pending_label: null,
+          pending_expires_at: null,
+          updated_at: nowIso
+        }
+      });
+      if (!patchRes.ok) throw new Error('Failed to save rebound TOTP');
+
+      await sendUserTotpEmail({
+        to: user.email,
+        subject: '已绑定新的动态验证器',
+        html: renderUserTotpBoundNoticeEmail(user.email, '新动态验证器（登录重置）', formatBeijingTime(nowIso))
+      }).catch(() => {});
+
       return response.json({ ok: true });
     }
 

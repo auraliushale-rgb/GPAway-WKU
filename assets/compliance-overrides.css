@@ -500,11 +500,13 @@ body {
 }
 .gp-totp-field {
   margin-bottom: 14px;
+  width: 100%;
 }
 .gp-totp-field input {
   width: 100%;
   height: 44px;
   box-sizing: border-box;
+  font-size: 0.96rem;
 }
 .gp-totp-hint {
   margin: 0 0 14px;
@@ -525,20 +527,21 @@ body {
   box-sizing: border-box;
 }
 .gp-totp-send-btn {
-  flex: 0 0 116px;
-  width: 116px;
+  flex: 0 0 112px;
+  width: 112px;
   height: 44px;
-  padding: 0 12px !important;
+  padding: 0 10px !important;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   white-space: nowrap;
+  font-size: 0.88rem;
 }
 .gp-totp-qr {
   display: flex;
   justify-content: center;
-  padding: 14px;
+  padding: 12px;
   margin: 0 auto 12px;
   width: fit-content;
   border-radius: 16px;
@@ -546,8 +549,8 @@ body {
   border: 1px solid rgba(46, 48, 54, 0.1);
 }
 .gp-totp-qr svg {
-  width: 200px;
-  height: 200px;
+  width: 184px;
+  height: 184px;
   display: block;
 }
 .gp-totp-secret-box {
@@ -564,28 +567,37 @@ body {
   margin-bottom: 4px;
 }
 .gp-totp-secret-box code {
-  font-size: 0.92rem;
-  letter-spacing: 0.1em;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
   word-break: break-all;
   color: var(--ink-strong, #22242A);
 }
 .gp-login-totp-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  animation: gp-totp-step-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  width: 100%;
+  box-sizing: border-box;
 }
 .gp-login-totp-panel input {
   text-align: center;
-  letter-spacing: 0.22em;
-  font-size: 1.12rem;
+  letter-spacing: 0.14em;
+  font-size: 1.02rem;
+  padding-inline: 12px;
+}
+.gp-login-totp-panel input::placeholder {
+  letter-spacing: normal !important;
+  font-size: 0.92rem !important;
+}
+.gp-login-totp-panel .gp-totp-code-row input {
+  text-align: left;
+  letter-spacing: 0.08em;
 }
 .gp-login-totp-links {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 .gp-totp-spinner {
   display: inline-block;

@@ -1,7 +1,7 @@
 /**
  * GPAway 用户端动态验证器（TOTP 2FA）前端交互模块
  * 1. 主站「设置」页：极简卡片（有已绑定验证器时下方再展开列表），支持添加/移除多个验证器与开关控制（打开无需验证，关闭须邮箱验证）。
- * 2. 主站「登录」页：密码通过后原位平滑切换为动态验证码输入框，并提供「验证器无法使用？改用邮箱验证码登录」兜底选项。
+ * 2. 主站「登录」页：密码通过后原位平滑切换为动态验证码输入框；验证器不可用时通过邮箱验证码核验并重新设置动态验证器二维码后再直接进入平台。
  */
 (function () {
   /** 发起带身份令牌的 /api/user-totp 请求。 */
@@ -72,14 +72,25 @@
   }
 
   /* ============================================================================
-     一、主站登录页：原位切换为动态验证码验证框 + 邮箱验证码兜底
+     一、主站登录页：原位切换为动态验证码验证框 + 邮箱核验重绑二维码流程
      ============================================================================ */
+
+  let pendingCleanupFn = null;
+
+  /** 在主站完成进入平台（#auth-page 已隐藏）后静默清理登录页动态验证面板，避免登录前闪回密码框。 */
+  window.__gpawayFinishTotpPanel = function finishTotpPanel() {
+    if (typeof pendingCleanupFn === 'function') {
+      const fn = pendingCleanupFn;
+      pendingCleanupFn = null;
+      fn();
+    }
+  };
 
   /**
    * 在主站登录卡片内原位展示动态验证码核验界面（密码验证通过后由 cloud-account-entry.js 调用）。
    * @param {string} email 当前登录邮箱
    * @param {string} accessToken 临时会话访问令牌
-   * @returns {Promise<boolean>} 验证通过返回 true，用户取消返回 false
+   * @returns {Promise<boolean>} 验证通过返回 true
    */
   window.__gpawayPromptTotpChallenge = function promptTotpChallenge(email, accessToken) {
     return new Promise((resolve) => {
@@ -97,6 +108,10 @@
       const savedTitle = titleEl ? titleEl.textContent : '账号登录';
       const savedSubtitle = subtitleEl ? subtitleEl.textContent : '';
 
+      // 锁定卡片当前宽度，防止切换模式时宽度跳动
+      const rectWidth = authForm.getBoundingClientRect().width;
+      if (rectWidth > 0) authForm.style.width = `${Math.round(rectWidth)}px`;
+
       [authTabs, authFields, authError, authSubmit, providerSection].forEach(el => {
         if (el) el.hidden = true;
       });
@@ -107,7 +122,8 @@
       panel.id = 'gp-login-totp-panel';
       panel.className = 'gp-login-totp-panel';
       panel.innerHTML = `
-        <div id="gp-login-totp-mode">
+        <!-- 模式 1：输入动态验证码 -->
+        <div id="gp-login-totp-mode" class="gp-totp-step">
           <label class="auth-field gp-totp-field">
             <span>动态验证码</span>
             <input id="gp-login-totp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入 6 位数字">
@@ -116,22 +132,39 @@
           <button type="button" id="gp-login-totp-submit" class="button primary auth-submit">验证并登录</button>
           <div class="gp-login-totp-links">
             <button type="button" id="gp-login-use-email" class="auth-forgot-link">验证器无法使用？改用邮箱验证码登录</button>
-            <button type="button" id="gp-login-totp-cancel" class="auth-forgot-link">返回账号密码登录</button>
           </div>
         </div>
 
-        <div id="gp-login-email-mode" hidden>
-          <p class="gp-totp-hint">验证码将发送至 <strong>${esc(email)}</strong></p>
-          <div class="gp-totp-code-row">
-            <input id="gp-login-email-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入 6 位邮箱验证码">
-            <button type="button" id="gp-login-send-email" class="button secondary gp-totp-send-btn">发送验证码</button>
-          </div>
+        <!-- 模式 2：备用邮箱验证码核验（不自动发信，需点击发送验证码） -->
+        <div id="gp-login-email-mode" class="gp-totp-step" hidden>
+          <label class="auth-field gp-totp-field">
+            <span>邮箱验证码</span>
+            <div class="gp-totp-code-row">
+              <input id="gp-login-email-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位邮箱验证码">
+              <button type="button" id="gp-login-send-email" class="button secondary gp-totp-send-btn">发送验证码</button>
+            </div>
+          </label>
           <p id="gp-login-email-err" class="auth-error" role="alert" aria-live="polite"></p>
-          <button type="button" id="gp-login-email-submit" class="button primary auth-submit">验证并登录</button>
+          <button type="button" id="gp-login-email-submit" class="button primary auth-submit">验证邮箱并继续</button>
           <div class="gp-login-totp-links">
             <button type="button" id="gp-login-back-totp" class="auth-forgot-link">返回动态验证码验证</button>
-            <button type="button" id="gp-login-email-cancel" class="auth-forgot-link">返回账号密码登录</button>
           </div>
+        </div>
+
+        <!-- 模式 3：邮箱核验通过后，重新设置动态验证器二维码再登录 -->
+        <div id="gp-login-rebind-mode" class="gp-totp-step" hidden>
+          <p class="gp-totp-hint">请使用 Okta Verify、Google Authenticator 或 Microsoft Authenticator 扫描下方二维码，重新绑定后即可登录。</p>
+          <div id="gp-login-rebind-qr" class="gp-totp-qr"></div>
+          <div class="gp-totp-secret-box">
+            <small>手动密钥</small>
+            <code id="gp-login-rebind-secret"></code>
+          </div>
+          <label class="auth-field gp-totp-field">
+            <span>新动态验证码</span>
+            <input id="gp-login-rebind-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入 6 位数字">
+          </label>
+          <p id="gp-login-rebind-err" class="auth-error" role="alert" aria-live="polite"></p>
+          <button type="button" id="gp-login-rebind-submit" class="button primary auth-submit">完成绑定并登录</button>
         </div>
       `;
 
@@ -144,6 +177,7 @@
 
       const totpMode = panel.querySelector('#gp-login-totp-mode');
       const emailMode = panel.querySelector('#gp-login-email-mode');
+      const rebindMode = panel.querySelector('#gp-login-rebind-mode');
       const totpInput = panel.querySelector('#gp-login-totp-input');
       const totpErr = panel.querySelector('#gp-login-totp-err');
       const totpBtn = panel.querySelector('#gp-login-totp-submit');
@@ -153,14 +187,19 @@
       const emailErr = panel.querySelector('#gp-login-email-err');
       const emailBtn = panel.querySelector('#gp-login-email-submit');
       const backTotpBtn = panel.querySelector('#gp-login-back-totp');
+      const rebindQr = panel.querySelector('#gp-login-rebind-qr');
+      const rebindSecret = panel.querySelector('#gp-login-rebind-secret');
+      const rebindInput = panel.querySelector('#gp-login-rebind-input');
+      const rebindErr = panel.querySelector('#gp-login-rebind-err');
+      const rebindBtn = panel.querySelector('#gp-login-rebind-submit');
 
       let stopTimer = null;
-      let emailSentOnce = false;
 
-      /** 清理动态验证面板并恢复原始登录卡片状态。 */
-      function cleanup(result) {
+      /** 静默还原登录卡片 DOM（仅在主站已进入并隐藏登录页之后调用，彻底消除闪回密码框）。 */
+      pendingCleanupFn = () => {
         if (stopTimer) { stopTimer(); stopTimer = null; }
         panel.remove();
+        authForm.style.width = '';
         [authTabs, authFields, authError, authSubmit, providerSection].forEach(el => {
           if (el) el.hidden = false;
         });
@@ -171,16 +210,15 @@
           authSubmit.removeAttribute('data-login-spinner');
           authSubmit.removeAttribute('aria-busy');
         }
-        resolve(result);
-      }
+      };
 
-      /** 显示动态验证模式或邮箱兜底模式的错误提示。 */
+      /** 显示指定模式的错误提示。 */
       function showModeError(el, msg) {
         el.textContent = msg || '';
         el.classList.toggle('is-visible', Boolean(msg));
       }
 
-      /** 提交 6 位动态验证码至后端核验。 */
+      /** 提交 6 位动态验证码：成功后保持转圈加载，直接进入主站不跳回密码框。 */
       async function submitTotp() {
         const code = totpInput.value.replace(/\s+/g, '');
         if (!/^\d{6}$/.test(code)) {
@@ -192,7 +230,7 @@
         setBtnBusy(totpBtn, true);
         try {
           await totpApi('POST', { action: 'verify-login', code }, accessToken);
-          cleanup(true);
+          resolve(true);
         } catch (err) {
           setBtnBusy(totpBtn, false, '验证并登录');
           showModeError(totpErr, err.message || '动态验证码不正确。');
@@ -200,13 +238,12 @@
         }
       }
 
-      /** 发送备用邮箱验证码。 */
+      /** 用户主动点击“发送验证码”时发送备用邮箱验证码。 */
       async function sendFallbackEmail() {
         showModeError(emailErr, '');
         setBtnBusy(sendEmailBtn, true);
         try {
           await totpApi('POST', { action: 'send-code', purpose: 'login_fallback' }, accessToken);
-          emailSentOnce = true;
           stopTimer = startCooldown(sendEmailBtn, '重新发送');
           emailInput.focus();
         } catch (err) {
@@ -215,7 +252,7 @@
         }
       }
 
-      /** 提交备用邮箱验证码至后端核验。 */
+      /** 提交备用邮箱验证码：验证通过后展示重新设置动态验证器二维码。 */
       async function submitEmailFallback() {
         const emailCode = emailInput.value.replace(/\s+/g, '');
         if (!/^\d{6}$/.test(emailCode)) {
@@ -226,12 +263,43 @@
         showModeError(emailErr, '');
         setBtnBusy(emailBtn, true);
         try {
-          await totpApi('POST', { action: 'verify-login-email', emailCode }, accessToken);
-          cleanup(true);
+          const data = await totpApi('POST', { action: 'verify-login-email', emailCode }, accessToken);
+          if (data?.rebindRequired && data?.qrSvg) {
+            rebindQr.innerHTML = data.qrSvg;
+            rebindSecret.textContent = data.secret || '';
+            emailMode.hidden = true;
+            rebindMode.hidden = false;
+            if (titleEl) titleEl.textContent = '重新设置动态验证器';
+            if (subtitleEl) subtitleEl.textContent = '请扫码绑定新的动态验证器后再登录。';
+            setBtnBusy(emailBtn, false, '验证邮箱并继续');
+            setTimeout(() => rebindInput.focus(), 60);
+            return;
+          }
+          resolve(true);
         } catch (err) {
-          setBtnBusy(emailBtn, false, '验证并登录');
+          setBtnBusy(emailBtn, false, '验证邮箱并继续');
           showModeError(emailErr, err.message || '邮箱验证码不正确。');
           emailInput.select();
+        }
+      }
+
+      /** 确认新动态验证器并直接进入主站（保持转圈加载，不跳回密码框）。 */
+      async function submitRebindLogin() {
+        const totpCode = rebindInput.value.replace(/\s+/g, '');
+        if (!/^\d{6}$/.test(totpCode)) {
+          showModeError(rebindErr, '请输入 6 位数字动态验证码。');
+          rebindInput.focus();
+          return;
+        }
+        showModeError(rebindErr, '');
+        setBtnBusy(rebindBtn, true);
+        try {
+          await totpApi('POST', { action: 'confirm-rebind-login', totpCode }, accessToken);
+          resolve(true);
+        } catch (err) {
+          setBtnBusy(rebindBtn, false, '完成绑定并登录');
+          showModeError(rebindErr, err.message || '动态验证码不正确。');
+          rebindInput.select();
         }
       }
 
@@ -240,16 +308,13 @@
         if (e.key === 'Enter') { e.preventDefault(); submitTotp(); }
       });
 
+      // 切换至邮箱验证模式（绝不自动发送邮件）
       useEmailBtn.addEventListener('click', () => {
         totpMode.hidden = true;
         emailMode.hidden = false;
         if (titleEl) titleEl.textContent = '邮箱验证码登录';
-        if (subtitleEl) subtitleEl.textContent = '请输入邮箱收到的 6 位验证码。';
-        if (!emailSentOnce) {
-          void sendFallbackEmail();
-        } else {
-          emailInput.focus();
-        }
+        if (subtitleEl) subtitleEl.textContent = `请先向 ${email} 发送验证码并完成验证。`;
+        emailInput.focus();
       });
 
       backTotpBtn.addEventListener('click', () => {
@@ -266,8 +331,10 @@
         if (e.key === 'Enter') { e.preventDefault(); submitEmailFallback(); }
       });
 
-      panel.querySelector('#gp-login-totp-cancel').addEventListener('click', () => cleanup(false));
-      panel.querySelector('#gp-login-email-cancel').addEventListener('click', () => cleanup(false));
+      rebindBtn.addEventListener('click', submitRebindLogin);
+      rebindInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); submitRebindLogin(); }
+      });
 
       setTimeout(() => totpInput.focus(), 60);
     });
@@ -331,7 +398,7 @@
               <label class="auth-field gp-totp-field">
                 <span>邮箱验证码</span>
                 <div class="gp-totp-code-row">
-                  <input id="gp-bind-email-code" type="text" inputmode="numeric" maxlength="6" placeholder="请输入 6 位邮箱验证码">
+                  <input id="gp-bind-email-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位邮箱验证码">
                   <button type="button" id="gp-bind-send-code" class="button secondary gp-totp-send-btn">发送验证码</button>
                 </div>
               </label>
@@ -360,7 +427,7 @@
             <label class="auth-field gp-totp-field">
               <span>邮箱验证码</span>
               <div class="gp-totp-code-row">
-                <input id="gp-disable-email-code" type="text" inputmode="numeric" maxlength="6" placeholder="请输入 6 位邮箱验证码">
+                <input id="gp-disable-email-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位邮箱验证码">
                 <button type="button" id="gp-disable-send-code" class="button secondary gp-totp-send-btn">发送验证码</button>
               </div>
             </label>

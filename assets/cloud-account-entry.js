@@ -174,6 +174,7 @@ async function attach(user, session) {
     if (!await window.__gpawayReadCloudAgreement()) {
       await client.auth.signOut({ scope: 'local' });
       clearSharedCookie('gpaway_at');
+      window.__gpawayFinishTotpPanel?.();
       window.__gpawayRevealAuthPage?.();
       window.__gpawayShowAuthError?.('登录失败');
       return;
@@ -215,6 +216,8 @@ async function attach(user, session) {
     active.synced = remote;
   }
   window.__gpawayEnterCloud({ keyId, username: user.email || '云端账号', cloud: true });
+  // 进入主站后再静默清理登录页动态验证面板，避免登录前闪回密码框
+  window.__gpawayFinishTotpPanel?.();
   window.__gpawaySyncThirdPartyEmailUI?.(active.isThirdParty);
   window.__gpawaySetAuthBootLoading?.(false);
   window.__gpawayRefreshUserTotp?.();
@@ -348,7 +351,6 @@ async function initialize() {
     }
   });
 
-  // 向设置页动态验证器模块提供当前会话访问令牌读取方法
   window.__gpawayGetAccessToken = async () => {
     const { data } = await client.auth.getSession();
     return data?.session?.access_token || '';
@@ -445,7 +447,6 @@ async function initialize() {
         sessionStorage.removeItem(pending2faKey);
         throw error || new Error('登录失败');
       }
-      // 密码校验通过后检查是否开启了动态验证（TOTP 2FA）
       let needTotp = false;
       try {
         const res = await fetch('/api/user-totp?action=status', {
@@ -464,6 +465,7 @@ async function initialize() {
         const verified = await window.__gpawayPromptTotpChallenge(email, data.session.access_token);
         sessionStorage.removeItem(pending2faKey);
         if (!verified) {
+          window.__gpawayFinishTotpPanel?.();
           await client.auth.signOut({ scope: 'local' }).catch(() => {});
           clearSharedCookie('gpaway_at');
           return;
@@ -642,7 +644,6 @@ async function initialize() {
   if (localStorage.getItem(pendingKey)) {
     await window.__gpawayCloud.discardPending().catch(() => {});
   }
-  // 防止未完成动态验证二次校验的用户刷新页面绕过 2FA
   if (sessionStorage.getItem(pending2faKey) === '1') {
     sessionStorage.removeItem(pending2faKey);
     await client.auth.signOut({ scope: 'local' }).catch(() => {});
