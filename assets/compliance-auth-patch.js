@@ -54,6 +54,20 @@
     }
   });
 
+  // 4b. Always keep the bottom terms/privacy footnote visible and interactive on both login & register tabs
+  const footnoteReveal = document.querySelector('.auth-footnote-reveal');
+  if (footnoteReveal) {
+    const keepFootnoteInteractive = () => {
+      if (footnoteReveal.classList.contains('is-collapsed')) footnoteReveal.classList.remove('is-collapsed');
+      if (footnoteReveal.hasAttribute('inert')) footnoteReveal.removeAttribute('inert');
+    };
+    keepFootnoteInteractive();
+    new MutationObserver(keepFootnoteInteractive).observe(footnoteReveal, {
+      attributes: true,
+      attributeFilter: ['class', 'inert']
+    });
+  }
+
   // 5. Ensure login button shows spinner while busy
   if (submitBtn && authForm) {
     const observer = new MutationObserver(() => {
