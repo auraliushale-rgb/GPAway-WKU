@@ -259,7 +259,6 @@ async function listAllAuthUsers(env) {
     const batch = Array.isArray(data?.users) ? data.users : (Array.isArray(data) ? data : []);
     for (const u of batch) {
       if (!u?.id || u.deleted_at) continue;
-      /* 过滤未完成邮箱验证且从未登录的废弃注册记录（避免错拼邮箱等僵尸账号重复出现） */
       if (!u.email_confirmed_at && !u.last_sign_in_at) continue;
       byId.set(u.id, u);
     }
@@ -535,6 +534,18 @@ module.exports = async function adminHandler(request, response) {
           }))
         }
       });
+    }
+
+    if (request.method === 'POST' && action === 'delete-inbox-reply') {
+      const { replyId } = request.body || {};
+      if (typeof replyId !== 'string' || !UUID_RE.test(replyId)) {
+        return response.status(400).json({ error: '无效的回复记录编号。' });
+      }
+      const delRes = await supabaseRest(env, `/rest/v1/gpaway_inbox_replies?id=eq.${encodeURIComponent(replyId)}`, {
+        method: 'DELETE'
+      });
+      if (!delRes.ok) throw new Error('Delete inbox reply failed');
+      return response.json({ ok: true });
     }
 
     if (request.method === 'POST' && action === 'inbox-reply') {
