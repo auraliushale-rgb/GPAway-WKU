@@ -1,7 +1,7 @@
 /**
  * 构建期 HTML 与 CSS 合规补丁脚本
  * 负责：注入思源宋体（Noto Serif SC）开源字体、同步最新协议条款、修复历史失效链接、
- * 清理闭源字体声明与未使用字体引用，并统一刷新静态资源缓存版本号。
+ * 注入用户端动态验证器（user-totp.js）、清理闭源字体声明与未使用字体引用，并统一刷新静态资源缓存版本号。
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -10,7 +10,7 @@ const rootDir = path.join(__dirname, '..');
 const indexPath = path.join(rootDir, 'index.html');
 const termsPath = path.join(rootDir, 'terms.html');
 const stylesPath = path.join(rootDir, 'assets', 'styles.css');
-const ASSET_VER = '20261207-v18';
+const ASSET_VER = '20261207-v19';
 
 const NOTO_SERIF_HEAD_LINKS = `  <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
   <link rel="preconnect" href="https://gstatic.loli.net" crossorigin>
@@ -203,10 +203,18 @@ html = html.replace(
 if (!html.includes('compliance-auth-patch.js')) {
   html = html.replace(
     /<script src="\.\/assets\/cloud-account\.js(?:\?v=[^"]+)?" defer><\/script>/,
-    `<script src="./assets/compliance-auth-patch.js?v=${ASSET_VER}" defer></script>\n  <script src="./assets/cloud-account.js?v=${ASSET_VER}" defer></script>`
+    `<script src="./assets/compliance-auth-patch.js?v=${ASSET_VER}" defer></script>\n  <script src="./assets/user-totp.js?v=${ASSET_VER}" defer></script>\n  <script src="./assets/cloud-account.js?v=${ASSET_VER}" defer></script>`
   );
 } else {
   html = html.replace(/compliance-auth-patch\.js\?v=[^"]+/g, `compliance-auth-patch.js?v=${ASSET_VER}`);
+  if (!html.includes('user-totp.js')) {
+    html = html.replace(
+      /<script src="\.\/assets\/cloud-account\.js(?:\?v=[^"]+)?" defer><\/script>/,
+      `<script src="./assets/user-totp.js?v=${ASSET_VER}" defer></script>\n  <script src="./assets/cloud-account.js?v=${ASSET_VER}" defer></script>`
+    );
+  } else {
+    html = html.replace(/user-totp\.js\?v=[^"]+/g, `user-totp.js?v=${ASSET_VER}`);
+  }
   html = html.replace(/cloud-account\.js\?v=[^"]+/g, `cloud-account.js?v=${ASSET_VER}`);
 }
 
@@ -222,7 +230,7 @@ for (const fileName of ['admin.html', 'privacy.html', 'terms.html', 'appeal.html
       /<link rel="preload" href="\/assets\/fonts\/noto-serif-sc-Regular\.woff2[^"]*" as="font" type="font\/woff2" crossorigin>/g,
       '<link rel="preload" href="/assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>'
     )
-    .replace(/\?v=20261207-v(?:12|13|14|15|16|17)/g, `?v=${ASSET_VER}`);
+    .replace(/\?v=20261207-v(?:12|13|14|15|16|17|18)/g, `?v=${ASSET_VER}`);
   content = injectFullSongtiLink(content);
   fs.writeFileSync(p, content, 'utf8');
 }

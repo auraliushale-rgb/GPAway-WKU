@@ -1,4 +1,4 @@
-/* GPAway 合规、纯开源可商用字体规范、登录卡片垂直居中与留白平衡、协议弹窗排版样式 */
+/* GPAway 合规、纯开源可商用字体规范、登录卡片垂直居中与留白平衡、协议弹窗与动态验证器排版样式 */
 
 /* 全站 100% 开源可商用字体规范（SIL OFL 1.1）：英文与数字 = Tinos，中文 = 思源宋体（Noto Serif SC） */
 @font-face {
@@ -97,9 +97,7 @@ body {
   margin-bottom: 0 !important;
 }
 
-/* 移动端适配：
-   1. 修复隐私门户、管理员后台、暂停与申诉页在手机端因 styles.css 隐藏 .auth-card 导致无登录表单/按钮的问题
-   2. 主站手机端首页首屏刚好展示到“继续即表示您同意……”，将底部独立声明放在首屏下方，轻微下滑可见 */
+/* 移动端适配 */
 @media (max-width: 900px) {
   .auth-page:not(:has(.mobile-auth-cta)),
   .admin-auth-page,
@@ -150,8 +148,6 @@ body {
   #subpage-login-host .mobile-auth-logo {
     display: none !important;
   }
-
-  /* 主站手机端首页：首屏截止于“继续即表示您同意……”，底部独立声明下滑一点可见 */
   #auth-page:not([data-mobile-route]) {
     height: auto !important;
     max-height: none !important;
@@ -325,3 +321,245 @@ body {
   cursor: pointer;
 }
 .agreement-modal-check-label input { margin-top: 3px; width: 16px; height: 16px; }
+
+/* ==================== 用户端动态验证器（TOTP 2FA）设置与登录面板 ==================== */
+.settings-totp-card {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gp-totp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.gp-totp-title {
+  display: block;
+  font-size: 1rem;
+  color: var(--ink-strong, #22242A);
+}
+.gp-totp-sub {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--ink-secondary, rgba(46, 48, 54, 0.66));
+}
+.gp-totp-switch {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 28px;
+  flex: 0 0 48px;
+  cursor: pointer;
+}
+.gp-totp-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.gp-totp-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(46, 48, 54, 0.22);
+  transition: background 0.22s ease;
+}
+.gp-totp-slider::before {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  left: 3px;
+  top: 3px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gp-totp-switch input:checked + .gp-totp-slider {
+  background: #1f5c35;
+}
+.gp-totp-switch input:checked + .gp-totp-slider::before {
+  transform: translateX(20px);
+}
+.gp-totp-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.gp-totp-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  background: rgba(46, 48, 54, 0.08);
+  color: var(--ink, #2E3036);
+}
+.gp-totp-badge.is-on {
+  background: #e6f4ea;
+  color: #1c5c30;
+  font-weight: 700;
+}
+.gp-totp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gp-totp-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-secondary, rgba(46, 48, 54, 0.62));
+}
+.gp-totp-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(46, 48, 54, 0.08);
+}
+.gp-totp-item strong {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--ink-strong, #22242A);
+}
+.gp-totp-item span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--ink-secondary, rgba(46, 48, 54, 0.62));
+}
+.gp-totp-dialog {
+  max-width: min(480px, calc(100vw - 28px));
+  width: 100%;
+  border-radius: 24px;
+  padding: 0;
+}
+.gp-totp-dlg-inner {
+  padding: 22px 24px 26px;
+}
+.gp-totp-dlg-inner .dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(46, 48, 54, 0.08);
+}
+.gp-totp-providers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.gp-totp-pill {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(46, 48, 54, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink, #2E3036);
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.gp-totp-pill.is-active {
+  background: #1a1c20;
+  color: #ffffff;
+  border-color: #1a1c20;
+}
+.gp-totp-field {
+  margin-bottom: 14px;
+}
+.gp-totp-hint {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: var(--ink-secondary, rgba(46, 48, 54, 0.72));
+}
+.gp-totp-code-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.gp-totp-code-row input {
+  flex: 1;
+  min-width: 0;
+}
+.gp-totp-send-btn {
+  flex: 0 0 auto;
+  min-width: 108px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.gp-totp-qr {
+  display: flex;
+  justify-content: center;
+  padding: 14px;
+  margin: 0 auto 12px;
+  width: fit-content;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(46, 48, 54, 0.1);
+}
+.gp-totp-qr svg {
+  width: 200px;
+  height: 200px;
+  display: block;
+}
+.gp-totp-secret-box {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(46, 48, 54, 0.05);
+  margin-bottom: 14px;
+  text-align: center;
+}
+.gp-totp-secret-box small {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--ink-secondary, rgba(46, 48, 54, 0.62));
+  margin-bottom: 4px;
+}
+.gp-totp-secret-box code {
+  font-size: 0.92rem;
+  letter-spacing: 0.1em;
+  word-break: break-all;
+  color: var(--ink-strong, #22242A);
+}
+.gp-login-totp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gp-login-totp-panel input {
+  text-align: center;
+  letter-spacing: 0.22em;
+  font-size: 1.12rem;
+}
+.gp-login-totp-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.gp-totp-spinner {
+  display: inline-block;
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px;
+  max-width: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: gpaway-boot-spin 0.7s linear infinite;
+  box-sizing: border-box;
+  vertical-align: middle;
+}

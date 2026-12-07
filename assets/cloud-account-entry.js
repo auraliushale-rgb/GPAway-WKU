@@ -8,6 +8,7 @@ let saveInFlight;
 let pendingUser;
 let profileWrites = Promise.resolve();
 const pendingKey = 'gpaway.pending-email-verification';
+const pending2faKey = 'gpaway.pending-2fa';
 const agreementVersion = 'v2.0';
 const privacyVersion = 'v2.0';
 const googleRequestKey = 'gpaway.google-login';
@@ -216,6 +217,7 @@ async function attach(user, session) {
   window.__gpawayEnterCloud({ keyId, username: user.email || '云端账号', cloud: true });
   window.__gpawaySyncThirdPartyEmailUI?.(active.isThirdParty);
   window.__gpawaySetAuthBootLoading?.(false);
+  window.__gpawayRefreshUserTotp?.();
   if (!('gpaway_display_name' in metadata || 'gpaway_avatar' in metadata)) {
     const profile = JSON.parse(localStorage.getItem(profileKey) || '{}');
     if (profile.displayName || profile.avatar) window.__gpawayCloud.saveProfile(profile);
@@ -346,7 +348,14 @@ async function initialize() {
     }
   });
 
+  // 向设置页动态验证器模块提供当前会话访问令牌读取方法
+  window.__gpawayGetAccessToken = async () => {
+    const { data } = await client.auth.getSession();
+    return data?.session?.access_token || '';
+  };
+
   client.auth.onAuthStateChange((event, session) => {
+    if (sessionStorage.getItem(pending2faKey) === '1') return;
     if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
       syncSessionCookie(session);
     } else if (event === 'SIGNED_OUT') {
@@ -430,8 +439,39 @@ async function initialize() {
       pendingUser = data.user;
     },
     async passwordLogin(email, password) {
+      sessionStorage.setItem(pending2faKey, '1');
       const { data, error } = await client.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+      if (error || !data?.session?.access_token) {
+        sessionStorage.removeItem(pending2faKey);
+        throw error || new Error('登录失败');
+      }
+      // 密码校验通过后检查是否开启了动态验证（TOTP 2FA）
+      let needTotp = false;
+      try {
+        const res = await fetch('/api/user-totp?action=status', {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: 'Bearer ' + data.session.access_token }
+        });
+        if (res.ok) {
+          const info = await res.json();
+          needTotp = Boolean(info?.enabled);
+        }
+      } catch {}
+
+      if (needTotp && typeof window.__gpawayPromptTotpChallenge === 'function') {
+        clearSharedCookie('gpaway_at');
+        const verified = await window.__gpawayPromptTotpChallenge(email, data.session.access_token);
+        sessionStorage.removeItem(pending2faKey);
+        if (!verified) {
+          await client.auth.signOut({ scope: 'local' }).catch(() => {});
+          clearSharedCookie('gpaway_at');
+          return;
+        }
+      } else {
+        sessionStorage.removeItem(pending2faKey);
+      }
+
       await attach(data.user, data.session);
     },
     saveProfile(profile) {
@@ -601,6 +641,12 @@ async function initialize() {
 
   if (localStorage.getItem(pendingKey)) {
     await window.__gpawayCloud.discardPending().catch(() => {});
+  }
+  // 防止未完成动态验证二次校验的用户刷新页面绕过 2FA
+  if (sessionStorage.getItem(pending2faKey) === '1') {
+    sessionStorage.removeItem(pending2faKey);
+    await client.auth.signOut({ scope: 'local' }).catch(() => {});
+    clearSharedCookie('gpaway_at');
   }
   window.addEventListener('online', queueSave);
 
