@@ -82,17 +82,6 @@
     }
     .admin-auth-page .auth-card-head h2 { color: #EDEDED !important; }
     .admin-auth-page .auth-card-head p { color: #85858B !important; }
-    .admin-auth-page .auth-tabs {
-      background: #141415 !important;
-      border: 1px solid rgba(255, 255, 255, 0.08) !important;
-      box-shadow: none !important;
-    }
-    .admin-auth-page .auth-tab { color: #85858B !important; }
-    .admin-auth-page .auth-tab[aria-selected="true"] { color: #EDEDED !important; }
-    .admin-auth-page .auth-tab-indicator {
-      background: #232325 !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-    }
     .admin-auth-page .auth-field span { color: #A1A1A6 !important; }
     .admin-auth-page .auth-field input {
       background: #141415 !important;
@@ -116,6 +105,18 @@
       border-color: rgba(255, 255, 255, 0.34) !important;
       background: #232325 !important;
       outline: none !important;
+    }
+    .admin-auth-page .ad-totp-input {
+      height: 48px !important;
+      text-align: center;
+      font-size: 22px !important;
+      letter-spacing: 0.32em;
+      font-variant-numeric: tabular-nums;
+      padding-left: calc(12px + 0.32em) !important;
+    }
+    .admin-auth-page .ad-totp-input::placeholder {
+      letter-spacing: 0.18em;
+      font-size: 16px;
     }
     .admin-auth-page .auth-submit {
       background: #EDEDED !important;
@@ -157,13 +158,63 @@
       justify-content: center !important;
     }
     .admin-auth-page .admin-code-row .admin-btn-sm:hover:not(:disabled) { background: #2D2D32 !important; }
-    .admin-auth-aux { margin-top: 14px; display: flex; justify-content: flex-end; }
-    .admin-auth-link {
-      appearance: none; border: 0 !important; padding: 2px 0; background: transparent !important;
-      color: #85858B !important; font-size: 13px; cursor: pointer;
-      text-decoration: underline; text-underline-offset: 3px; box-shadow: none !important;
+
+    /* 首次绑定 TOTP 二维码展示区 */
+    .ad-qr-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin: 4px 0 16px;
     }
-    .admin-auth-link:hover { color: #EDEDED !important; }
+    .ad-qr-box {
+      width: 196px;
+      height: 196px;
+      padding: 10px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ad-qr-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .ad-secret-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #141415;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-sizing: border-box;
+    }
+    .ad-secret-code {
+      font-size: 12.5px;
+      color: #A1A1A6;
+      letter-spacing: 0.08em;
+      word-break: break-all;
+      user-select: all;
+    }
+    .ad-copy-btn {
+      flex: none;
+      appearance: none;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #232325;
+      color: #EDEDED;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .ad-copy-btn:hover { background: #2D2D32; }
 
     /* =========================================================================
        登录后深色工作台
@@ -556,7 +607,7 @@
     <span class="gp-spinner" style="width:20px;height:20px;color:#A1A1A6;" aria-hidden="true"></span>
   </div>
 
-  <!-- 深色管理员登录界面 -->
+  <!-- 深色管理员动态验证登录界面（仅 TOTP） -->
   <section id="admin-auth-section" class="auth-page admin-auth-page" aria-labelledby="admin-hero-heading" hidden>
     <header class="auth-topbar">
       <div class="auth-topbar-brand">
@@ -584,60 +635,47 @@
       <div class="auth-card" id="admin-auth-card">
         <div class="auth-card-head">
           <img class="mobile-auth-logo" src="/assets/gpaway-logo.svg" alt="GPAway">
-          <h2 id="admin-card-title">管理员登录</h2>
-          <p id="admin-card-subtitle">支持密码或授权邮箱验证码登录</p>
-        </div>
-
-        <div class="auth-tabs" id="admin-auth-tabs" role="tablist" aria-label="管理员登录方式" data-mode="login">
-          <span class="auth-tab-indicator" aria-hidden="true"></span>
-          <button type="button" class="auth-tab" role="tab" data-auth-tab="password" aria-selected="true">密码登录</button>
-          <button type="button" class="auth-tab" role="tab" data-auth-tab="code" aria-selected="false">邮箱验证码</button>
+          <h2 id="admin-card-title">动态验证登录</h2>
+          <p id="admin-card-subtitle">请输入验证器中的 6 位动态验证码</p>
         </div>
 
         <p id="admin-auth-feedback" class="auth-error" role="alert" aria-live="polite"></p>
 
-        <form id="admin-login-form" class="auth-fields" novalidate autocomplete="off">
+        <!-- 日常唯一登录方式：6 位动态验证码 -->
+        <form id="admin-totp-login-form" class="auth-fields" hidden novalidate autocomplete="off">
           <label class="auth-field">
-            <span>用户名</span>
-            <input id="login-username" type="text" autocomplete="username" placeholder="管理员用户名" required>
+            <span>动态验证码</span>
+            <input id="totp-login-code" class="ad-totp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字" required>
           </label>
-          <label class="auth-field" style="margin-top:12px;">
-            <span>密码</span>
-            <input id="login-password" type="password" autocomplete="current-password" placeholder="管理员密码" required>
-          </label>
-          <button type="submit" id="btn-admin-login" class="button primary auth-submit" style="margin-top:18px;">登录</button>
-          <div class="admin-auth-aux">
-            <button type="button" id="btn-show-forgot" class="admin-auth-link">忘记密码？</button>
-          </div>
+          <button type="submit" id="btn-admin-totp-login" class="button primary auth-submit" style="margin-top:18px;">验证并登录</button>
         </form>
 
-        <form id="admin-code-login-form" class="auth-fields" hidden novalidate autocomplete="off">
+        <!-- 首次绑定步骤 1（仅未绑定前可见，绑定后永久关闭） -->
+        <form id="admin-totp-init-form" class="auth-fields" hidden novalidate autocomplete="off">
           <label class="auth-field">
-            <span>邮箱验证码</span>
+            <span>授权邮箱验证码</span>
             <div class="admin-code-row">
-              <input id="code-login-input" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" required>
-              <button type="button" id="btn-send-login-code" class="button secondary admin-btn-sm" style="white-space:nowrap;">发送验证码</button>
+              <input id="setup-email-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" required>
+              <button type="button" id="btn-send-setup-code" class="button secondary admin-btn-sm" style="white-space:nowrap;">发送验证码</button>
             </div>
           </label>
-          <button type="submit" id="btn-admin-code-login" class="button primary auth-submit" style="margin-top:18px;">验证并登录</button>
+          <button type="submit" id="btn-init-totp" class="button primary auth-submit" style="margin-top:18px;">生成绑定二维码</button>
         </form>
 
-        <form id="admin-reset-form" class="auth-fields" hidden novalidate autocomplete="off">
-          <label class="auth-field">
-            <span>邮箱验证码</span>
-            <div class="admin-code-row">
-              <input id="reset-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" required>
-              <button type="button" id="btn-send-reset-code" class="button secondary admin-btn-sm" style="white-space:nowrap;">发送验证码</button>
+        <!-- 首次绑定步骤 2：扫描二维码并输入首个 6 位动态码 -->
+        <form id="admin-totp-confirm-form" class="auth-fields" hidden novalidate autocomplete="off">
+          <div class="ad-qr-wrap">
+            <div id="totp-qr-box" class="ad-qr-box" aria-label="验证器绑定二维码"></div>
+            <div class="ad-secret-row">
+              <span id="totp-secret-text" class="ad-secret-code"></span>
+              <button type="button" id="btn-copy-secret" class="ad-copy-btn">复制密钥</button>
             </div>
-          </label>
-          <label class="auth-field" style="margin-top:12px;">
-            <span>新密码</span>
-            <input id="reset-password" type="password" autocomplete="new-password" placeholder="至少 10 位新密码" required>
-          </label>
-          <button type="submit" id="btn-admin-reset" class="button primary auth-submit" style="margin-top:18px;">重置密码并登录</button>
-          <div class="admin-auth-aux">
-            <button type="button" id="btn-back-login" class="admin-auth-link">返回登录</button>
           </div>
+          <label class="auth-field">
+            <span>动态验证码</span>
+            <input id="totp-confirm-code" class="ad-totp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字" required>
+          </label>
+          <button type="submit" id="btn-confirm-totp" class="button primary auth-submit" style="margin-top:18px;">确认绑定并登录</button>
         </form>
       </div>
     </div>
@@ -869,12 +907,13 @@
       const authSection = document.getElementById('admin-auth-section');
       const dashSection = document.getElementById('admin-dashboard-section');
       const authFeedback = document.getElementById('admin-auth-feedback');
-      const authTabsWrap = document.getElementById('admin-auth-tabs');
       const cardTitle = document.getElementById('admin-card-title');
       const cardSubtitle = document.getElementById('admin-card-subtitle');
-      const loginForm = document.getElementById('admin-login-form');
-      const codeLoginForm = document.getElementById('admin-code-login-form');
-      const resetForm = document.getElementById('admin-reset-form');
+      const totpLoginForm = document.getElementById('admin-totp-login-form');
+      const totpInitForm = document.getElementById('admin-totp-init-form');
+      const totpConfirmForm = document.getElementById('admin-totp-confirm-form');
+      const totpLoginInput = document.getElementById('totp-login-code');
+      const totpConfirmInput = document.getElementById('totp-confirm-code');
       const usersSearchInput = document.getElementById('users-search-input');
       const usersListView = document.getElementById('users-list-view');
       const userDetailView = document.getElementById('user-detail-view');
@@ -899,6 +938,7 @@
       let selectedEmailId = null;
       let stopSketch = null;
       let toastTimer = null;
+      let pendingSecretRaw = '';
 
       function showToast(msg, isError = false) {
         if (!msg) return;
@@ -954,34 +994,32 @@
         else history.replaceState(null, '', path);
       }
 
-      function setAuthMode(mode) {
+      function setTotpView(mode) {
         showAuthMsg('');
-        if (mode === 'forgot') {
-          authTabsWrap.hidden = true;
-          loginForm.hidden = true;
-          codeLoginForm.hidden = true;
-          resetForm.hidden = false;
-          cardTitle.textContent = '重置密码';
-          cardSubtitle.textContent = '通过授权邮箱验证码设置新密码';
-          return;
+        totpLoginForm.hidden = mode !== 'login';
+        totpInitForm.hidden = mode !== 'init';
+        totpConfirmForm.hidden = mode !== 'confirm';
+        if (mode === 'login') {
+          cardTitle.textContent = '动态验证登录';
+          cardSubtitle.textContent = '请输入验证器中的 6 位动态验证码';
+          totpLoginInput.value = '';
+          setTimeout(() => totpLoginInput.focus(), 40);
+        } else if (mode === 'init') {
+          cardTitle.textContent = '首次绑定验证器';
+          cardSubtitle.textContent = '支持 Okta Verify、Google 或 Microsoft Authenticator';
+        } else if (mode === 'confirm') {
+          cardTitle.textContent = '扫码完成绑定';
+          cardSubtitle.textContent = '绑定后将仅允许动态验证码登录';
+          totpConfirmInput.value = '';
+          setTimeout(() => totpConfirmInput.focus(), 40);
         }
-        authTabsWrap.hidden = false;
-        authTabsWrap.dataset.mode = mode === 'code' ? 'register' : 'login';
-        document.querySelectorAll('[data-auth-tab]').forEach(b => {
-          b.setAttribute('aria-selected', String(b.dataset.authTab === mode));
-        });
-        loginForm.hidden = mode !== 'password';
-        codeLoginForm.hidden = mode !== 'code';
-        resetForm.hidden = true;
-        cardTitle.textContent = '管理员登录';
-        cardSubtitle.textContent = mode === 'code' ? '验证码将发送至授权邮箱' : '支持密码或授权邮箱验证码登录';
       }
 
-      document.querySelectorAll('[data-auth-tab]').forEach(btn => {
-        btn.addEventListener('click', () => setAuthMode(btn.dataset.authTab));
+      [totpLoginInput, totpConfirmInput].forEach(inp => {
+        inp.addEventListener('input', () => {
+          inp.value = inp.value.replace(/\D/g, '').slice(0, 6);
+        });
       });
-      document.getElementById('btn-show-forgot').addEventListener('click', () => setAuthMode('forgot'));
-      document.getElementById('btn-back-login').addEventListener('click', () => setAuthMode('password'));
 
       function switchDashTab(tab, push = true, resetDetail = true) {
         document.querySelectorAll('[data-dash-tab]').forEach(b => {
@@ -1607,7 +1645,7 @@
 
       async function loadDashboard(syncRoute = true) {
         const res = await fetch('/api/admin?action=dashboard', { credentials: 'include' });
-        if (res.status === 401) { showAuthView(false); return; }
+        if (res.status === 401) { await showAuthView(false); return; }
         if (!res.ok) { showToast('无法加载后台数据', true); return; }
         dashData = await res.json();
 
@@ -1630,78 +1668,115 @@
         if (syncRoute) await applyDashRouteFromPath();
       }
 
-      function showAuthView(push = true) {
+      async function showAuthView(push = true) {
         dashSection.hidden = true;
         authSection.hidden = false;
-        setAuthMode('password');
         syncPath('/login', push);
         if (window.GPAwayAuthSketch) {
           if (stopSketch) stopSketch();
           stopSketch = window.GPAwayAuthSketch.start(authSection);
         }
+        try {
+          const stRes = await fetch('/api/admin?action=auth-status', { credentials: 'include' });
+          const st = await stRes.json().catch(() => ({}));
+          setTotpView(st.totpEnabled ? 'login' : 'init');
+        } catch {
+          setTotpView('login');
+        }
       }
 
       window.addEventListener('popstate', () => { if (!dashSection.hidden) applyDashRouteFromPath(); });
 
-      async function sendEmailCode(btn) {
+      // 首次绑定：发送授权邮箱验证码
+      document.getElementById('btn-send-setup-code').addEventListener('click', async () => {
+        const btn = document.getElementById('btn-send-setup-code');
         showAuthMsg(''); setBtnLoading(btn, true, '发送验证码');
         try {
-          const res = await fetch('/api/admin?action=request-setup-code', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+          const res = await fetch('/api/admin?action=request-setup-code', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+          });
           const d = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(d.error || '发送失败');
           showAuthMsg(d.message || '验证码已发送至授权邮箱', true);
         } catch (err) { showAuthMsg(err.message); }
         finally { setBtnLoading(btn, false, '发送验证码'); }
-      }
-
-      document.getElementById('btn-send-login-code').addEventListener('click', () => sendEmailCode(document.getElementById('btn-send-login-code')));
-      document.getElementById('btn-send-reset-code').addEventListener('click', () => sendEmailCode(document.getElementById('btn-send-reset-code')));
-
-      loginForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById('btn-admin-login');
-        showAuthMsg(''); setBtnLoading(btn, true, '登录');
-        try {
-          const res = await fetch('/api/admin?action=login', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: document.getElementById('login-username').value.trim(), password: document.getElementById('login-password').value }) });
-          const d = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(d.error || '登录失败');
-          await loadDashboard(true);
-        } catch (err) { showAuthMsg(err.message); }
-        finally { setBtnLoading(btn, false, '登录'); }
       });
 
-      codeLoginForm.addEventListener('submit', async (e) => {
+      // 首次绑定：生成二维码
+      totpInitForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const btn = document.getElementById('btn-admin-code-login');
+        const btn = document.getElementById('btn-init-totp');
+        showAuthMsg(''); setBtnLoading(btn, true, '生成绑定二维码');
+        try {
+          const res = await fetch('/api/admin?action=init-totp', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emailCode: document.getElementById('setup-email-code').value.trim() })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok || !d.qrSvg) throw new Error(d.error || '初始化失败');
+          pendingSecretRaw = d.secret || '';
+          document.getElementById('totp-qr-box').innerHTML = d.qrSvg;
+          document.getElementById('totp-secret-text').textContent = pendingSecretRaw.replace(/(.{4})/g, '$1 ').trim();
+          setTotpView('confirm');
+        } catch (err) { showAuthMsg(err.message); }
+        finally { setBtnLoading(btn, false, '生成绑定二维码'); }
+      });
+
+      document.getElementById('btn-copy-secret').addEventListener('click', async () => {
+        if (!pendingSecretRaw) return;
+        try {
+          await navigator.clipboard.writeText(pendingSecretRaw);
+          showToast('密钥已复制');
+        } catch {
+          showToast('请手动选中密钥复制', true);
+        }
+      });
+
+      // 首次绑定：确认首个 6 位动态码并启用纯动态验证
+      totpConfirmForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btn-confirm-totp');
+        showAuthMsg(''); setBtnLoading(btn, true, '确认绑定并登录');
+        try {
+          const res = await fetch('/api/admin?action=confirm-totp', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: totpConfirmInput.value.trim() })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || '验证失败');
+          await loadDashboard(true);
+          showToast('动态验证器已绑定，其他登录方式已全部停用');
+        } catch (err) { showAuthMsg(err.message); }
+        finally { setBtnLoading(btn, false, '确认绑定并登录'); }
+      });
+
+      // 日常登录：纯 6 位动态验证码
+      totpLoginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btn-admin-totp-login');
         showAuthMsg(''); setBtnLoading(btn, true, '验证并登录');
         try {
-          const res = await fetch('/api/admin?action=login-code', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: document.getElementById('code-login-input').value.trim() }) });
+          const res = await fetch('/api/admin?action=login-totp', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: totpLoginInput.value.trim() })
+          });
           const d = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(d.error || '登录失败');
+          if (!res.ok) throw new Error(d.error || '验证失败');
           await loadDashboard(true);
         } catch (err) { showAuthMsg(err.message); }
         finally { setBtnLoading(btn, false, '验证并登录'); }
-      });
-
-      resetForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById('btn-admin-reset');
-        showAuthMsg(''); setBtnLoading(btn, true, '重置密码并登录');
-        try {
-          const res = await fetch('/api/admin?action=reset-password', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: document.getElementById('reset-code').value.trim(), newPassword: document.getElementById('reset-password').value }) });
-          const d = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(d.error || '重置失败');
-          await loadDashboard(true);
-          showToast('密码已重置');
-        } catch (err) { showAuthMsg(err.message); }
-        finally { setBtnLoading(btn, false, '重置密码并登录'); }
       });
 
       async function handleLogout(btn, label) {
         setBtnLoading(btn, true, label);
         await fetch('/api/admin?action=logout', { method: 'POST', credentials: 'include' }).catch(() => {});
         setBtnLoading(btn, false, label);
-        showAuthView(true);
+        await showAuthView(true);
       }
 
       document.getElementById('btn-admin-logout').addEventListener('click', () => handleLogout(document.getElementById('btn-admin-logout'), '退出登录'));
@@ -1710,8 +1785,8 @@
       try {
         const res = await fetch('/api/admin?action=me', { credentials: 'include' });
         bootLoading.hidden = true;
-        if (res.ok) await loadDashboard(true); else showAuthView(false);
-      } catch { bootLoading.hidden = true; showAuthView(false); }
+        if (res.ok) await loadDashboard(true); else await showAuthView(false);
+      } catch { bootLoading.hidden = true; await showAuthView(false); }
     });
   </script>
 </body>
