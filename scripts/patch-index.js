@@ -4,7 +4,7 @@ const path = require('node:path');
 const rootDir = path.join(__dirname, '..');
 const indexPath = path.join(rootDir, 'index.html');
 const termsPath = path.join(rootDir, 'terms.html');
-const ASSET_VER = '20261206-v10';
+const ASSET_VER = '20261207-v11';
 
 let html = fs.readFileSync(indexPath, 'utf8');
 const termsHtml = fs.readFileSync(termsPath, 'utf8');
@@ -78,7 +78,7 @@ if (startIdx >= 0 && endIdx > startIdx) {
   const newDialog = `<dialog id="agreement-dialog" aria-labelledby="agreement-title">
     <form id="agreement-form" novalidate>
       <header class="dialog-head">
-        <div><p class="kicker">生效日期：2026年12月6日</p><h2 id="agreement-title">服务条款与隐私权政策</h2></div>
+        <div><p class="kicker">最后更新：2026年12月7日</p><h2 id="agreement-title">服务条款与隐私权政策</h2></div>
       </header>
       <div class="dialog-body agreement-body">
         <p class="agreement-meta"><strong>请完整滚动阅读以下全部《服务条款》与《隐私权政策》内容</strong> · <a href="/legal/terms" target="_blank" rel="noopener noreferrer">在独立协议中心打开</a></p>
