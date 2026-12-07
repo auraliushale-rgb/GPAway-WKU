@@ -252,8 +252,26 @@
       justify-content: center !important;
     }
     .admin-auth-page .admin-code-row .admin-btn-sm:hover:not(:disabled) { background: #2D2D32 !important; }
+    .admin-auth-aux {
+      margin-top: 14px;
+      display: flex;
+      justify-content: center;
+    }
+    .admin-auth-link {
+      appearance: none;
+      border: 0 !important;
+      padding: 2px 4px;
+      background: transparent !important;
+      color: #85858B !important;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      box-shadow: none !important;
+    }
+    .admin-auth-link:hover { color: #EDEDED !important; }
 
-    /* 首次绑定 TOTP 二维码展示区 */
+    /* 绑定 TOTP 二维码展示区 */
     .ad-qr-wrap {
       display: flex;
       flex-direction: column;
@@ -742,9 +760,12 @@
             <input id="totp-login-code" class="ad-totp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字" required>
           </label>
           <button type="submit" id="btn-admin-totp-login" class="button primary auth-submit" style="margin-top:18px;">验证并登录</button>
+          <div class="admin-auth-aux">
+            <button type="button" id="btn-show-bind-totp" class="admin-auth-link">绑定动态验证二维码</button>
+          </div>
         </form>
 
-        <!-- 首次绑定步骤 1（仅未绑定前可见，绑定后永久关闭） -->
+        <!-- 绑定/换绑步骤 1：授权邮箱验证 -->
         <form id="admin-totp-init-form" class="auth-fields" hidden novalidate autocomplete="off">
           <label class="auth-field">
             <span>授权邮箱验证码</span>
@@ -754,9 +775,12 @@
             </div>
           </label>
           <button type="submit" id="btn-init-totp" class="button primary auth-submit" style="margin-top:18px;">生成绑定二维码</button>
+          <div class="admin-auth-aux" id="init-back-wrap" hidden>
+            <button type="button" id="btn-back-totp-login" class="admin-auth-link">返回登录</button>
+          </div>
         </form>
 
-        <!-- 首次绑定步骤 2：扫描二维码并输入首个 6 位动态码 -->
+        <!-- 绑定/换绑步骤 2：扫描二维码并输入新验证器 6 位动态码 -->
         <form id="admin-totp-confirm-form" class="auth-fields" hidden novalidate autocomplete="off">
           <div class="ad-qr-wrap">
             <div id="totp-qr-box" class="ad-qr-box" aria-label="验证器绑定二维码"></div>
@@ -770,6 +794,9 @@
             <input id="totp-confirm-code" class="ad-totp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字" required>
           </label>
           <button type="submit" id="btn-confirm-totp" class="button primary auth-submit" style="margin-top:18px;">确认绑定并登录</button>
+          <div class="admin-auth-aux" id="confirm-back-wrap" hidden>
+            <button type="button" id="btn-confirm-back-login" class="admin-auth-link">返回登录</button>
+          </div>
         </form>
       </div>
     </div>
@@ -1006,6 +1033,8 @@
       const totpLoginForm = document.getElementById('admin-totp-login-form');
       const totpInitForm = document.getElementById('admin-totp-init-form');
       const totpConfirmForm = document.getElementById('admin-totp-confirm-form');
+      const initBackWrap = document.getElementById('init-back-wrap');
+      const confirmBackWrap = document.getElementById('confirm-back-wrap');
       const totpLoginInput = document.getElementById('totp-login-code');
       const totpConfirmInput = document.getElementById('totp-confirm-code');
       const usersSearchInput = document.getElementById('users-search-input');
@@ -1033,6 +1062,7 @@
       let stopSketch = null;
       let toastTimer = null;
       let pendingSecretRaw = '';
+      let totpIsEnabled = false;
 
       function showToast(msg, isError = false) {
         if (!msg) return;
@@ -1093,21 +1123,28 @@
         totpLoginForm.hidden = mode !== 'login';
         totpInitForm.hidden = mode !== 'init';
         totpConfirmForm.hidden = mode !== 'confirm';
+        initBackWrap.hidden = !totpIsEnabled;
+        confirmBackWrap.hidden = !totpIsEnabled;
         if (mode === 'login') {
           cardTitle.textContent = '动态验证登录';
           cardSubtitle.textContent = '请输入验证器中的 6 位动态验证码';
           totpLoginInput.value = '';
           setTimeout(() => totpLoginInput.focus(), 40);
         } else if (mode === 'init') {
-          cardTitle.textContent = '首次绑定验证器';
-          cardSubtitle.textContent = '支持 Okta Verify、Google 或 Microsoft Authenticator';
+          cardTitle.textContent = '绑定动态验证器';
+          cardSubtitle.textContent = '先通过授权邮箱验证，即可生成新的绑定二维码';
+          document.getElementById('setup-email-code').value = '';
         } else if (mode === 'confirm') {
           cardTitle.textContent = '扫码完成绑定';
-          cardSubtitle.textContent = '绑定后将仅允许动态验证码登录';
+          cardSubtitle.textContent = '支持 Okta Verify、Google 或 Microsoft Authenticator';
           totpConfirmInput.value = '';
           setTimeout(() => totpConfirmInput.focus(), 40);
         }
       }
+
+      document.getElementById('btn-show-bind-totp').addEventListener('click', () => setTotpView('init'));
+      document.getElementById('btn-back-totp-login').addEventListener('click', () => setTotpView('login'));
+      document.getElementById('btn-confirm-back-login').addEventListener('click', () => setTotpView('login'));
 
       [totpLoginInput, totpConfirmInput].forEach(inp => {
         inp.addEventListener('input', () => {
@@ -1773,15 +1810,17 @@
         try {
           const stRes = await fetch('/api/admin?action=auth-status', { credentials: 'include' });
           const st = await stRes.json().catch(() => ({}));
-          setTotpView(st.totpEnabled ? 'login' : 'init');
+          totpIsEnabled = Boolean(st.totpEnabled);
+          setTotpView(totpIsEnabled ? 'login' : 'init');
         } catch {
+          totpIsEnabled = true;
           setTotpView('login');
         }
       }
 
       window.addEventListener('popstate', () => { if (!dashSection.hidden) applyDashRouteFromPath(); });
 
-      // 首次绑定：发送授权邮箱验证码
+      // 绑定/换绑：发送授权邮箱验证码
       document.getElementById('btn-send-setup-code').addEventListener('click', async () => {
         const btn = document.getElementById('btn-send-setup-code');
         showAuthMsg(''); setBtnLoading(btn, true, '发送验证码');
@@ -1798,7 +1837,7 @@
         finally { setBtnLoading(btn, false, '发送验证码'); }
       });
 
-      // 首次绑定：生成二维码
+      // 绑定/换绑：生成二维码
       totpInitForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = document.getElementById('btn-init-totp');
@@ -1810,7 +1849,7 @@
             body: JSON.stringify({ emailCode: document.getElementById('setup-email-code').value.trim() })
           });
           const d = await res.json().catch(() => ({}));
-          if (!res.ok || !d.qrSvg) throw new Error(d.error || '初始化失败');
+          if (!res.ok || !d.qrSvg) throw new Error(d.error || '验证失败');
           pendingSecretRaw = d.secret || '';
           document.getElementById('totp-qr-box').innerHTML = d.qrSvg;
           document.getElementById('totp-secret-text').textContent = pendingSecretRaw.replace(/(.{4})/g, '$1 ').trim();
@@ -1829,7 +1868,7 @@
         }
       });
 
-      // 首次绑定：确认首个 6 位动态码并启用纯动态验证
+      // 绑定/换绑：确认新验证器 6 位动态码并启用
       totpConfirmForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = document.getElementById('btn-confirm-totp');
@@ -1842,8 +1881,9 @@
           });
           const d = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(d.error || '验证失败');
+          totpIsEnabled = true;
           await loadDashboard(true);
-          showToast('动态验证器已绑定，其他登录方式已全部停用');
+          showToast('已绑定新的动态验证器');
         } catch (err) { showAuthMsg(err.message); }
         finally { setBtnLoading(btn, false, '确认绑定并登录'); }
       });
