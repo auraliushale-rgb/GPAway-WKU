@@ -16,7 +16,7 @@
       "dest": "/admin.html"
     },
     {
-      "src": "^/$",
+      "src": "^/(?:login|portal(?:/(?:export|delete|history))?)?/?$",
       "has": [{ "type": "host", "value": "privacy.gpaway.cn" }],
       "dest": "/privacy.html"
     },
@@ -31,12 +31,12 @@
     {
       "src": "^/account/export/?$",
       "status": 301,
-      "headers": { "Location": "https://privacy.gpaway.cn/?view=submit&tab=export" }
+      "headers": { "Location": "https://privacy.gpaway.cn/portal/export" }
     },
     {
       "src": "^/account/delete/?$",
       "status": 301,
-      "headers": { "Location": "https://privacy.gpaway.cn/?view=submit&tab=delete" }
+      "headers": { "Location": "https://privacy.gpaway.cn/portal/delete" }
     },
     {
       "src": "^/legal/(terms|privacy)/?$",
