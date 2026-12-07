@@ -1,9 +1,9 @@
-/* GPAway 协议中心 · 严格沿用主站 Liquid Glass 视觉、Times New Roman 英文规范与物理动效 */
+/* GPAway 协议中心 · 严格沿用主站 Liquid Glass 视觉、纯开源可商用字体（Tinos + 思源宋体）与物理动效 */
 body.terms-center-body,
 body.terms-center-body button,
 body.terms-center-body a,
 body.terms-center-body code {
-  font-family: var(--font-editorial, "GPAway Times New Roman", "Times New Roman", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", "宋体", serif) !important;
+  font-family: var(--font-editorial, "GPAway Tinos", "Noto Serif SC", "GPAway Noto Serif SC", serif) !important;
 }
 body.terms-center-body {
   margin: 0;

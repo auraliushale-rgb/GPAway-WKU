@@ -4,7 +4,7 @@ body.gpaway-subpage {
   min-height: 100vh;
   background: #f5f6f8;
   color: var(--ink, #2E3036);
-  font-family: var(--font-editorial, "GPAway Times New Roman", "GPAway Song", SimSun, serif);
+  font-family: var(--font-editorial, "GPAway Tinos", "Noto Serif SC", "GPAway Noto Serif SC", serif);
   display: flex;
   flex-direction: column;
   position: relative;

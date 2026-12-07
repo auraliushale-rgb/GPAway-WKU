@@ -1,24 +1,38 @@
+/**
+ * 构建期 HTML 与 CSS 合规补丁脚本
+ * 负责：注入思源宋体（Noto Serif SC）开源字体、同步最新协议条款、修复历史失效链接、
+ * 清理闭源字体声明与未使用字体引用，并统一刷新静态资源缓存版本号。
+ */
 const fs = require('node:fs');
 const path = require('node:path');
 
 const rootDir = path.join(__dirname, '..');
 const indexPath = path.join(rootDir, 'index.html');
 const termsPath = path.join(rootDir, 'terms.html');
-const ASSET_VER = '20261207-v17';
+const stylesPath = path.join(rootDir, 'assets', 'styles.css');
+const ASSET_VER = '20261207-v18';
 
 const NOTO_SERIF_HEAD_LINKS = `  <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
   <link rel="preconnect" href="https://gstatic.loli.net" crossorigin>
   <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap"></noscript>`;
 
+/**
+ * 向目标 HTML 文档的 <head> 注入非阻塞加载的开源思源宋体（Noto Serif SC）样式表。
+ * @param {string} doc HTML 文档内容
+ * @returns {string} 注入后的 HTML 文档
+ */
 function injectFullSongtiLink(doc) {
   if (doc.includes('fonts.loli.net/css2?family=Noto+Serif+SC')) return doc;
   return doc.replace('</head>', `${NOTO_SERIF_HEAD_LINKS}\n</head>`);
 }
 
-let html = fs.readFileSync(indexPath, 'utf8');
-const termsHtml = fs.readFileSync(termsPath, 'utf8');
-
+/**
+ * 从 terms.html 中提取指定协议文章主体，供首页注册弹窗复用，确保双端协议完全一致。
+ * @param {string} source terms.html 源码
+ * @param {string} articleId 文章节点 ID（panel-terms / panel-privacy）
+ * @returns {string} 清理锚点与重复 ID 后的 HTML 片段
+ */
 function extractArticleInner(source, articleId) {
   const openRe = new RegExp(`<article[^>]*id="${articleId}"[^>]*>`, 'i');
   const match = openRe.exec(source);
@@ -32,22 +46,51 @@ function extractArticleInner(source, articleId) {
     .replace(/\sid="[^"]*"/g, '');
 }
 
+/**
+ * 清理 assets/styles.css 中未使用的斜体字体声明以及非开源商业字体回退名称（SimSun/宋体/Times New Roman），
+ * 统一替换为 SIL OFL 1.1 开源可商用的 Tinos + 思源宋体（Noto Serif SC）。
+ */
+function sanitizeStylesCssFonts() {
+  if (!fs.existsSync(stylesPath)) return;
+  let css = fs.readFileSync(stylesPath, 'utf8');
+  css = css
+    .replace(/@font-face\s*\{[^}]*tinos-(?:Italic|BoldItalic)\.woff2[^}]*\}\s*/g, '')
+    .replace(/font-family:\s*"GPAway Times New Roman";/g, 'font-family: "GPAway Tinos";')
+    .replace(/font-family:\s*"GPAway Song";/g, 'font-family: "GPAway Noto Serif SC";')
+    .replace(
+      /--font-editorial:\s*[^;]+;/g,
+      '--font-editorial: "GPAway Tinos", "Noto Serif SC", "GPAway Noto Serif SC", serif;'
+    );
+  fs.writeFileSync(stylesPath, css, 'utf8');
+}
+
+sanitizeStylesCssFonts();
+
+let html = fs.readFileSync(indexPath, 'utf8');
+const termsHtml = fs.readFileSync(termsPath, 'utf8');
+
 const fullTermsContent = extractArticleInner(termsHtml, 'panel-terms');
 const fullPrivacyContent = extractArticleInner(termsHtml, 'panel-privacy');
 
-/* Ensure <base href="/"> so deep paths like /courses/us/registered or /settings/profile load ./assets/* cleanly */
+/* 确保存在 <base href="/">，避免深层路径加载 ./assets/* 时出现 404 */
 if (!html.includes('<base href="/">')) {
   html = html.replace('<head>', '<head>\n  <base href="/">');
 }
 
-/* Preload Tinos Bold alongside Regular and avoid blocking on subsetted Noto Serif SC */
+/* 预加载 Tinos Bold 并避免阻塞于子集版思源宋体 */
 html = html.replace(
   /<link rel="preload" href="\.?\/assets\/fonts\/noto-serif-sc-Regular\.woff2[^"]*" as="font" type="font\/woff2" crossorigin>/g,
   '<link rel="preload" href="./assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>'
 );
 html = injectFullSongtiLink(html);
 
+/* 清理已废弃的 account-support.css 与 account-support.html 失效链接 */
 html = html.replace(/\s*<link rel="stylesheet" href="\.\/assets\/account-support\.css">/g, '');
+html = html
+  .replaceAll('href="./account-support.html?action=export"', 'href="https://privacy.gpaway.cn/portal/export"')
+  .replaceAll('href="./account-support.html?action=delete"', 'href="https://privacy.gpaway.cn/portal/delete"')
+  .replaceAll('href="./account-support.html?action=appeal"', 'href="/account/appeal"');
+
 if (!html.includes('compliance-overrides.css')) {
   html = html.replace(
     '</head>',
@@ -169,7 +212,7 @@ if (!html.includes('compliance-auth-patch.js')) {
 
 fs.writeFileSync(indexPath, html, 'utf8');
 
-/* Propagate non-blocking Noto Serif SC + Tinos Bold preload + ASSET_VER across all subpages */
+/* 同步所有子页面的思源宋体链接、Tinos Bold 预加载与资源版本号 */
 for (const fileName of ['admin.html', 'privacy.html', 'terms.html', 'appeal.html', 'suspended.html']) {
   const p = path.join(rootDir, fileName);
   if (!fs.existsSync(p)) continue;
@@ -179,9 +222,9 @@ for (const fileName of ['admin.html', 'privacy.html', 'terms.html', 'appeal.html
       /<link rel="preload" href="\/assets\/fonts\/noto-serif-sc-Regular\.woff2[^"]*" as="font" type="font\/woff2" crossorigin>/g,
       '<link rel="preload" href="/assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>'
     )
-    .replace(/\?v=20261207-v(?:12|13|14|15|16)/g, `?v=${ASSET_VER}`);
+    .replace(/\?v=20261207-v(?:12|13|14|15|16|17)/g, `?v=${ASSET_VER}`);
   content = injectFullSongtiLink(content);
   fs.writeFileSync(p, content, 'utf8');
 }
 
-console.log('Patched all HTML pages successfully (v=' + ASSET_VER + ').');
+console.log('Patched all HTML pages and CSS fonts successfully (v=' + ASSET_VER + ').');
