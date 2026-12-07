@@ -1,6 +1,6 @@
 /**
  * GPAway 用户端动态验证器（TOTP 2FA）前端交互模块
- * 1. 主站「设置」页：极简卡片（有已绑定验证器时下方再展开列表），支持添加/移除多个验证器与开关控制（打开无需验证，关闭须邮箱验证）。
+ * 1. 主站「设置」页：极简卡片（有已绑定验证器时下方再展开列表），支持添加/移除多个验证器与开关控制（打开无需验证；关闭优先动态验证码，不可用再改用邮箱验证码且不重置）。
  * 2. 主站「登录」页：密码通过后原位平滑切换为动态验证码输入框；验证器不可用时通过邮箱验证码核验并重新设置动态验证器二维码后再直接进入平台。
  */
 (function () {
@@ -108,7 +108,6 @@
       const savedTitle = titleEl ? titleEl.textContent : '账号登录';
       const savedSubtitle = subtitleEl ? subtitleEl.textContent : '';
 
-      // 锁定卡片当前宽度，防止切换模式时宽度跳动
       const rectWidth = authForm.getBoundingClientRect().width;
       if (rectWidth > 0) authForm.style.width = `${Math.round(rectWidth)}px`;
 
@@ -151,7 +150,7 @@
           </div>
         </div>
 
-        <!-- 模式 3：邮箱核验通过后，重新设置动态验证器二维码再登录 -->
+        <!-- 模式 3：邮箱核验通过后，重新设置动态验证器二维码再登录（重置完毕后发邮件） -->
         <div id="gp-login-rebind-mode" class="gp-totp-step" hidden>
           <p class="gp-totp-hint">请使用 Okta Verify、Google Authenticator 或 Microsoft Authenticator 扫描下方二维码，重新绑定后即可登录。</p>
           <div id="gp-login-rebind-qr" class="gp-totp-qr"></div>
@@ -195,7 +194,6 @@
 
       let stopTimer = null;
 
-      /** 静默还原登录卡片 DOM（仅在主站已进入并隐藏登录页之后调用，彻底消除闪回密码框）。 */
       pendingCleanupFn = () => {
         if (stopTimer) { stopTimer(); stopTimer = null; }
         panel.remove();
@@ -212,13 +210,11 @@
         }
       };
 
-      /** 显示指定模式的错误提示。 */
       function showModeError(el, msg) {
         el.textContent = msg || '';
         el.classList.toggle('is-visible', Boolean(msg));
       }
 
-      /** 提交 6 位动态验证码：成功后保持转圈加载，直接进入主站不跳回密码框。 */
       async function submitTotp() {
         const code = totpInput.value.replace(/\s+/g, '');
         if (!/^\d{6}$/.test(code)) {
@@ -238,7 +234,6 @@
         }
       }
 
-      /** 用户主动点击“发送验证码”时发送备用邮箱验证码。 */
       async function sendFallbackEmail() {
         showModeError(emailErr, '');
         setBtnBusy(sendEmailBtn, true);
@@ -252,7 +247,6 @@
         }
       }
 
-      /** 提交备用邮箱验证码：验证通过后展示重新设置动态验证器二维码。 */
       async function submitEmailFallback() {
         const emailCode = emailInput.value.replace(/\s+/g, '');
         if (!/^\d{6}$/.test(emailCode)) {
@@ -283,7 +277,6 @@
         }
       }
 
-      /** 确认新动态验证器并直接进入主站（保持转圈加载，不跳回密码框）。 */
       async function submitRebindLogin() {
         const totpCode = rebindInput.value.replace(/\s+/g, '');
         if (!/^\d{6}$/.test(totpCode)) {
@@ -308,7 +301,6 @@
         if (e.key === 'Enter') { e.preventDefault(); submitTotp(); }
       });
 
-      // 切换至邮箱验证模式（绝不自动发送邮件）
       useEmailBtn.addEventListener('click', () => {
         totpMode.hidden = true;
         emailMode.hidden = false;
@@ -422,17 +414,34 @@
             </div>
           </div>
 
-          <!-- 模式 B：关闭登录动态验证（必须通过邮箱验证） -->
-          <div id="gp-totp-disable-view" class="gp-totp-step" hidden>
-            <label class="auth-field gp-totp-field">
-              <span>邮箱验证码</span>
-              <div class="gp-totp-code-row">
-                <input id="gp-disable-email-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位邮箱验证码">
-                <button type="button" id="gp-disable-send-code" class="button secondary gp-totp-send-btn">发送验证码</button>
+          <!-- 模式 B：关闭登录动态验证（优先动态验证码，不可用时再改用邮箱验证码且不重置） -->
+          <div id="gp-totp-disable-view" hidden>
+            <div id="gp-disable-totp-mode" class="gp-totp-step">
+              <label class="auth-field gp-totp-field">
+                <span>动态验证码</span>
+                <input id="gp-disable-totp-code" type="text" inputmode="numeric" maxlength="6" placeholder="请输入 6 位动态验证码">
+              </label>
+              <p id="gp-disable-totp-err" class="auth-error" role="alert"></p>
+              <button type="button" id="gp-disable-totp-confirm" class="button danger-soft auth-submit">验证并关闭动态验证</button>
+              <div class="gp-login-totp-links">
+                <button type="button" id="gp-disable-use-email" class="auth-forgot-link">验证器无法使用？改用邮箱验证码</button>
               </div>
-            </label>
-            <p id="gp-disable-err" class="auth-error" role="alert"></p>
-            <button type="button" id="gp-disable-confirm" class="button danger-soft auth-submit">验证并关闭动态验证</button>
+            </div>
+
+            <div id="gp-disable-email-mode" class="gp-totp-step" hidden>
+              <label class="auth-field gp-totp-field">
+                <span>邮箱验证码</span>
+                <div class="gp-totp-code-row">
+                  <input id="gp-disable-email-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位邮箱验证码">
+                  <button type="button" id="gp-disable-send-code" class="button secondary gp-totp-send-btn">发送验证码</button>
+                </div>
+              </label>
+              <p id="gp-disable-email-err" class="auth-error" role="alert"></p>
+              <button type="button" id="gp-disable-email-confirm" class="button danger-soft auth-submit">验证并关闭动态验证</button>
+              <div class="gp-login-totp-links">
+                <button type="button" id="gp-disable-back-totp" class="auth-forgot-link">返回动态验证码验证</button>
+              </div>
+            </div>
           </div>
         </div>
       `;
@@ -522,7 +531,7 @@
       if (!btn) return;
       const id = btn.getAttribute('data-totp-remove');
       if (totpState.count === 1 && totpState.enabled) {
-        window.__gpawayAnnounce?.('请先通过邮箱验证关闭动态验证后再移除最后一个验证器。');
+        window.__gpawayAnnounce?.('请先验证并关闭动态验证后再移除最后一个验证器。');
         openTotpDialog('disable');
         return;
       }
@@ -571,9 +580,15 @@
       titleEl.textContent = '关闭登录动态验证';
       bindView.hidden = true;
       disableView.hidden = false;
+      // 优先展示动态验证码模式
+      dlg.querySelector('#gp-disable-totp-mode').hidden = false;
+      dlg.querySelector('#gp-disable-email-mode').hidden = true;
+      dlg.querySelector('#gp-disable-totp-code').value = '';
       dlg.querySelector('#gp-disable-email-code').value = '';
-      dlg.querySelector('#gp-disable-err').textContent = '';
-      dlg.querySelector('#gp-disable-err').classList.remove('is-visible');
+      dlg.querySelector('#gp-disable-totp-err').textContent = '';
+      dlg.querySelector('#gp-disable-totp-err').classList.remove('is-visible');
+      dlg.querySelector('#gp-disable-email-err').textContent = '';
+      dlg.querySelector('#gp-disable-email-err').classList.remove('is-visible');
       const sendBtn = dlg.querySelector('#gp-disable-send-code');
       sendBtn.disabled = false;
       sendBtn.textContent = '发送验证码';
@@ -581,9 +596,12 @@
 
     dlg.classList.remove('is-closing');
     if (!dlg.open) dlg.showModal();
+    if (mode === 'disable') {
+      setTimeout(() => dlg.querySelector('#gp-disable-totp-code')?.focus(), 60);
+    }
   }
 
-  /** 绑定弹窗内的关闭、邮箱验证码发送、扫码确认与关闭校验事件。 */
+  /** 绑定弹窗内的关闭、邮箱验证码发送、扫码确认与关闭校验（动态密码优先 + 邮箱兜底）事件。 */
   function wireDialogEvents(dlg) {
     dlg.querySelector('#gp-totp-dlg-close').addEventListener('click', () => closeDialogAnimated(dlg));
     dlg.addEventListener('cancel', (e) => {
@@ -670,13 +688,57 @@
       }
     });
 
+    // 关闭动态验证：优先动态验证码，不可用再改用邮箱验证码（且不重置）
+    const disableTotpMode = dlg.querySelector('#gp-disable-totp-mode');
+    const disableEmailMode = dlg.querySelector('#gp-disable-email-mode');
+    const disableTotpInput = dlg.querySelector('#gp-disable-totp-code');
+    const disableTotpErr = dlg.querySelector('#gp-disable-totp-err');
+    const disableTotpConfirm = dlg.querySelector('#gp-disable-totp-confirm');
+    const disableUseEmail = dlg.querySelector('#gp-disable-use-email');
+    const disableBackTotp = dlg.querySelector('#gp-disable-back-totp');
     const disableSendBtn = dlg.querySelector('#gp-disable-send-code');
-    const disableConfirmBtn = dlg.querySelector('#gp-disable-confirm');
-    const disableErr = dlg.querySelector('#gp-disable-err');
+    const disableEmailConfirm = dlg.querySelector('#gp-disable-email-confirm');
+    const disableEmailErr = dlg.querySelector('#gp-disable-email-err');
+
+    disableUseEmail.addEventListener('click', () => {
+      disableTotpMode.hidden = true;
+      disableEmailMode.hidden = false;
+      dlg.querySelector('#gp-disable-email-code')?.focus();
+    });
+
+    disableBackTotp.addEventListener('click', () => {
+      disableEmailMode.hidden = true;
+      disableTotpMode.hidden = false;
+      disableTotpInput?.focus();
+    });
+
+    disableTotpConfirm.addEventListener('click', async () => {
+      const totpCode = disableTotpInput.value.replace(/\s+/g, '');
+      if (!/^\d{6}$/.test(totpCode)) {
+        disableTotpErr.textContent = '请输入 6 位数字动态验证码。';
+        disableTotpErr.classList.add('is-visible');
+        return;
+      }
+      disableTotpErr.textContent = '';
+      disableTotpErr.classList.remove('is-visible');
+      setBtnBusy(disableTotpConfirm, true);
+      try {
+        const data = await totpApi('POST', { action: 'disable', totpCode });
+        totpState = { enabled: data.enabled, count: data.count, authenticators: data.authenticators };
+        renderTotpCard();
+        closeDialogAnimated(dlg);
+        window.__gpawayAnnounce?.('已关闭登录动态验证。');
+      } catch (err) {
+        disableTotpErr.textContent = err.message || '动态验证码不正确。';
+        disableTotpErr.classList.add('is-visible');
+      } finally {
+        setBtnBusy(disableTotpConfirm, false, '验证并关闭动态验证');
+      }
+    });
 
     disableSendBtn.addEventListener('click', async () => {
-      disableErr.textContent = '';
-      disableErr.classList.remove('is-visible');
+      disableEmailErr.textContent = '';
+      disableEmailErr.classList.remove('is-visible');
       setBtnBusy(disableSendBtn, true);
       try {
         await totpApi('POST', { action: 'send-code', purpose: 'disable' });
@@ -684,21 +746,21 @@
         window.__gpawayAnnounce?.('关闭验证码已发送至您的注册邮箱。');
       } catch (err) {
         setBtnBusy(disableSendBtn, false, '发送验证码');
-        disableErr.textContent = err.message || '发送失败。';
-        disableErr.classList.add('is-visible');
+        disableEmailErr.textContent = err.message || '发送失败。';
+        disableEmailErr.classList.add('is-visible');
       }
     });
 
-    disableConfirmBtn.addEventListener('click', async () => {
+    disableEmailConfirm.addEventListener('click', async () => {
       const emailCode = dlg.querySelector('#gp-disable-email-code').value.replace(/\s+/g, '');
       if (!/^\d{6}$/.test(emailCode)) {
-        disableErr.textContent = '请输入 6 位数字邮箱验证码。';
-        disableErr.classList.add('is-visible');
+        disableEmailErr.textContent = '请输入 6 位数字邮箱验证码。';
+        disableEmailErr.classList.add('is-visible');
         return;
       }
-      disableErr.textContent = '';
-      disableErr.classList.remove('is-visible');
-      setBtnBusy(disableConfirmBtn, true);
+      disableEmailErr.textContent = '';
+      disableEmailErr.classList.remove('is-visible');
+      setBtnBusy(disableEmailConfirm, true);
       try {
         const data = await totpApi('POST', { action: 'disable', emailCode });
         totpState = { enabled: data.enabled, count: data.count, authenticators: data.authenticators };
@@ -706,10 +768,10 @@
         closeDialogAnimated(dlg);
         window.__gpawayAnnounce?.('已关闭登录动态验证。');
       } catch (err) {
-        disableErr.textContent = err.message || '邮箱验证码不正确。';
-        disableErr.classList.add('is-visible');
+        disableEmailErr.textContent = err.message || '邮箱验证码不正确。';
+        disableEmailErr.classList.add('is-visible');
       } finally {
-        setBtnBusy(disableConfirmBtn, false, '验证并关闭动态验证');
+        setBtnBusy(disableEmailConfirm, false, '验证并关闭动态验证');
       }
     });
   }

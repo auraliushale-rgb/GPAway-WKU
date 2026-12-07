@@ -6,11 +6,11 @@
  * - 初始化绑定生成二维码（POST action=init-bind，需先通过邮箱验证）
  * - 确认绑定新验证器（POST action=confirm-bind，支持多验证器共存）
  * - 开启登录动态验证（POST action=enable，无需邮箱验证）
- * - 关闭登录动态验证（POST action=disable，必须通过邮箱验证）
+ * - 关闭登录动态验证（POST action=disable，优先动态验证码，不可用时支持邮箱验证码且不重置）
  * - 移除已绑定验证器（POST action=remove）
  * - 登录页动态验证码校验（POST action=verify-login）
- * - 登录页备用邮箱验证码校验并生成重绑二维码（POST action=verify-login-email）
- * - 登录页确认重绑新动态验证器并放行登录（POST action=confirm-rebind-login）
+ * - 登录页备用邮箱验证码校验并生成重绑二维码（POST action=verify-login-email，此步不发变更通知）
+ * - 登录页确认重绑新动态验证器并放行登录（POST action=confirm-rebind-login，重置完毕后发通知邮件）
  */
 const { createHmac, randomInt, randomUUID } = require('node:crypto');
 const QRCode = require('qrcode');
@@ -98,6 +98,26 @@ function toPublicAuthenticators(entries) {
     createdAt: e.created_at,
     createdAtFormatted: e.created_at ? formatBeijingTime(e.created_at) : '已绑定'
   }));
+}
+
+/**
+ * 在用户所有已绑定的动态验证器中核验 6 位动态验证码（带防重放时间步长检查）。
+ * @param {Array} entries 已绑定的验证器条目列表
+ * @param {string} rawCode 用户输入的 6 位动态验证码
+ * @returns {{matchedIndex: number, matchedStep: number|null}}
+ */
+function matchBoundTotpCode(entries, rawCode) {
+  const cleanCode = String(rawCode || '').replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(cleanCode)) return { matchedIndex: -1, matchedStep: null };
+  for (let i = 0; i < entries.length; i++) {
+    const plain = decryptTotpSecret(entries[i].secret);
+    if (!plain) continue;
+    const result = verifyTotpCode(plain, cleanCode, entries[i].last_step, 1);
+    if (result.valid) {
+      return { matchedIndex: i, matchedStep: result.step };
+    }
+  }
+  return { matchedIndex: -1, matchedStep: null };
 }
 
 /**
@@ -238,7 +258,7 @@ module.exports = async function userTotpHandler(request, response) {
 
     // 3. 初始化绑定新验证器（必须先通过邮箱验证码核验）
     if (action === 'init-bind') {
-      const { emailCode, provider = 'other', label } = request.body || {};
+      const { emailCode, label } = request.body || {};
       const existingRow = await getUserTotpRow(env, user.id);
       const entries = getNormalizedEntries(existingRow);
       if (entries.length >= MAX_AUTHENTICATORS) {
@@ -291,7 +311,7 @@ module.exports = async function userTotpHandler(request, response) {
       });
     }
 
-    // 4. 确认绑定新验证器（输入 6 位动态验证码后追加至共存列表）
+    // 4. 确认绑定新验证器（输入 6 位动态验证码后追加至共存列表，完成后发通知邮件）
     if (action === 'confirm-bind') {
       const { totpCode } = request.body || {};
       const row = await getUserTotpRow(env, user.id);
@@ -361,20 +381,32 @@ module.exports = async function userTotpHandler(request, response) {
       return response.json({ ok: true, enabled: true, count: entries.length, authenticators: toPublicAuthenticators(entries) });
     }
 
-    // 6. 关闭登录动态验证（必须通过邮箱验证码核验）
+    // 6. 关闭登录动态验证（优先动态验证码验证，无法验证时改用邮箱验证码，不重置已绑定验证器）
     if (action === 'disable') {
-      const { emailCode } = request.body || {};
-      const codeCheck = await verifyUserEmailCode(env, user.id, 'disable', emailCode);
-      if (!codeCheck.ok) {
-        return response.status(codeCheck.status).json({ error: codeCheck.error });
-      }
-      const nowIso = new Date().toISOString();
+      const { totpCode, emailCode } = request.body || {};
       const row = await getUserTotpRow(env, user.id);
       const entries = getNormalizedEntries(row);
+
+      if (typeof totpCode === 'string' && totpCode.trim()) {
+        const { matchedIndex, matchedStep } = matchBoundTotpCode(entries, totpCode);
+        if (matchedIndex < 0) {
+          return response.status(400).json({ error: '6 位动态验证码不正确或已失效，请重试或改用邮箱验证码。' });
+        }
+        entries[matchedIndex].last_step = matchedStep;
+      } else if (typeof emailCode === 'string' && emailCode.trim()) {
+        const codeCheck = await verifyUserEmailCode(env, user.id, 'disable', emailCode);
+        if (!codeCheck.ok) {
+          return response.status(codeCheck.status).json({ error: codeCheck.error });
+        }
+      } else {
+        return response.status(400).json({ error: '请输入 6 位动态验证码或邮箱验证码。' });
+      }
+
+      const nowIso = new Date().toISOString();
       if (row) {
         await supabaseRest(env, `/rest/v1/gpaway_user_totp?user_id=eq.${encodeURIComponent(user.id)}`, {
           method: 'PATCH',
-          body: { enabled: false, updated_at: nowIso }
+          body: { enabled: false, totp_secrets: entries, updated_at: nowIso }
         });
       }
       await sendUserTotpEmail({
@@ -385,7 +417,7 @@ module.exports = async function userTotpHandler(request, response) {
       return response.json({ ok: true, enabled: false, count: entries.length, authenticators: toPublicAuthenticators(entries) });
     }
 
-    // 7. 移除已绑定的某个动态验证器（若移除最后一个且当前处于开启状态，必须通过邮箱验证）
+    // 7. 移除已绑定的某个动态验证器（若移除最后一个且当前处于开启状态，必须先关闭）
     if (action === 'remove') {
       const { id, emailCode } = request.body || {};
       const row = await getUserTotpRow(env, user.id);
@@ -397,7 +429,7 @@ module.exports = async function userTotpHandler(request, response) {
       let nextEnabled = Boolean(row?.enabled);
       if (nextEntries.length === 0 && nextEnabled) {
         if (!emailCode) {
-          return response.status(403).json({ error: '当前已开启登录动态验证，请先通过邮箱验证关闭该功能后再移除最后一个验证器。' });
+          return response.status(403).json({ error: '请先验证并关闭登录动态验证后再移除最后一个验证器。' });
         }
         const codeCheck = await verifyUserEmailCode(env, user.id, 'disable', emailCode);
         if (!codeCheck.ok) {
@@ -429,19 +461,7 @@ module.exports = async function userTotpHandler(request, response) {
       if (!row?.enabled || !entries.length) {
         return response.json({ ok: true });
       }
-      const rawCode = String(request.body?.code || '').replace(/\s+/g, '');
-      let matchedIndex = -1;
-      let matchedStep = null;
-      for (let i = 0; i < entries.length; i++) {
-        const plain = decryptTotpSecret(entries[i].secret);
-        if (!plain) continue;
-        const result = verifyTotpCode(plain, rawCode, entries[i].last_step, 1);
-        if (result.valid) {
-          matchedIndex = i;
-          matchedStep = result.step;
-          break;
-        }
-      }
+      const { matchedIndex, matchedStep } = matchBoundTotpCode(entries, request.body?.code);
       if (matchedIndex < 0) {
         const fail = await recordFailedLogin(env, bfKey, bf.row);
         const remain = Math.max(0, 5 - fail.attempts);
@@ -460,7 +480,7 @@ module.exports = async function userTotpHandler(request, response) {
       return response.json({ ok: true });
     }
 
-    // 9. 登录页“验证器无法使用”时的备用邮箱验证码核验 -> 验证通过后生成重新设置动态验证器的二维码
+    // 9. 登录页“验证器无法使用”时的备用邮箱验证码核验 -> 仅生成重绑二维码，不发送变更通知邮件
     if (action === 'verify-login-email') {
       const { emailCode } = request.body || {};
       const codeCheck = await verifyUserEmailCode(env, user.id, 'login_fallback', emailCode);
@@ -509,7 +529,7 @@ module.exports = async function userTotpHandler(request, response) {
       });
     }
 
-    // 10. 登录页邮箱验证后确认重新绑定新动态验证器并完成登录
+    // 10. 登录页确认重绑新动态验证器 -> 重置完毕后才发送「已绑定新的动态验证器」安全通知邮件
     if (action === 'confirm-rebind-login') {
       const { totpCode } = request.body || {};
       const row = await getUserTotpRow(env, user.id);
@@ -548,6 +568,7 @@ module.exports = async function userTotpHandler(request, response) {
       });
       if (!patchRes.ok) throw new Error('Failed to save rebound TOTP');
 
+      // 仅在用户扫码并确认重置完毕之后，才发送安全变更通知邮件
       await sendUserTotpEmail({
         to: user.email,
         subject: '已绑定新的动态验证器',
