@@ -121,7 +121,7 @@
     <span class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
   </div>
 
-  <!-- 身份验证视图（与主站 gpaway.cn 同款，仅登录 + 隐私门户专属橙色手绘循环） -->
+  <!-- 身份验证视图（与主站同款，仅登录 + 隐私门户专属橙色手绘循环） -->
   <div id="privacy-login-host" hidden></div>
 
   <!-- 隐私门户主壳（顶部导航 + 政策首页 / 历史请求 / 提交请求） -->
@@ -166,21 +166,21 @@
           </header>
 
           <div class="terms-callout">
-            <strong>账户受限或无法访问主站时仍可使用：</strong>GPAway 隐私门户（<a href="https://privacy.gpaway.cn/">privacy.gpaway.cn</a>）是独立于主站学业规划界面的个人数据权利自助中心。无论您的账号当前处于正常状态、因风控或人工审核处于暂停状态，或您暂时无法访问主站，均可点击右上角「前往隐私门户」完成身份核验后，自助行使个人学业数据导出与账号永久删除等法定权利。
+            <strong>账户受限或无法访问主站时仍可使用：</strong><a href="https://privacy.gpaway.cn/">GPAway 隐私门户</a>是独立于主站学业规划界面的个人数据权利自助中心。无论您的账号当前处于正常状态、因风控或人工审核处于暂停状态，或您暂时无法访问主站，均可点击右上角「前往隐私门户」完成身份核验后，自助行使个人学业数据导出与账号永久删除等法定权利。
           </div>
 
           <section id="portal-scope" class="terms-section">
             <h2>一、隐私门户定位与适用范围</h2>
             <p>1.1 本说明构成本平台<a href="https://gpaway.cn/legal/terms" target="_blank" rel="noopener noreferrer">《GPAway 服务条款》</a>与<a href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer">《GPAway 隐私权政策》</a>的补充规则，专门说明您在 GPAway 隐私门户内提交、查询与管理个人数据权利请求的流程、安全校验及留存规范。</p>
-            <p>1.2 本门户作为独立子域名运行，与主站（<a href="https://gpaway.cn/" target="_blank" rel="noopener noreferrer">gpaway.cn</a>）共享统一身份认证体系，仅面向已注册 GPAway 账号的用户开放，不提供新用户注册功能。</p>
+            <p>1.2 本门户独立运行，与<a href="https://gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway 主站</a>共享统一身份认证体系，仅面向已注册 GPAway 账号的用户开放，不提供新用户注册功能。</p>
             <p>1.3 <strong>暂停期间的数据保障：</strong>即使您的账号处于暂停状态，您原有保存的云端学业规划数据仍保持安全，不会被自动删除，且本门户不会因账号暂停而拒绝或限制您的数据导出与账号注销权利。</p>
           </section>
 
           <section id="portal-requests" class="terms-section">
             <h2>二、可自助办理的隐私请求类型</h2>
             <ul>
-              <li><strong>导出个人学业数据（数据可携带权）：</strong>系统将汇总您在 GPAway 云端保存的账号基础信息、课程与成绩记录、GPA 规则、专业与辅修规划数据、协议确认记录及账号暂停与申诉记录，打包生成结构化 JSON 文件并存入非公开的私有存储空间（Private Storage Bucket）。</li>
-              <li><strong>永久删除您的账号（删除权与撤回同意）：</strong>经注册邮箱 6 位一次性验证码核验及主动勾选不可撤销确认后，系统将永久删除您的 GPAway 账号、云端学业规划数据、申诉记录、历史导出任务及私有存储中的全部导出文件，并立即终止当前会话。</li>
+              <li><strong>导出个人学业数据（数据可携带权）：</strong>系统将汇总您在 GPAway 云端保存的账号基础信息、课程与成绩记录、GPA 规则、专业与辅修规划数据、协议确认记录及账号暂停与复核记录，打包生成结构化 JSON 文件并存入非公开的私有存储空间（Private Storage Bucket）。</li>
+              <li><strong>永久删除您的账号（删除权与撤回同意）：</strong>经注册邮箱 6 位一次性验证码核验及主动勾选不可撤销确认后，系统将永久删除您的 GPAway 账号、云端学业规划数据、复核记录、历史导出任务及私有存储中的全部导出文件，并立即终止当前会话。</li>
               <li><strong>查阅历史隐私请求：</strong>完成身份验证后，您可在「查看历史请求」中查阅过往导出任务状态，并在文件保留期内按需签发新的安全下载链接。</li>
             </ul>
             <p>如您希望行使更正、自动化决策解释、未成年人信息核删或其他适用法律（包括中国《个人信息保护法》、GDPR 及 CCPA/CPRA）赋予的隐私权利，请直接致信 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a>。</p>
@@ -198,14 +198,14 @@
             <h2>四、处理时限、留存规则与 Google 授权撤销</h2>
             <p>4.1 <strong>处理与留存时限：</strong>个人数据导出请求通常在提交后即时打包完成并发送邮件通知；导出文件在私有存储空间内保留 <strong>7 天</strong>，到期后自动失效无法下载。通过邮件提交的人工隐私请求将在 <strong>15 个工作日内</strong>（或适用法律规定的更短期限内）核实并回复。</p>
             <p>4.2 <strong>删除不可逆与匿名审计：</strong>账号永久删除一经确认即刻执行且无法恢复。删除完成后系统将发送完成通知邮件，并仅保留不含邮箱、不含课程成绩与个人身份信息的匿名删除审计记录（删除时间与 Google 撤销状态）。本地浏览器中留存的离线缓存及您已下载至个人设备的文件需由您自行清理。</p>
-            <p>4.3 <strong>Google 第三方授权撤销说明：</strong>GPAway 严格遵守 Google API Services User Data Policy，仅请求 <code>openid</code> 与 <code>email</code> 权限，且不在数据库中长期保存 Google OAuth 令牌。删除账号时，系统将优先调用 Google 官方 Token Revocation 接口尝试自动撤销授权并如实展示结果；若当前会话未持有有效短期令牌，您可随时前往 <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 第三方应用授权管理（myaccount.google.com/connections）</a>手动移除 GPAway（退出 GPAway 登录不等同于撤销 Google 授权）。</p>
-            <p>4.4 <strong>安全与合规日志留存：</strong>为防范账号盗用、滥用与严重违规核查，与登录 IP、风控触发、账号暂停及申诉审核相关的必要安全日志可能保留 <strong>30 天或更长时间</strong>，详见<a href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer">《GPAway 隐私权政策》</a>。</p>
+            <p>4.3 <strong>Google 第三方授权撤销说明：</strong>GPAway 严格遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>，仅请求 <code>openid</code> 与 <code>email</code> 权限，且不在数据库中长期保存 Google OAuth 令牌。删除账号时，系统将优先调用 Google 官方 Token Revocation 接口尝试自动撤销授权并如实展示结果；若当前会话未持有有效短期令牌，您可随时前往<a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 第三方应用授权管理</a>手动移除 GPAway（退出 GPAway 登录不等同于撤销 Google 授权）。</p>
+            <p>4.4 <strong>安全与合规日志留存：</strong>为防范账号盗用、滥用与严重违规核查，与登录 IP、风控触发、账号暂停及复核审核相关的必要安全日志可能保留 <strong>30 天或更长时间</strong>，详见<a href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer">《GPAway 隐私权政策》</a>。</p>
           </section>
 
           <section id="portal-contact" class="terms-section">
             <h2>五、免责说明、政策更新与联系我们</h2>
             <p>5.1 <strong>服务保障与边界：</strong>本门户与主站适用相同的免责声明、责任限制、不可抗力及中华人民共和国法律管辖约定。我们不会因您通过本门户行使任何隐私权利而对您采取歧视性对待。</p>
-            <p>5.2 <strong>隐私事务联系：</strong>如您在提交隐私请求、下载数据或删除账号过程中遇到任何问题，请发送邮件至 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a>（技术支持与账号申诉：<a href="mailto:support@gpaway.cn">support@gpaway.cn</a>）。发往上述邮箱的来信均由 GPAway 站内受保护收件箱直接接收与回复，不再转发至第三方个人邮箱。</p>
+            <p>5.2 <strong>隐私事务联系：</strong>如您在提交隐私请求、下载数据或删除账号过程中遇到任何问题，请发送邮件至 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a>（技术支持与复核：<a href="mailto:support@gpaway.cn">support@gpaway.cn</a>）。发往上述邮箱的来信均由 GPAway 站内受保护收件箱直接接收与回复，不再转发至第三方个人邮箱。</p>
           </section>
         </article>
       </main>
@@ -263,7 +263,7 @@
             <span class="subpage-step-num" aria-hidden="true">1</span>
             <div class="subpage-row-body">
               <p class="subpage-row-title">私有打包导出</p>
-              <p class="subpage-row-desc">导出内容包含您的课程、成绩、GPA 与专业规划记录、协议确认记录及申诉记录（JSON 格式），存放在非公开私有存储空间中。</p>
+              <p class="subpage-row-desc">导出内容包含您的课程、成绩、GPA 与专业规划记录、协议确认记录及复核记录（JSON 格式），存放在非公开私有存储空间中。</p>
             </div>
           </div>
           <div class="subpage-row">
@@ -637,7 +637,7 @@
           let html = '<strong>您的 GPAway 账号已永久删除。</strong><br>云端学业数据、私有导出文件与本地登录状态已清除，删除完成通知已发送至您的邮箱。';
           if (data.googleLinked) {
             if (data.googleRevoke?.status === 'revoked') html += '<br><br><strong>Google 授权状态：</strong>已通过 Google 官方接口自动撤销授权。';
-            else html += `<br><br><strong>Google 授权状态：</strong>${data.googleRevoke?.detail || '未能自动撤销。'}<br>请前往 <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 第三方应用授权管理页面</a> 手动移除 GPAway。`;
+            else html += `<br><br><strong>Google 授权状态：</strong>${data.googleRevoke?.detail || '未能自动撤销。'}<br>请前往 <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 第三方应用授权管理</a> 手动移除 GPAway。`;
           }
           delDoneEl.innerHTML = html;
           delDoneEl.hidden = false;
