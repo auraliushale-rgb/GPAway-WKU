@@ -4,7 +4,7 @@
  * - 查询绑定状态与验证器列表（GET ?action=status）
  * - 发送邮箱验证码（POST action=send-code，支持 bind / disable / login_fallback）
  * - 初始化绑定生成二维码（POST action=init-bind，需先通过邮箱验证）
- * - 确认绑定新验证器（POST action=confirm-bind，支持多验证器共存）
+ * - 确认绑定新验证器（POST action=confirm-bind，支持多验证器共存并默认自动开启登录动态验证）
  * - 开启登录动态验证（POST action=enable，无需邮箱验证）
  * - 关闭登录动态验证（POST action=disable，优先动态验证码，不可用时支持邮箱验证码且不重置）
  * - 移除已绑定验证器（POST action=remove）
@@ -311,7 +311,7 @@ module.exports = async function userTotpHandler(request, response) {
       });
     }
 
-    // 4. 确认绑定新验证器（输入 6 位动态验证码后追加至共存列表，完成后发通知邮件）
+    // 4. 确认绑定新验证器（追加至共存列表并默认自动开启登录动态验证，完成后发通知邮件）
     if (action === 'confirm-bind') {
       const { totpCode } = request.body || {};
       const row = await getUserTotpRow(env, user.id);
@@ -343,6 +343,7 @@ module.exports = async function userTotpHandler(request, response) {
       const patchRes = await supabaseRest(env, `/rest/v1/gpaway_user_totp?user_id=eq.${encodeURIComponent(user.id)}`, {
         method: 'PATCH',
         body: {
+          enabled: true,
           totp_secrets: entries,
           pending_secret: null,
           pending_label: null,
@@ -360,7 +361,7 @@ module.exports = async function userTotpHandler(request, response) {
 
       return response.json({
         ok: true,
-        enabled: Boolean(row.enabled),
+        enabled: true,
         count: entries.length,
         authenticators: toPublicAuthenticators(entries)
       });
@@ -575,7 +576,12 @@ module.exports = async function userTotpHandler(request, response) {
         html: renderUserTotpBoundNoticeEmail(user.email, '新动态验证器（登录重置）', formatBeijingTime(nowIso))
       }).catch(() => {});
 
-      return response.json({ ok: true });
+      return response.json({
+        ok: true,
+        enabled: true,
+        count: nextEntries.length,
+        authenticators: toPublicAuthenticators(nextEntries)
+      });
     }
 
     return response.status(400).json({ error: '未知的动态验证器操作。' });

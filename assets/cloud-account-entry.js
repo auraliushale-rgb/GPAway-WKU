@@ -150,16 +150,27 @@ async function recordServerConsent() {
   if (error) throw error;
 }
 
-/** 完成登录后核验暂停状态与协议版本，并加载云端个人资料与学业数据。 */
+/** 完成登录后核验暂停状态与协议版本，并加载云端个人资料、学业数据与动态验证器状态。 */
 async function attach(user, session) {
   if (!user || active?.id === user.id) return;
-  if (session) syncSessionCookie(session);
+  let activeSession = session;
+  if (activeSession) syncSessionCookie(activeSession);
   else {
     const { data } = await client.auth.getSession();
-    if (data?.session) syncSessionCookie(data.session);
+    activeSession = data?.session || null;
+    if (activeSession) syncSessionCookie(activeSession);
   }
 
   recordLoginEvent(user);
+
+  // 并行预拉取动态验证器状态，确保进入设置页首帧即显示正确开关与验证器列表，零延迟
+  const totpPrefetch = activeSession?.access_token
+    ? fetch('/api/user-totp?action=status', {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Authorization: 'Bearer ' + activeSession.access_token }
+      }).then(r => (r.ok ? r.json() : null)).catch(() => null)
+    : Promise.resolve(null);
 
   const { data: suspended, error: suspensionError } = await client.rpc('gpaway_is_suspended');
   if (suspensionError) throw suspensionError;
@@ -197,7 +208,10 @@ async function attach(user, session) {
   const syncKey = 'gpaway.synced.v1:' + keyId;
   const local = localStorage.getItem(storageKey);
   const synced = localStorage.getItem(syncKey);
-  const cloud = await readState();
+  const [cloud, prefetchedTotp] = await Promise.all([readState(), totpPrefetch]);
+  if (prefetchedTotp?.ok) {
+    window.__gpawayHydrateUserTotp?.(prefetchedTotp);
+  }
   const remote = cloud ? JSON.stringify(cloud.state) : null;
   const dirty = local !== null && local !== synced;
   const equivalent = remote && synced && sameState(JSON.parse(remote), JSON.parse(synced));
@@ -216,11 +230,12 @@ async function attach(user, session) {
     active.synced = remote;
   }
   window.__gpawayEnterCloud({ keyId, username: user.email || '云端账号', cloud: true });
-  // 进入主站后再静默清理登录页动态验证面板，避免登录前闪回密码框
   window.__gpawayFinishTotpPanel?.();
   window.__gpawaySyncThirdPartyEmailUI?.(active.isThirdParty);
   window.__gpawaySetAuthBootLoading?.(false);
-  window.__gpawayRefreshUserTotp?.();
+  if (!prefetchedTotp?.ok) {
+    window.__gpawayRefreshUserTotp?.();
+  }
   if (!('gpaway_display_name' in metadata || 'gpaway_avatar' in metadata)) {
     const profile = JSON.parse(localStorage.getItem(profileKey) || '{}');
     if (profile.displayName || profile.avatar) window.__gpawayCloud.saveProfile(profile);
@@ -456,6 +471,7 @@ async function initialize() {
         });
         if (res.ok) {
           const info = await res.json();
+          if (info?.ok) window.__gpawayHydrateUserTotp?.(info);
           needTotp = Boolean(info?.enabled);
         }
       } catch {}
@@ -625,6 +641,7 @@ async function initialize() {
         localStorage.removeItem('gpaway.profile.v1:cloud-' + account.id);
         sessionStorage.removeItem('gpaway.email-change.v1:cloud-' + account.id);
       } finally {
+        window.__gpawayClearUserTotpCache?.();
         clearSharedCookie('gpaway_at');
         await client.auth.signOut({ scope: 'local' });
       }
@@ -634,6 +651,7 @@ async function initialize() {
       await saveInFlight;
       await profileWrites;
       await flushSave();
+      window.__gpawayClearUserTotpCache?.();
       clearSharedCookie('gpaway_at');
       const { error } = await client.auth.signOut({ scope: 'local' });
       if (error) throw error;
