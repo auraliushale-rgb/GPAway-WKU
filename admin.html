@@ -171,11 +171,17 @@
       text-align: center !important;
       align-items: center !important;
     }
-    .admin-auth-page .auth-field span {
+    .admin-auth-page .auth-field > span {
       color: #A1A1A6 !important;
       text-align: center !important;
       width: 100%;
       display: block;
+    }
+    .admin-auth-page .gp-spinner {
+      width: 16px !important;
+      height: 16px !important;
+      display: inline-block !important;
+      flex: none;
     }
     .admin-auth-page .auth-field input {
       background: #141415 !important;
@@ -238,6 +244,7 @@
     .admin-auth-page .admin-code-row .admin-btn-sm {
       flex: none;
       margin: 0 !important;
+      min-width: 98px;
       height: 42px !important;
       padding: 0 14px !important;
       font-size: 13.5px;
