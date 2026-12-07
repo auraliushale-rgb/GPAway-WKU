@@ -36,6 +36,82 @@ html, body, button, input, textarea, select, [lang="en"], .auth-provider-label, 
   margin-bottom: 0 !important;
 }
 
+/* 移动端适配：
+   1. 修复隐私门户、管理员后台、暂停与申诉页在手机端因 styles.css 隐藏 .auth-card 导致无登录表单/按钮的问题
+   2. 主站手机端首页首屏刚好展示到“继续即表示您同意……”，将底部独立声明放在首屏下方，轻微下滑可见 */
+@media (max-width: 900px) {
+  .auth-page:not(:has(.mobile-auth-cta)),
+  .admin-auth-page,
+  #privacy-login-host .auth-page,
+  #subpage-login-host .auth-page {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 100dvh !important;
+    overflow: visible !important;
+    padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .auth-page:not(:has(.mobile-auth-cta)) .auth-stage,
+  .admin-auth-page .auth-stage,
+  #privacy-login-host .auth-stage,
+  #subpage-login-host .auth-stage {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    justify-content: flex-start !important;
+    gap: 20px !important;
+    margin: 12px auto 24px !important;
+    padding-block: 0 !important;
+  }
+  .auth-page:not(:has(.mobile-auth-cta)) .auth-editorial,
+  .admin-auth-page .auth-editorial,
+  #privacy-login-host .auth-editorial,
+  #subpage-login-host .auth-editorial {
+    flex: 0 0 auto !important;
+  }
+  .auth-page:not(:has(.mobile-auth-cta)) .auth-card,
+  .admin-auth-page .auth-card,
+  #privacy-login-host .auth-card,
+  #subpage-login-host .auth-card {
+    display: block !important;
+    width: 100% !important;
+    max-width: 400px !important;
+    margin-inline: auto !important;
+    padding: 24px 20px 24px !important;
+  }
+  .auth-page:not(:has(.mobile-auth-cta)) .auth-card .auth-provider-section,
+  #privacy-login-host .auth-card .auth-provider-section,
+  #subpage-login-host .auth-card .auth-provider-section {
+    display: block !important;
+  }
+  .auth-page:not(:has(.mobile-auth-cta)) .mobile-auth-logo,
+  .admin-auth-page .mobile-auth-logo,
+  #privacy-login-host .mobile-auth-logo,
+  #subpage-login-host .mobile-auth-logo {
+    display: none !important;
+  }
+
+  /* 主站手机端首页：首屏截止于“继续即表示您同意……”，底部独立声明下滑一点可见 */
+  #auth-page:not([data-mobile-route]) {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 100dvh !important;
+    overflow: visible !important;
+    padding-bottom: 0 !important;
+  }
+  #auth-page:not([data-mobile-route]) .auth-stage {
+    flex: 0 0 auto !important;
+    min-height: calc(100dvh - 54px - max(18px, env(safe-area-inset-top, 0px))) !important;
+    margin: 0 auto !important;
+    padding-top: 8px !important;
+    padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)) !important;
+    justify-content: space-between !important;
+  }
+  #auth-page .auth-bottom-disclaimer {
+    margin-top: 0 !important;
+    padding: 18px 20px max(26px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
 /* 启动核验遮罩 */
 .auth-boot-overlay {
   position: fixed;
