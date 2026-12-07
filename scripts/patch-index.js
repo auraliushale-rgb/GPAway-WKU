@@ -4,7 +4,7 @@ const path = require('node:path');
 const rootDir = path.join(__dirname, '..');
 const indexPath = path.join(rootDir, 'index.html');
 const termsPath = path.join(rootDir, 'terms.html');
-const ASSET_VER = '20261207-v13';
+const ASSET_VER = '20261207-v14';
 
 let html = fs.readFileSync(indexPath, 'utf8');
 const termsHtml = fs.readFileSync(termsPath, 'utf8');
@@ -29,6 +29,12 @@ const fullPrivacyContent = extractArticleInner(termsHtml, 'panel-privacy');
 if (!html.includes('<base href="/">')) {
   html = html.replace('<head>', '<head>\n  <base href="/">');
 }
+
+/* Preload Tinos Bold alongside Regular and avoid blocking on subsetted Noto Serif SC */
+html = html.replace(
+  /<link rel="preload" href="\.?\/assets\/fonts\/noto-serif-sc-Regular\.woff2[^"]*" as="font" type="font\/woff2" crossorigin>/g,
+  '<link rel="preload" href="./assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>'
+);
 
 html = html.replace(/\s*<link rel="stylesheet" href="\.\/assets\/account-support\.css">/g, '');
 if (!html.includes('compliance-overrides.css')) {
@@ -152,10 +158,18 @@ if (!html.includes('compliance-auth-patch.js')) {
 
 fs.writeFileSync(indexPath, html, 'utf8');
 
-const adminPath = path.join(rootDir, 'admin.html');
-if (fs.existsSync(adminPath)) {
-  const adminHtml = fs.readFileSync(adminPath, 'utf8').replaceAll('?v=20261207-v12', `?v=${ASSET_VER}`);
-  fs.writeFileSync(adminPath, adminHtml, 'utf8');
+/* Propagate font preload + ASSET_VER across all subpages at build time without altering their layout */
+for (const fileName of ['admin.html', 'privacy.html', 'terms.html', 'appeal.html', 'suspended.html']) {
+  const p = path.join(rootDir, fileName);
+  if (!fs.existsSync(p)) continue;
+  let content = fs.readFileSync(p, 'utf8');
+  content = content
+    .replace(
+      /<link rel="preload" href="\/assets\/fonts\/noto-serif-sc-Regular\.woff2[^"]*" as="font" type="font\/woff2" crossorigin>/g,
+      '<link rel="preload" href="/assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>'
+    )
+    .replace(/\?v=20261207-v(?:12|13)/g, `?v=${ASSET_VER}`);
+  fs.writeFileSync(p, content, 'utf8');
 }
 
-console.log('Patched index.html and admin.html successfully (v=' + ASSET_VER + ').');
+console.log('Patched all HTML pages successfully (v=' + ASSET_VER + ').');
