@@ -548,6 +548,28 @@ module.exports = async function adminHandler(request, response) {
       return response.json({ ok: true });
     }
 
+    if (request.method === 'POST' && action === 'delete-inbox-email') {
+      const { emailId } = request.body || {};
+      const cleanId = typeof emailId === 'string' ? emailId.trim() : '';
+      if (!cleanId || !/^[a-zA-Z0-9_-]{8,100}$/.test(cleanId)) {
+        return response.status(400).json({ error: '无效的邮件编号。' });
+      }
+      await supabaseRest(env, `/rest/v1/gpaway_inbox_replies?received_email_id=eq.${encodeURIComponent(cleanId)}`, {
+        method: 'DELETE'
+      }).catch(() => {});
+      const hideRes = await supabaseRest(env, '/rest/v1/gpaway_hidden_inbox_emails', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates' },
+        body: {
+          received_email_id: cleanId,
+          deleted_by: session.username,
+          deleted_at: new Date().toISOString()
+        }
+      });
+      if (!hideRes.ok) throw new Error('Hide inbox email failed');
+      return response.json({ ok: true });
+    }
+
     if (request.method === 'POST' && action === 'inbox-reply') {
       const { emailId, subject, templateTitle, bodyText } = request.body || {};
       const cleanId = typeof emailId === 'string' ? emailId.trim() : '';
@@ -714,14 +736,15 @@ module.exports = async function adminHandler(request, response) {
     }
 
     if (request.method === 'GET' && action === 'dashboard') {
-      const [appealsRes, exportsRes, activityRes, activeSuspRes, authUsers, inboxList, repliesRes] = await Promise.all([
+      const [appealsRes, exportsRes, activityRes, activeSuspRes, authUsers, inboxList, repliesRes, hiddenInboxRes] = await Promise.all([
         supabaseRest(env, '/rest/v1/gpaway_appeals?order=created_at.desc&limit=100'),
         supabaseRest(env, '/rest/v1/gpaway_export_requests?select=id,user_id,email,status,error_message,handled_status,handled_by,handled_at,handled_note,created_at,completed_at,expires_at&order=created_at.desc&limit=100'),
         supabaseRest(env, '/rest/v1/gpaway_major_change_activity?limit=200'),
         supabaseRest(env, '/rest/v1/gpaway_account_suspensions?released_at=is.null&order=suspended_at.desc&limit=500'),
         listAllAuthUsers(env),
         fetchResendReceivedList().catch(() => []),
-        supabaseRest(env, '/rest/v1/gpaway_inbox_replies?select=received_email_id,created_at&order=created_at.desc&limit=500')
+        supabaseRest(env, '/rest/v1/gpaway_inbox_replies?select=received_email_id,created_at&order=created_at.desc&limit=500'),
+        supabaseRest(env, '/rest/v1/gpaway_hidden_inbox_emails?select=received_email_id&limit=1000')
       ]);
 
       const appeals = appealsRes.ok ? await appealsRes.json() : [];
@@ -729,6 +752,8 @@ module.exports = async function adminHandler(request, response) {
       const activities = activityRes.ok ? await activityRes.json() : [];
       const activeSuspensions = activeSuspRes.ok ? await activeSuspRes.json() : [];
       const allReplies = repliesRes.ok ? await repliesRes.json() : [];
+      const hiddenRows = hiddenInboxRes.ok ? await hiddenInboxRes.json() : [];
+      const hiddenIds = new Set(hiddenRows.map(r => r.received_email_id));
       const replyCountByEmail = new Map();
       for (const r of allReplies) {
         replyCountByEmail.set(r.received_email_id, (replyCountByEmail.get(r.received_email_id) || 0) + 1);
@@ -754,11 +779,13 @@ module.exports = async function adminHandler(request, response) {
           };
         });
 
-      const inbox = inboxList.map(m => ({
-        ...m,
-        replyCount: replyCountByEmail.get(m.id) || 0,
-        replied: (replyCountByEmail.get(m.id) || 0) > 0
-      }));
+      const inbox = inboxList
+        .filter(m => !hiddenIds.has(m.id))
+        .map(m => ({
+          ...m,
+          replyCount: replyCountByEmail.get(m.id) || 0,
+          replied: (replyCountByEmail.get(m.id) || 0) > 0
+        }));
 
       return response.json({
         ok: true,
