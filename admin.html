@@ -50,7 +50,7 @@
     .admin-boot[hidden] { display: none !important; }
     .admin-boot img { height: 32px; width: auto; filter: brightness(0) invert(1); opacity: 0.94; }
 
-    /* 全深色管理员登录页 */
+    /* 全深色管理员登录页（无玻璃发亮高光，保留原橙色手绘动效） */
     .admin-auth-page {
       min-height: 100dvh;
       background: #141415 !important;
@@ -63,16 +63,22 @@
     }
     .admin-auth-page .auth-intro h1 { color: #EDEDED !important; }
     .admin-auth-page .auth-subheadline { color: #85858B !important; }
-    .admin-auth-page .sketch-canvas { filter: invert(1); opacity: 0.72; }
+    .admin-auth-page .sketch-canvas { filter: none !important; opacity: 0.92; }
     .admin-auth-page .auth-card {
       max-width: 420px;
       width: 100%;
       background: #19191B !important;
-      border: 1px solid rgba(255, 255, 255, 0.10) !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
       border-radius: 16px !important;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45) !important;
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.42) !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
+    }
+    .admin-auth-page .auth-card::before,
+    .admin-auth-page .auth-card::after {
+      display: none !important;
+      content: none !important;
+      background: none !important;
     }
     .admin-auth-page .auth-card-head h2 { color: #EDEDED !important; }
     .admin-auth-page .auth-card-head p { color: #85858B !important; }
@@ -94,6 +100,14 @@
       border-radius: 10px !important;
       color: #EDEDED !important;
       box-shadow: none !important;
+    }
+    .admin-auth-page .auth-field input:-webkit-autofill,
+    .admin-auth-page .auth-field input:-webkit-autofill:hover,
+    .admin-auth-page .auth-field input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px #141415 inset !important;
+      -webkit-text-fill-color: #EDEDED !important;
+      caret-color: #EDEDED;
+      transition: background-color 9999s ease-in-out 0s;
     }
     .admin-auth-page .auth-field input::placeholder { color: #6E6E75 !important; }
     .admin-auth-page .auth-field input:focus {
@@ -1274,7 +1288,14 @@
           `;
 
           const logsEl = document.getElementById('detail-login-logs');
-          const logs = u.loginLogs || [];
+          const rawLogs = u.loginLogs || [];
+          const logs = [];
+          for (const item of rawLogs) {
+            const prev = logs[logs.length - 1];
+            const isDup = prev && prev.eventType === item.eventType && prev.ipAddress === item.ipAddress
+              && prev.createdAtFormatted.slice(0, 16) === item.createdAtFormatted.slice(0, 16);
+            if (!isDup) logs.push(item);
+          }
           if (!logs.length) {
             logsEl.innerHTML = '<div class="ad-empty">暂无登录日志</div>';
           } else {
@@ -1478,7 +1499,6 @@
           btn.addEventListener('click', () => openInboxDetail(item.id, true));
           wrap.appendChild(btn);
 
-          /* 外部直接删除按钮 */
           const delSlot = document.createElement('div');
           delSlot.className = 'ad-list-del-slot';
           const delBtn = document.createElement('button');
