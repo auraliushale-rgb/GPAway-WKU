@@ -27,6 +27,10 @@ const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,40}$/;
 const INBOX_MAILBOXES = ['support@gpaway.cn', 'privacy@gpaway.cn'];
 const SERIF_FONT = "'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif";
 
+function getResendInboxKey() {
+  return process.env.GPAWAY_RESEND_INBOX_API_KEY || process.env.GPAWAY_RESEND_API_KEY || '';
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -79,7 +83,7 @@ function renderInboxReplyHtml(title, replyText, mailbox) {
 }
 
 async function fetchResendReceivedList() {
-  const mailKey = process.env.GPAWAY_RESEND_API_KEY;
+  const mailKey = getResendInboxKey();
   if (!mailKey) return [];
   const res = await fetch('https://api.resend.com/emails/receiving?limit=100', {
     headers: { Authorization: 'Bearer ' + mailKey },
@@ -351,7 +355,7 @@ module.exports = async function adminHandler(request, response) {
       if (!emailId || !/^[a-zA-Z0-9_-]{8,100}$/.test(emailId)) {
         return response.status(400).json({ error: '无效的邮件编号。' });
       }
-      const mailKey = process.env.GPAWAY_RESEND_API_KEY;
+      const mailKey = getResendInboxKey();
       if (!mailKey) return response.status(503).json({ error: '邮件服务未配置。' });
 
       const [emailRes, repliesRes] = await Promise.all([
@@ -400,21 +404,26 @@ module.exports = async function adminHandler(request, response) {
     }
 
     if (request.method === 'POST' && action === 'inbox-reply') {
-      const { emailId, subject, bodyText } = request.body || {};
+      const { emailId, subject, templateTitle, bodyText } = request.body || {};
       const cleanId = typeof emailId === 'string' ? emailId.trim() : '';
       if (!cleanId || !/^[a-zA-Z0-9_-]{8,100}$/.test(cleanId)) {
         return response.status(400).json({ error: '无效的邮件编号。' });
       }
+      const cleanTitle = typeof templateTitle === 'string' ? templateTitle.trim().slice(0, 120) : '';
+      if (!cleanTitle) {
+        return response.status(400).json({ error: '请填写邮件正文大标题。' });
+      }
       const cleanBody = typeof bodyText === 'string' ? bodyText.trim() : '';
       if (!cleanBody || cleanBody.length > 10000) {
-        return response.status(400).json({ error: '请填写回复内容（不超过 10000 字）。' });
+        return response.status(400).json({ error: '请填写回复正文内容（不超过 10000 字）。' });
       }
 
-      const mailKey = process.env.GPAWAY_RESEND_API_KEY;
-      if (!mailKey) return response.status(503).json({ error: '邮件服务未配置。' });
+      const inboxKey = getResendInboxKey();
+      const sendKey = process.env.GPAWAY_RESEND_API_KEY || inboxKey;
+      if (!inboxKey || !sendKey) return response.status(503).json({ error: '邮件服务未配置。' });
 
       const emailRes = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(cleanId)}`, {
-        headers: { Authorization: 'Bearer ' + mailKey },
+        headers: { Authorization: 'Bearer ' + inboxKey },
         signal: AbortSignal.timeout(10000)
       });
       if (!emailRes.ok) return response.status(404).json({ error: '原邮件不存在或无法读取。' });
@@ -432,12 +441,12 @@ module.exports = async function adminHandler(request, response) {
       const defaultSubject = /^re:/i.test(origSubject) ? origSubject : `Re: ${origSubject}`;
       const finalSubject = (typeof subject === 'string' && subject.trim()) ? subject.trim().slice(0, 200) : defaultSubject;
       const fromAddress = mailbox === 'privacy@gpaway.cn' ? FROM_PRIVACY : FROM_SUPPORT;
-      const html = renderInboxReplyHtml(finalSubject, cleanBody, mailbox);
+      const html = renderInboxReplyHtml(cleanTitle, cleanBody, mailbox);
 
       const sendRes = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
-          Authorization: 'Bearer ' + mailKey,
+          Authorization: 'Bearer ' + sendKey,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
@@ -461,7 +470,7 @@ module.exports = async function adminHandler(request, response) {
           received_email_id: cleanId,
           mailbox,
           recipient_email: recipientEmail,
-          subject: finalSubject,
+          subject: `${cleanTitle}（主题：${finalSubject}）`,
           body_text: cleanBody,
           replied_by: session.username,
           resend_email_id: sentData?.id || null
