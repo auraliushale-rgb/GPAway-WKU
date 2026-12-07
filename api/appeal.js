@@ -1,5 +1,5 @@
-const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
-const { sendAutomatedEmail } = require('./_lib/email');
+const { applyCors, getSupabaseEnv, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { verifyAppealToken, sendAutomatedEmail } = require('./_lib/email');
 
 module.exports = async function appealHandler(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
@@ -9,15 +9,40 @@ module.exports = async function appealHandler(request, response) {
     return response.status(405).end();
   }
 
-  const authResult = await getAuthenticatedUser(request);
-  if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
-  const { user, env } = authResult;
+  const rawToken = request.method === 'GET' ? request.query?.token : request.body?.token;
+  let user = null;
+  let env = null;
+  let tokenSuspensionId = null;
+
+  if (typeof rawToken === 'string' && rawToken.trim()) {
+    const verified = verifyAppealToken(rawToken.trim());
+    if (!verified) {
+      return response.status(401).json({ error: '申诉链接无效或已过期，请登录后提交申诉。' });
+    }
+    env = getSupabaseEnv();
+    if (!env) return response.status(503).json({ error: '申诉服务配置未就绪。' });
+    const suspLookup = await supabaseRest(
+      env,
+      `/rest/v1/gpaway_account_suspensions?id=eq.${encodeURIComponent(verified.suspensionId)}&user_id=eq.${encodeURIComponent(verified.userId)}&released_at=is.null&limit=1`
+    );
+    const suspRow = suspLookup.ok ? (await suspLookup.json())?.[0] : null;
+    if (!suspRow) {
+      return response.status(409).json({ error: '该账号当前未处于暂停状态或暂停已解除。' });
+    }
+    user = { id: suspRow.user_id, email: suspRow.email };
+    tokenSuspensionId = suspRow.id;
+  } else {
+    const authResult = await getAuthenticatedUser(request);
+    if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
+    user = authResult.user;
+    env = authResult.env;
+  }
 
   try {
-    const suspRes = await supabaseRest(
-      env,
-      `/rest/v1/gpaway_account_suspensions?user_id=eq.${encodeURIComponent(user.id)}&released_at=is.null&order=suspended_at.desc&limit=1`
-    );
+    const suspQuery = tokenSuspensionId
+      ? `/rest/v1/gpaway_account_suspensions?id=eq.${encodeURIComponent(tokenSuspensionId)}&released_at=is.null&limit=1`
+      : `/rest/v1/gpaway_account_suspensions?user_id=eq.${encodeURIComponent(user.id)}&released_at=is.null&order=suspended_at.desc&limit=1`;
+    const suspRes = await supabaseRest(env, suspQuery);
     if (!suspRes.ok) throw new Error('Suspension lookup failed');
     const suspensions = await suspRes.json();
     const activeSuspension = suspensions?.[0] || null;
@@ -30,6 +55,7 @@ module.exports = async function appealHandler(request, response) {
 
     if (request.method === 'GET') {
       return response.json({
+        viaToken: Boolean(tokenSuspensionId),
         user: { id: user.id, email: user.email },
         suspension: activeSuspension
           ? {
