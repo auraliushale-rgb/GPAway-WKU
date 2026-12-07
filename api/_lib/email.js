@@ -40,6 +40,34 @@ function verifyAppealToken(token) {
   }
 }
 
+function signExportToken(userId, exportId, ttlMs = 7 * 24 * 60 * 60 * 1000) {
+  const secret = getAppealTokenSecret();
+  if (!secret || !userId || !exportId) return '';
+  const payload = Buffer.from(JSON.stringify({ uid: userId, eid: exportId, exp: Date.now() + ttlMs }), 'utf8').toString('base64url');
+  const sig = createHmac('sha256', secret).update('export:' + payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyExportToken(token) {
+  const secret = getAppealTokenSecret();
+  if (!secret || typeof token !== 'string') return null;
+  const parts = token.trim().split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return null;
+  const expected = createHmac('sha256', secret).update('export:' + payload).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!parsed?.uid || !parsed?.eid || !parsed?.exp || Date.now() > Number(parsed.exp)) return null;
+    return { userId: String(parsed.uid), exportId: String(parsed.eid) };
+  } catch {
+    return null;
+  }
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -277,13 +305,13 @@ const DEFAULT_TEMPLATES = {
     display_name: '数据导出完成通知',
     from_address: FROM_NO_REPLY,
     subject: '数据导出已完成',
-    variables: ['email', 'expires_at'],
+    variables: ['email', 'expires_at', 'download_url'],
     html_body: wrapEmailLayout(
       '数据导出已完成',
       `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您申请导出的 GPAway 账号数据已准备好。账号邮箱：</td></tr>
       <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
       <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">请在下方下载导出文件：</td></tr>
-      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="https://privacy.gpaway.cn/portal/history" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">下载数据</a></td></tr>
+      <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;"><a href="{{download_url}}" style="display:inline-block; padding:8px 20px; background-color:#7a2a25; color:#fcf9f2; font-size:14px; line-height:22px; text-decoration:none; letter-spacing:2px;">下载数据</a></td></tr>
       <tr><td align="left" style="padding:10px 0 0 0; font-family:${SERIF_FONT}; font-size:13px; line-height:24px; color:#7a6e5a; word-break:break-all;">下载链接将于 {{expires_at}} 失效。</td></tr>`,
       {
         preheader: '您的数据导出文件已准备好，请在有效期内下载。',
@@ -403,7 +431,11 @@ async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}
   }
 
   const tpl = await resolveTemplate(env, eventType);
-  const mergedVars = { appeal_url: 'https://gpaway.cn/account/appeal', ...variables };
+  const mergedVars = {
+    appeal_url: 'https://gpaway.cn/account/appeal',
+    download_url: 'https://privacy.gpaway.cn/portal/history',
+    ...variables
+  };
   const subject = renderTemplateString(tpl.subject, mergedVars);
   const html = renderTemplateString(tpl.html_body, mergedVars);
 
@@ -473,6 +505,8 @@ module.exports = {
   DEFAULT_TEMPLATES,
   signAppealToken,
   verifyAppealToken,
+  signExportToken,
+  verifyExportToken,
   wrapEmailLayout,
   renderMajorChangeCodeEmail,
   renderDeleteAccountCodeEmail,
