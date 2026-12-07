@@ -24,7 +24,6 @@ const {
 } = require('./_lib/admin-auth');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,40}$/;
 const INBOX_MAILBOXES = ['support@gpaway.cn', 'privacy@gpaway.cn'];
 const SERIF_FONT = "'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif";
 const ipGeoCache = new Map();
@@ -259,7 +258,10 @@ async function listAllAuthUsers(env) {
     const data = await res.json();
     const batch = Array.isArray(data?.users) ? data.users : (Array.isArray(data) ? data : []);
     for (const u of batch) {
-      if (u?.id && !u.deleted_at) byId.set(u.id, u);
+      if (!u?.id || u.deleted_at) continue;
+      /* 过滤未完成邮箱验证且从未登录的废弃注册记录（避免错拼邮箱等僵尸账号重复出现） */
+      if (!u.email_confirmed_at && !u.last_sign_in_at) continue;
+      byId.set(u.id, u);
     }
     if (batch.length < 200) break;
   }
@@ -273,6 +275,41 @@ async function listAllAuthUsers(env) {
     if (!byEmail.has(emailKey)) byEmail.set(emailKey, u);
   }
   return Array.from(byEmail.values());
+}
+
+async function verifyAdminEmailCode(env, code, bfKey, bfRow) {
+  const cleanCode = typeof code === 'string' ? code.trim() : '';
+  if (!/^\d{6}$/.test(cleanCode)) {
+    return { error: '请输入 6 位邮箱验证码。', status: 400 };
+  }
+  const codeRes = await supabaseRest(
+    env,
+    `/rest/v1/gpaway_admin_setup_codes?approver_email=eq.${encodeURIComponent(ADMIN_APPROVER_EMAIL)}&consumed=eq.false&order=issued_at.desc&limit=1`
+  );
+  const latest = codeRes.ok ? (await codeRes.json())?.[0] : null;
+  if (!latest || latest.attempts >= 5 || Date.now() - new Date(latest.issued_at).getTime() > 5 * 60_000) {
+    await recordFailedLogin(env, bfKey, bfRow);
+    return { error: '验证码无效或已过期，请重新获取。', status: 400 };
+  }
+  const expectedDigest = hmacSetupCode(cleanCode);
+  if (expectedDigest !== latest.digest) {
+    await supabaseRest(env, `/rest/v1/gpaway_admin_setup_codes?id=eq.${encodeURIComponent(latest.id)}`, {
+      method: 'PATCH',
+      body: { attempts: (latest.attempts || 0) + 1 }
+    }).catch(() => {});
+    await recordFailedLogin(env, bfKey, bfRow);
+    return { error: '验证码不正确。', status: 400 };
+  }
+  await supabaseRest(env, `/rest/v1/gpaway_admin_setup_codes?id=eq.${encodeURIComponent(latest.id)}`, {
+    method: 'PATCH',
+    body: { consumed: true }
+  }).catch(() => {});
+  return { ok: true };
+}
+
+async function getPrimaryAdmin(env) {
+  const res = await supabaseRest(env, '/rest/v1/gpaway_admins?order=created_at.asc&limit=1');
+  return res.ok ? (await res.json())?.[0] || null : null;
 }
 
 module.exports = async function adminHandler(request, response) {
@@ -321,78 +358,71 @@ module.exports = async function adminHandler(request, response) {
 
       await sendRawTransactionalEmail({
         to: ADMIN_APPROVER_EMAIL,
-        subject: '管理员操作确认',
+        subject: '管理员安全验证码',
         html: renderAdminAuthorizeCodeEmail(ADMIN_APPROVER_EMAIL, code)
       });
-      return response.json({ ok: true, message: '授权验证码已发送，请查收邮箱。' });
+      return response.json({ ok: true, message: '验证码已发送至管理员授权邮箱，请查收。' });
     }
 
     if (request.method === 'POST' && action === 'register') {
-      const bfKey = `register:${clientIp}`;
+      return response.status(403).json({ error: '系统仅保留唯一管理员账号，已关闭新管理员注册。' });
+    }
+
+    if (request.method === 'POST' && action === 'login-code') {
+      const bfKey = `login-code:${clientIp}`;
       const bf = await checkBruteForce(env, bfKey);
       if (bf.blocked) {
         return response.status(429).json({ error: `尝试次数过多，请 ${bf.minutes} 分钟后再试。` });
       }
-      const { username, password, setupCode } = request.body || {};
-      const cleanUser = typeof username === 'string' ? username.trim() : '';
-      if (!USERNAME_RE.test(cleanUser)) {
-        return response.status(400).json({ error: '用户名须为 3–40 位字母、数字、点、下划线或连字符（不得使用邮箱格式）。' });
-      }
-      if (cleanUser.includes('@')) {
-        return response.status(400).json({ error: '管理员账号使用独立用户名，请勿使用邮箱地址。' });
-      }
-      if (typeof password !== 'string' || password.length < 10 || password.length > 128) {
-        return response.status(400).json({ error: '管理员密码长度须为 10 至 128 位。' });
-      }
-      if (typeof setupCode !== 'string' || !/^\d{6}$/.test(setupCode.trim())) {
-        return response.status(400).json({ error: '请输入 6 位授权验证码。' });
-      }
+      const { code } = request.body || {};
+      const verify = await verifyAdminEmailCode(env, code, bfKey, bf.row);
+      if (verify.error) return response.status(verify.status).json({ error: verify.error });
 
-      const codeRes = await supabaseRest(
-        env,
-        `/rest/v1/gpaway_admin_setup_codes?approver_email=eq.${encodeURIComponent(ADMIN_APPROVER_EMAIL)}&consumed=eq.false&order=issued_at.desc&limit=1`
-      );
-      const latest = codeRes.ok ? (await codeRes.json())?.[0] : null;
-      if (!latest || latest.attempts >= 5 || Date.now() - new Date(latest.issued_at).getTime() > 5 * 60_000) {
-        await recordFailedLogin(env, bfKey, bf.row);
-        return response.status(400).json({ error: '验证码无效或已过期，请重新获取。' });
-      }
+      const admin = await getPrimaryAdmin(env);
+      if (!admin) return response.status(404).json({ error: '未找到管理员账号。' });
 
-      const expectedDigest = hmacSetupCode(setupCode.trim());
-      if (expectedDigest !== latest.digest) {
-        await supabaseRest(env, `/rest/v1/gpaway_admin_setup_codes?id=eq.${encodeURIComponent(latest.id)}`, {
-          method: 'PATCH',
-          body: { attempts: (latest.attempts || 0) + 1 }
-        }).catch(() => {});
-        await recordFailedLogin(env, bfKey, bf.row);
-        return response.status(400).json({ error: '验证码不正确。' });
-      }
-
-      await supabaseRest(env, `/rest/v1/gpaway_admin_setup_codes?id=eq.${encodeURIComponent(latest.id)}`, {
+      await clearFailedLogin(env, bfKey);
+      await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}`, {
         method: 'PATCH',
-        body: { consumed: true }
+        body: { last_login_at: new Date().toISOString() }
       }).catch(() => {});
 
-      const passwordHash = hashPassword(password);
-      const createRes = await supabaseRest(env, '/rest/v1/gpaway_admins', {
-        method: 'POST',
-        headers: { Prefer: 'return=representation' },
-        body: {
-          username: cleanUser,
-          password_hash: passwordHash,
-          verified_approver_email: ADMIN_APPROVER_EMAIL
-        }
-      });
-      if (createRes.status === 409) {
-        return response.status(409).json({ error: '该管理员用户名已被占用，请更换其他用户名。' });
+      const sessionToken = await createAdminSession(env, admin);
+      setAdminSessionCookie(response, sessionToken);
+      return response.json({ ok: true, admin: { username: admin.username } });
+    }
+
+    if (request.method === 'POST' && action === 'reset-password') {
+      const bfKey = `reset-pwd:${clientIp}`;
+      const bf = await checkBruteForce(env, bfKey);
+      if (bf.blocked) {
+        return response.status(429).json({ error: `尝试次数过多，请 ${bf.minutes} 分钟后再试。` });
       }
-      if (!createRes.ok) throw new Error('Admin creation failed');
-      const admin = (await createRes.json())?.[0];
+      const { code, newPassword } = request.body || {};
+      if (typeof newPassword !== 'string' || newPassword.length < 10 || newPassword.length > 128) {
+        return response.status(400).json({ error: '新密码长度须为 10 至 128 位。' });
+      }
+      const verify = await verifyAdminEmailCode(env, code, bfKey, bf.row);
+      if (verify.error) return response.status(verify.status).json({ error: verify.error });
+
+      const admin = await getPrimaryAdmin(env);
+      if (!admin) return response.status(404).json({ error: '未找到管理员账号。' });
+
+      const passwordHash = hashPassword(newPassword);
+      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}`, {
+        method: 'PATCH',
+        body: { password_hash: passwordHash, last_login_at: new Date().toISOString() }
+      });
+      if (!patchRes.ok) throw new Error('Password reset failed');
+
+      await supabaseRest(env, `/rest/v1/gpaway_admin_sessions?admin_id=eq.${encodeURIComponent(admin.id)}`, {
+        method: 'DELETE'
+      }).catch(() => {});
 
       await clearFailedLogin(env, bfKey);
       const sessionToken = await createAdminSession(env, admin);
       setAdminSessionCookie(response, sessionToken);
-      return response.status(201).json({ ok: true, admin: { username: admin.username } });
+      return response.json({ ok: true, admin: { username: admin.username } });
     }
 
     if (request.method === 'POST' && action === 'login') {
@@ -608,7 +638,6 @@ module.exports = async function adminHandler(request, response) {
       const susp = suspRes.ok ? (await suspRes.json())?.[0] || null : null;
       const logs = logsRes.ok ? await logsRes.json() : [];
 
-      /* 为缺少归属地的历史日志按去重 IP 解析精确到城市的中文位置，并顺带回写数据库 */
       const missingIps = Array.from(
         new Set(logs.filter(l => !l.location && l.ip_address).map(l => String(l.ip_address).trim()))
       ).slice(0, 15);
@@ -620,7 +649,6 @@ module.exports = async function adminHandler(request, response) {
             resolvedMap.set(ip, loc);
           })
         );
-        /* 后台静默回写归属地，不阻塞响应 */
         for (const l of logs) {
           if (!l.location && l.ip_address) {
             const loc = resolvedMap.get(String(l.ip_address).trim());
@@ -661,7 +689,7 @@ module.exports = async function adminHandler(request, response) {
           provider: formatProviderLabel(u),
           createdAtFormatted: u.created_at ? formatBeijingTime(u.created_at) : '—',
           lastSignInFormatted: u.last_sign_in_at ? formatBeijingTime(u.last_sign_in_at) : '尚未登录',
-          registerIp: regLog?.ipAddress || '未记录（日志上线前注册）',
+          registerIp: regLog?.ipAddress || '未记录',
           registerLocation: regLog?.location || '未记录',
           registerDevice: regLog?.device || '未记录',
           registerBrowser: regLog?.browser || '未记录',
@@ -708,6 +736,8 @@ module.exports = async function adminHandler(request, response) {
           return {
             id: u.id,
             email: u.email || '（无邮箱）',
+            provider: formatProviderLabel(u),
+            lastSignInFormatted: u.last_sign_in_at ? formatBeijingTime(u.last_sign_in_at) : '尚未登录',
             suspended: Boolean(susp),
             suspensionId: susp?.id || null
           };
@@ -982,6 +1012,24 @@ module.exports = async function adminHandler(request, response) {
         method: 'DELETE'
       });
       if (!delRes.ok) throw new Error('Delete appeal record failed');
+      return response.json({ ok: true });
+    }
+
+    if (request.method === 'POST' && action === 'delete-export-record') {
+      const { exportId } = request.body || {};
+      if (typeof exportId !== 'string' || !UUID_RE.test(exportId)) {
+        return response.status(400).json({ error: '无效的导出记录编号。' });
+      }
+      const lookup = await supabaseRest(env, `/rest/v1/gpaway_export_requests?id=eq.${encodeURIComponent(exportId)}&limit=1`);
+      const exp = lookup.ok ? (await lookup.json())?.[0] : null;
+      if (!exp) return response.status(404).json({ error: '该导出记录不存在或已被删除。' });
+      if (exp.handled_status !== 'processed') {
+        return response.status(409).json({ error: '仅已处理的导出记录允许手动删除。' });
+      }
+      const delRes = await supabaseRest(env, `/rest/v1/gpaway_export_requests?id=eq.${encodeURIComponent(exportId)}`, {
+        method: 'DELETE'
+      });
+      if (!delRes.ok) throw new Error('Delete export record failed');
       return response.json({ ok: true });
     }
 
