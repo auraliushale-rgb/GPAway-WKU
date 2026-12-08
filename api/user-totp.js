@@ -3,8 +3,8 @@
  * 支持：
  * - 查询绑定状态与验证器列表（GET ?action=status）
  * - 发送邮箱验证码（POST action=send-code，支持 bind / disable / login_fallback）
- * - 初始化绑定生成二维码（POST action=init-bind，需先通过邮箱验证）
- * - 确认绑定新验证器（POST action=confirm-bind，支持多验证器共存并默认自动开启登录动态验证）
+ * - 初始化绑定生成二维码（POST action=init-bind，需先通过邮箱验证，不允许自定义名称）
+ * - 确认绑定新验证器（POST action=confirm-bind，自动记录客户端机型并默认开启登录动态验证）
  * - 开启登录动态验证（POST action=enable，无需邮箱验证）
  * - 关闭登录动态验证（POST action=disable，优先动态验证码，不可用时支持邮箱验证码且不重置）
  * - 移除已绑定验证器（POST action=remove）
@@ -34,6 +34,51 @@ const {
 
 const ALLOWED_PURPOSES = new Set(['bind', 'disable', 'login_fallback']);
 const MAX_AUTHENTICATORS = 10;
+
+/**
+ * 从请求头（Sec-CH-UA-Model / Sec-CH-UA-Platform / User-Agent）自动识别客户端机型与浏览器名称。
+ * @param {object} request HTTP 请求对象
+ * @returns {string} 客户端机型展示名称（如 iPhone · Safari / Mac · Chrome / Android 机型）
+ */
+function detectClientDeviceLabel(request) {
+  const ua = String(request?.headers?.['user-agent'] || '');
+  const chModel = String(request?.headers?.['sec-ch-ua-model'] || '').replace(/^"|"$/g, '').trim();
+
+  let device = '未知设备';
+  if (/iPhone/i.test(ua)) {
+    device = 'iPhone';
+  } else if (/iPad/i.test(ua)) {
+    device = 'iPad';
+  } else if (/Android/i.test(ua)) {
+    const modelMatch = ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build\/|\))/i);
+    const model = chModel || (modelMatch ? modelMatch[1].trim() : '');
+    if (model && model !== 'K' && model.length <= 32) {
+      device = `Android (${model})`;
+    } else {
+      device = /Mobile/i.test(ua) ? 'Android 手机' : 'Android 平板';
+    }
+  } else if (/Macintosh|Mac OS X/i.test(ua)) {
+    device = 'Mac';
+  } else if (/Windows NT 10\.0/i.test(ua)) {
+    device = 'Windows 电脑';
+  } else if (/Windows/i.test(ua)) {
+    device = 'Windows 电脑';
+  } else if (/CrOS/i.test(ua)) {
+    device = 'Chromebook';
+  } else if (/Linux/i.test(ua)) {
+    device = 'Linux 设备';
+  }
+
+  let browser = '';
+  if (/MicroMessenger/i.test(ua)) browser = '微信';
+  else if (/EdgA?|EdgiOS/i.test(ua)) browser = 'Edge';
+  else if (/Firefox|FxiOS/i.test(ua)) browser = 'Firefox';
+  else if (/CriOS/i.test(ua)) browser = 'Chrome';
+  else if (/Chrome/i.test(ua) && !/Chromium/i.test(ua)) browser = 'Chrome';
+  else if (/Safari/i.test(ua)) browser = 'Safari';
+
+  return browser ? `${device} · ${browser}` : device;
+}
 
 /**
  * 计算用户动态验证器 6 位邮箱验证码的 HMAC-SHA256 摘要，避免明文存库。
@@ -256,9 +301,9 @@ module.exports = async function userTotpHandler(request, response) {
       return response.json({ ok: true });
     }
 
-    // 3. 初始化绑定新验证器（必须先通过邮箱验证码核验）
+    // 3. 初始化绑定新验证器（必须先通过邮箱验证码核验，自动记录客户端机型，不允许自定义名称）
     if (action === 'init-bind') {
-      const { emailCode, label } = request.body || {};
+      const { emailCode } = request.body || {};
       const existingRow = await getUserTotpRow(env, user.id);
       const entries = getNormalizedEntries(existingRow);
       if (entries.length >= MAX_AUTHENTICATORS) {
@@ -270,7 +315,7 @@ module.exports = async function userTotpHandler(request, response) {
         return response.status(codeCheck.status).json({ error: codeCheck.error });
       }
 
-      const cleanLabel = String(label || '').trim().slice(0, 48) || '动态验证器';
+      const deviceLabel = detectClientDeviceLabel(request);
       const plainSecret = generateTotpSecret();
       const encryptedSecret = encryptTotpSecret(plainSecret);
       const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
@@ -283,7 +328,7 @@ module.exports = async function userTotpHandler(request, response) {
           enabled: Boolean(existingRow?.enabled),
           totp_secrets: entries,
           pending_secret: encryptedSecret,
-          pending_label: `other|${cleanLabel}`,
+          pending_label: `device|${deviceLabel}`,
           pending_expires_at: expiresAt,
           updated_at: new Date().toISOString()
         }
@@ -306,12 +351,11 @@ module.exports = async function userTotpHandler(request, response) {
         ok: true,
         secret: plainSecret,
         qrSvg,
-        provider: 'other',
-        label: cleanLabel
+        label: deviceLabel
       });
     }
 
-    // 4. 确认绑定新验证器（追加至共存列表并默认自动开启登录动态验证，完成后发通知邮件）
+    // 4. 确认绑定新验证器（以客户端机型命名，追加至共存列表并默认自动开启登录动态验证，完成后发通知邮件）
     if (action === 'confirm-bind') {
       const { totpCode } = request.body || {};
       const row = await getUserTotpRow(env, user.id);
@@ -327,14 +371,13 @@ module.exports = async function userTotpHandler(request, response) {
         return response.status(400).json({ error: '6 位动态验证码不正确，请确认手机时间已同步后重试。' });
       }
 
-      const [providerPart, ...labelParts] = String(row.pending_label || 'other|动态验证器').split('|');
-      const finalLabel = labelParts.join('|').trim() || '动态验证器';
+      const finalLabel = detectClientDeviceLabel(request);
       const nowIso = new Date().toISOString();
       const entries = getNormalizedEntries(row);
       entries.push({
         id: randomUUID(),
         label: finalLabel,
-        provider: providerPart || 'other',
+        provider: 'device',
         secret: row.pending_secret,
         last_step: check.step,
         created_at: nowIso
@@ -504,7 +547,7 @@ module.exports = async function userTotpHandler(request, response) {
           enabled: true,
           totp_secrets: entries,
           pending_secret: encryptedSecret,
-          pending_label: 'rebind|新动态验证器',
+          pending_label: `rebind|${detectClientDeviceLabel(request)}`,
           pending_expires_at: expiresAt,
           updated_at: new Date().toISOString()
         }
@@ -530,7 +573,7 @@ module.exports = async function userTotpHandler(request, response) {
       });
     }
 
-    // 10. 登录页确认重绑新动态验证器 -> 重置完毕后才发送「已绑定新的动态验证器」安全通知邮件
+    // 10. 登录页确认重绑新动态验证器 -> 自动记录客户端机型，重置完毕后才发送「已绑定新的动态验证器」邮件
     if (action === 'confirm-rebind-login') {
       const { totpCode } = request.body || {};
       const row = await getUserTotpRow(env, user.id);
@@ -547,10 +590,11 @@ module.exports = async function userTotpHandler(request, response) {
       }
 
       const nowIso = new Date().toISOString();
+      const deviceLabel = detectClientDeviceLabel(request);
       const nextEntries = [{
         id: randomUUID(),
-        label: '新动态验证器',
-        provider: 'other',
+        label: deviceLabel,
+        provider: 'device',
         secret: row.pending_secret,
         last_step: check.step,
         created_at: nowIso
@@ -573,7 +617,7 @@ module.exports = async function userTotpHandler(request, response) {
       await sendUserTotpEmail({
         to: user.email,
         subject: '已绑定新的动态验证器',
-        html: renderUserTotpBoundNoticeEmail(user.email, '新动态验证器（登录重置）', formatBeijingTime(nowIso))
+        html: renderUserTotpBoundNoticeEmail(user.email, deviceLabel, formatBeijingTime(nowIso))
       }).catch(() => {});
 
       return response.json({

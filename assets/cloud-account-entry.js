@@ -150,6 +150,45 @@ async function recordServerConsent() {
   if (error) throw error;
 }
 
+/** 检查已认证会话是否开启了动态验证器，若已开启则在登录页原位完成二次核验。 */
+async function enforceTotpIfEnabled(user, session, revealAuthBeforePrompt = false) {
+  const token = session?.access_token;
+  if (!token) return true;
+  let needTotp = false;
+  try {
+    const res = await fetch('/api/user-totp?action=status', {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    if (res.ok) {
+      const info = await res.json();
+      if (info?.ok) window.__gpawayHydrateUserTotp?.(info);
+      needTotp = Boolean(info?.enabled);
+    }
+  } catch {}
+
+  if (!needTotp || typeof window.__gpawayPromptTotpChallenge !== 'function') {
+    sessionStorage.removeItem(pending2faKey);
+    return true;
+  }
+
+  clearSharedCookie('gpaway_at');
+  if (revealAuthBeforePrompt) {
+    window.__gpawaySetAuthBootLoading?.(false);
+    window.__gpawayRevealAuthPage?.();
+  }
+  const verified = await window.__gpawayPromptTotpChallenge(user?.email || '', token);
+  sessionStorage.removeItem(pending2faKey);
+  if (!verified) {
+    window.__gpawayFinishTotpPanel?.();
+    await client.auth.signOut({ scope: 'local' }).catch(() => {});
+    clearSharedCookie('gpaway_at');
+    return false;
+  }
+  return true;
+}
+
 /** 完成登录后核验暂停状态与协议版本，并加载云端个人资料、学业数据与动态验证器状态。 */
 async function attach(user, session) {
   if (!user || active?.id === user.id) return;
@@ -163,7 +202,6 @@ async function attach(user, session) {
 
   recordLoginEvent(user);
 
-  // 并行预拉取动态验证器状态，确保进入设置页首帧即显示正确开关与验证器列表，零延迟
   const totpPrefetch = activeSession?.access_token
     ? fetch('/api/user-totp?action=status', {
         method: 'GET',
@@ -301,9 +339,10 @@ function readGoogleCallback() {
   return { code, verifier: request.verifier, nonce: request.nonce, returnTo };
 }
 
-/** 调用 /api/google-exchange 兑换 id_token 并完成 Supabase 登录。 */
+/** 调用 /api/google-exchange 兑换 id_token、完成动态验证器二次核验（若已开启）并进入系统。 */
 async function finishGoogleLogin(callback) {
   if (!callback.code) throw new Error('登录失败');
+  sessionStorage.setItem(pending2faKey, '1');
   const response = await fetch('/api/google-exchange', {
     method: 'POST',
     credentials: 'include',
@@ -311,14 +350,25 @@ async function finishGoogleLogin(callback) {
     body: JSON.stringify({ code: callback.code, verifier: callback.verifier }),
     signal: AbortSignal.timeout(16000)
   });
-  if (!response.ok) throw new Error('登录失败');
+  if (!response.ok) {
+    sessionStorage.removeItem(pending2faKey);
+    throw new Error('登录失败');
+  }
   const { idToken } = await response.json();
   const { data, error } = await client.auth.signInWithIdToken({
     provider: 'google',
     token: idToken,
     nonce: callback.nonce
   });
-  if (error || !data?.user) throw error || new Error('登录失败');
+  if (error || !data?.user || !data?.session) {
+    sessionStorage.removeItem(pending2faKey);
+    throw error || new Error('登录失败');
+  }
+
+  // Google 登录回来后同样校验是否已开启登录动态验证
+  const passed = await enforceTotpIfEnabled(data.user, data.session, true);
+  if (!passed) return;
+
   if (data.session) syncSessionCookie(data.session);
   recordLoginEvent(data.user);
   if (callback.returnTo) {
@@ -462,34 +512,8 @@ async function initialize() {
         sessionStorage.removeItem(pending2faKey);
         throw error || new Error('登录失败');
       }
-      let needTotp = false;
-      try {
-        const res = await fetch('/api/user-totp?action=status', {
-          method: 'GET',
-          credentials: 'include',
-          headers: { Authorization: 'Bearer ' + data.session.access_token }
-        });
-        if (res.ok) {
-          const info = await res.json();
-          if (info?.ok) window.__gpawayHydrateUserTotp?.(info);
-          needTotp = Boolean(info?.enabled);
-        }
-      } catch {}
-
-      if (needTotp && typeof window.__gpawayPromptTotpChallenge === 'function') {
-        clearSharedCookie('gpaway_at');
-        const verified = await window.__gpawayPromptTotpChallenge(email, data.session.access_token);
-        sessionStorage.removeItem(pending2faKey);
-        if (!verified) {
-          window.__gpawayFinishTotpPanel?.();
-          await client.auth.signOut({ scope: 'local' }).catch(() => {});
-          clearSharedCookie('gpaway_at');
-          return;
-        }
-      } else {
-        sessionStorage.removeItem(pending2faKey);
-      }
-
+      const passed = await enforceTotpIfEnabled(data.user, data.session, false);
+      if (!passed) return;
       await attach(data.user, data.session);
     },
     saveProfile(profile) {

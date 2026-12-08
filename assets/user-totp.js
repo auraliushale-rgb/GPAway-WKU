@@ -1,7 +1,7 @@
 /**
  * GPAway 用户端动态验证器（TOTP 2FA）前端交互模块
- * 1. 主站「设置」页：极简卡片（首帧直接从会话缓存/登录预拉取数据同步渲染，零延迟无跳变；添加验证器默认自动开启登录动态验证；关闭优先动态验证码，不可用再改用邮箱验证码且不重置）。
- * 2. 主站「登录」页：密码通过后原位平滑切换为动态验证码输入框；验证器不可用时通过邮箱验证码核验并重新设置动态验证器二维码后再直接进入平台。
+ * 1. 主站「设置」页：极简卡片（首帧直接从会话缓存/登录预拉取数据同步渲染，零延迟无跳变；添加验证器仅需邮箱验证并自动显示添加客户端机型，默认自动开启登录动态验证；关闭优先动态验证码，不可用再改用邮箱验证码且不重置）。
+ * 2. 主站「登录」页：邮箱密码与 Google 登录通过后若已开启 2FA，均原位切换为动态验证码输入框；验证器不可用时通过邮箱验证码核验并重新设置动态验证器二维码后再直接进入平台。
  */
 (function () {
   const CACHE_KEY = 'gpaway.totp-cache.v1';
@@ -117,7 +117,7 @@
   };
 
   /**
-   * 在主站登录卡片内原位展示动态验证码核验界面（密码验证通过后由 cloud-account-entry.js 调用）。
+   * 在主站登录卡片内原位展示动态验证码核验界面（密码登录或 Google 登录通过后调用）。
    * @param {string} email 当前登录邮箱
    * @param {string} accessToken 临时会话访问令牌
    * @returns {Promise<boolean>} 验证通过返回 true
@@ -388,11 +388,10 @@
     applyTotpState(data, true);
   };
 
-  /** 退出登录时清理动态验证器会话缓存。 */
+  /** 退出登录时仅清理会话缓存，不在设置页仍可见（如退出弹窗背后）时把开关视觉置为关闭。 */
   window.__gpawayClearUserTotpCache = function clearUserTotpCache() {
     try { sessionStorage.removeItem(CACHE_KEY); } catch {}
     totpState = { enabled: false, count: 0, authenticators: [] };
-    renderTotpCard(true);
   };
 
   /** 确保设置页中的「动态验证器」管理卡片与弹窗 DOM 已挂载，并同步按缓存首帧渲染。 */
@@ -436,14 +435,10 @@
             <button type="button" id="gp-totp-dlg-close" class="button secondary">关闭</button>
           </header>
 
-          <!-- 模式 A：添加动态验证器（步骤 1 邮箱验证 -> 步骤 2 扫码确认，完成后自动开启） -->
+          <!-- 模式 A：添加动态验证器（不允许自定义名称，直接邮箱验证 -> 扫码确认，自动记录客户端机型） -->
           <div id="gp-totp-bind-view">
             <div id="gp-totp-bind-step1" class="gp-totp-step">
               <p class="gp-totp-hint">支持 Okta Verify、Google Authenticator、Microsoft Authenticator 等动态验证器。</p>
-              <label class="auth-field gp-totp-field">
-                <span>验证器名称</span>
-                <input id="gp-bind-label" type="text" maxlength="40" placeholder="例如：我的 iPhone · Okta Verify">
-              </label>
               <label class="auth-field gp-totp-field">
                 <span>邮箱验证码</span>
                 <div class="gp-totp-code-row">
@@ -625,7 +620,6 @@
       disableView.hidden = true;
       dlg.querySelector('#gp-totp-bind-step1').hidden = false;
       dlg.querySelector('#gp-totp-bind-step2').hidden = true;
-      dlg.querySelector('#gp-bind-label').value = '';
       dlg.querySelector('#gp-bind-email-code').value = '';
       dlg.querySelector('#gp-bind-totp-code').value = '';
       dlg.querySelector('#gp-bind-err1').textContent = '';
@@ -693,7 +687,6 @@
 
     bindNextBtn.addEventListener('click', async () => {
       const emailCode = dlg.querySelector('#gp-bind-email-code').value.replace(/\s+/g, '');
-      const customLabel = dlg.querySelector('#gp-bind-label').value.trim();
       if (!/^\d{6}$/.test(emailCode)) {
         bindErr1.textContent = '请输入 6 位数字邮箱验证码。';
         bindErr1.classList.add('is-visible');
@@ -703,12 +696,7 @@
       bindErr1.classList.remove('is-visible');
       setBtnBusy(bindNextBtn, true);
       try {
-        const data = await totpApi('POST', {
-          action: 'init-bind',
-          emailCode,
-          provider: 'other',
-          label: customLabel || '动态验证器'
-        });
+        const data = await totpApi('POST', { action: 'init-bind', emailCode });
         dlg.querySelector('#gp-bind-qr').innerHTML = data.qrSvg;
         dlg.querySelector('#gp-bind-secret').textContent = data.secret;
         dlg.querySelector('#gp-totp-bind-step1').hidden = true;
@@ -830,7 +818,7 @@
     });
   }
 
-  /** 监听主站进入设置页面或登录状态变化，自动挂载并静默刷新动态验证器卡片。 */
+  /** 监听主站进入设置页面或退出隐藏主界面时的状态同步。 */
   function initSettingsObserver() {
     ensureSettingsTotpUi();
     const settingsPage = document.getElementById('settings-page');
@@ -842,6 +830,15 @@
           void refreshTotpStatus();
         }
       }).observe(settingsPage, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    // 仅当整个主界面真正隐藏（已完全退出到登录页）后才静默重置设置卡片 DOM
+    const appShell = document.getElementById('app-shell');
+    if (appShell) {
+      new MutationObserver(() => {
+        if (appShell.hidden) {
+          renderTotpCard(true);
+        }
+      }).observe(appShell, { attributes: true, attributeFilter: ['hidden'] });
     }
     window.__gpawayRefreshUserTotp = refreshTotpStatus;
   }
