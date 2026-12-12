@@ -704,7 +704,6 @@ module.exports = { referenceRules, initialState, importProgress }
   }
   const store = ((require, wx) => {
     const module = { exports: {} }
-    const plan = require('../data/plan')
 const { parseRules } = require('./rules')
 const KEY = 'gpaway.v1'
 const statuses = ['未修', '在修', '已完成']
@@ -850,7 +849,7 @@ function decode(source, persistRepair) {
 
 module.exports = { statuses, creditOptions, getRecord, load, save, decode, clearCourseGrade, canEditCourseIdentity, isPlannedElective }
     return module.exports
-  })((name => name === '../data/plan' ? plan : rules), storage)
+  })(() => rules, storage)
   const readRecord = store.getRecord
   const hasCourseGrade = record =>
     [record.score, record.letterGrade, record.grade].some(value => typeof value === 'string' && value.trim() !== '')

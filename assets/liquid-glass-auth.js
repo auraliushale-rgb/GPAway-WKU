@@ -502,7 +502,6 @@
     const agreeReveal = document.getElementById('auth-agree-reveal');
     const agreeCheck = document.getElementById('auth-agree-check');
     const openAgreeBtn = document.getElementById('open-agreement-btn');
-    const agreeStatus = document.getElementById('auth-agree-status');
     const agreeDialog = document.getElementById('agreement-dialog');
     const agreeForm = document.getElementById('agreement-form');
     const agreeConfirmBtn = document.getElementById('agreement-confirm-btn');
@@ -1552,7 +1551,6 @@
 
     function setMode(nextMode) {
       const changed = mode !== nextMode;
-      const mobile = window.matchMedia('(max-width: 760px)').matches;
       mode = nextMode;
       tabsWrap.dataset.mode = mode;
       tabButtons.forEach(btn => btn.setAttribute('aria-selected', String(btn.dataset.authMode === mode)));
@@ -2689,8 +2687,6 @@
        ======================================================================== */
     const openKwBtn = document.getElementById('open-keanwise-sync');
     const openCnBtn = document.getElementById('open-china-sync');
-    const kwExtBadge = document.getElementById('kw-ext-badge');
-    const cnExtBadge = document.getElementById('cn-ext-badge');
     const kwDialog = document.getElementById('keanwise-dialog');
     const kwKicker = document.getElementById('kw-kicker');
     const kwSourceLabel = document.getElementById('kw-source-label');
@@ -2961,13 +2957,11 @@
     const mSysBtns = Array.from(document.querySelectorAll('[data-m-sys]'));
     const mUsWrap = document.getElementById('m-us-subpills-wrap');
     const mViewBtns = Array.from(document.querySelectorAll('[data-m-view]'));
-    const mCoursesNav = document.getElementById('mobile-courses-nav');
 
     let lastMobileCourseSys = 'US';
     let lastMobileUsView = 'registered';
 
     function syncMobileNavState() {
-      const homeVisible = !document.getElementById('home-page')?.hidden;
       const coursesVisible = !document.getElementById('courses-page')?.hidden;
       const settingsVisible = !document.getElementById('settings-page')?.hidden;
       const activeTab = coursesVisible ? 'courses' : (settingsVisible ? 'settings' : 'home');
