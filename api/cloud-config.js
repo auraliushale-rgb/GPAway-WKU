@@ -1,12 +1,8 @@
-const { applyCors } = require('./_lib/supabase');
+const { methodResponseStatus } = require('./_lib/supabase');
 
 module.exports = function cloudConfig(request, response) {
-  applyCors(request, response, 'GET, OPTIONS');
-  if (request.method === 'OPTIONS') return response.status(204).end();
-  if (request.method !== 'GET') {
-    response.setHeader('Allow', 'GET, OPTIONS');
-    return response.status(405).end();
-  }
+  const methodStatus = methodResponseStatus(request, response, 'GET');
+  if (methodStatus) return response.status(methodStatus).end();
   const url = process.env.GPAWAY_SUPABASE_URL;
   const key = process.env.GPAWAY_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key?.startsWith('sb_publishable_')) return response.status(404).end();

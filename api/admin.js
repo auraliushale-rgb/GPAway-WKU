@@ -1,4 +1,4 @@
-const { applyCors, getSupabaseEnv, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
+const { methodResponseStatus, getSupabaseEnv, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
 const { DEFAULT_TEMPLATES, sendAutomatedEmail, sendRawTransactionalEmail } = require('./_lib/email');
 const {
   ADMIN_APPROVER_EMAIL,
@@ -19,12 +19,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,40}$/;
 
 module.exports = async function adminHandler(request, response) {
-  applyCors(request, response, 'GET, POST, OPTIONS');
-  if (request.method === 'OPTIONS') return response.status(204).end();
-  if (!['GET', 'POST'].includes(request.method)) {
-    response.setHeader('Allow', 'GET, POST, OPTIONS');
-    return response.status(405).end();
-  }
+  const methodStatus = methodResponseStatus(request, response, 'GET', 'POST');
+  if (methodStatus) return response.status(methodStatus).end();
 
   const env = getSupabaseEnv();
   if (!env) return response.status(503).json({ error: '管理员服务配置未就绪。' });

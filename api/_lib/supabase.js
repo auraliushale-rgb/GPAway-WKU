@@ -33,6 +33,16 @@ function applyCors(request, response, methods = 'GET, POST, OPTIONS') {
   response.setHeader('Access-Control-Allow-Methods', methods);
 }
 
+// Keep preflight and Allow headers in sync with the methods accepted by each route.
+function methodResponseStatus(request, response, ...methods) {
+  const allow = [...methods, 'OPTIONS'].join(', ');
+  applyCors(request, response, allow);
+  if (request.method === 'OPTIONS') return 204;
+  if (methods.includes(request.method)) return null;
+  response.setHeader('Allow', allow);
+  return 405;
+}
+
 function parseCookies(cookieHeader) {
   const result = {};
   if (!cookieHeader || typeof cookieHeader !== 'string') return result;
@@ -128,6 +138,7 @@ module.exports = {
   ALLOWED_HOSTS,
   isAllowedOrigin,
   applyCors,
+  methodResponseStatus,
   parseCookies,
   getSupabaseEnv,
   getAuthenticatedUser,

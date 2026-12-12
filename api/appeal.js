@@ -1,13 +1,9 @@
-const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { methodResponseStatus, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { sendAutomatedEmail } = require('./_lib/email');
 
 module.exports = async function appealHandler(request, response) {
-  applyCors(request, response, 'GET, POST, OPTIONS');
-  if (request.method === 'OPTIONS') return response.status(204).end();
-  if (!['GET', 'POST'].includes(request.method)) {
-    response.setHeader('Allow', 'GET, POST, OPTIONS');
-    return response.status(405).end();
-  }
+  const methodStatus = methodResponseStatus(request, response, 'GET', 'POST');
+  if (methodStatus) return response.status(methodStatus).end();
 
   const authResult = await getAuthenticatedUser(request);
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });

@@ -1,5 +1,5 @@
 const { createHmac, randomInt } = require('node:crypto');
-const { applyCors, parseCookies, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { methodResponseStatus, parseCookies, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { sendAutomatedEmail, sendRawTransactionalEmail } = require('./_lib/email');
 
 const BUCKET = 'gpaway-exports';
@@ -76,12 +76,8 @@ async function cleanupUserExportFiles(env, userId) {
 }
 
 module.exports = async function deleteAccountHandler(request, response) {
-  applyCors(request, response, 'POST, OPTIONS');
-  if (request.method === 'OPTIONS') return response.status(204).end();
-  if (request.method !== 'POST') {
-    response.setHeader('Allow', 'POST, OPTIONS');
-    return response.status(405).end();
-  }
+  const methodStatus = methodResponseStatus(request, response, 'POST');
+  if (methodStatus) return response.status(methodStatus).end();
 
   const secret = process.env.GPAWAY_SUSPENDED_CODE_SECRET;
   const mailKey = process.env.GPAWAY_RESEND_API_KEY;

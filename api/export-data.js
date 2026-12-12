@@ -1,4 +1,4 @@
-const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { methodResponseStatus, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { sendAutomatedEmail } = require('./_lib/email');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -94,12 +94,8 @@ async function generateExportArchive(env, exportRow, user) {
 }
 
 module.exports = async function exportDataHandler(request, response) {
-  applyCors(request, response, 'GET, POST, OPTIONS');
-  if (request.method === 'OPTIONS') return response.status(204).end();
-  if (!['GET', 'POST'].includes(request.method)) {
-    response.setHeader('Allow', 'GET, POST, OPTIONS');
-    return response.status(405).end();
-  }
+  const methodStatus = methodResponseStatus(request, response, 'GET', 'POST');
+  if (methodStatus) return response.status(methodStatus).end();
 
   const authResult = await getAuthenticatedUser(request);
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });

@@ -1,12 +1,8 @@
-const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { methodResponseStatus, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 
 module.exports = async function accountStatus(request, response) {
-  applyCors(request, response, 'GET, OPTIONS');
-  if (request.method === 'OPTIONS') return response.status(204).end();
-  if (request.method !== 'GET') {
-    response.setHeader('Allow', 'GET, OPTIONS');
-    return response.status(405).end();
-  }
+  const methodStatus = methodResponseStatus(request, response, 'GET');
+  if (methodStatus) return response.status(methodStatus).end();
 
   const authResult = await getAuthenticatedUser(request);
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
