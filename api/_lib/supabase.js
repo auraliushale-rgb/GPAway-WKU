@@ -13,9 +13,10 @@ function isAllowedOrigin(origin) {
   if (!origin) return false;
   try {
     const parsed = new URL(origin);
+    if (parsed.protocol !== 'https:' || parsed.origin !== origin || parsed.port) return false;
     if (ALLOWED_HOSTS.has(parsed.hostname)) return true;
-    if (parsed.hostname.endsWith('.vercel.app') && parsed.hostname.includes('gpaway')) return true;
-    return false;
+    const deployments = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL];
+    return deployments.includes(parsed.hostname);
   } catch {
     return false;
   }

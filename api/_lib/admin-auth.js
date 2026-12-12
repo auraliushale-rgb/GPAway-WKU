@@ -16,7 +16,7 @@ function hashPassword(password) {
 function verifyPassword(password, storedHash) {
   if (typeof storedHash !== 'string' || !storedHash.startsWith('scrypt$')) return false;
   const parts = storedHash.split('$');
-  if (parts.length !== 3) return false;
+  if (parts.length !== 3 || !/^[a-f0-9]{128}$/i.test(parts[2])) return false;
   const [, salt, hex] = parts;
   const derived = scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1 });
   const expected = Buffer.from(hex, 'hex');
