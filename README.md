@@ -1,10 +1,12 @@
-# GPAway · 温州肯恩大学个人四年学业管理系统
+# GPAway · 温州肯恩大学学业规划与 GPA 管理
 
-GPAway 是面向温州肯恩大学（WKU）学生的非官方学业管理与 GPA 计算工具。站内收录 21 个本科专业及方向的四年培养计划、20 项辅修要求，支持电脑、iPad 和手机。
+面向温州肯恩大学（WKU）学生的非官方学业规划工具，收录 21 个本科专业及方向和 20 项辅修要求，支持四年课程规划、成绩追踪、GPA 计算与云端同步。
+
+[访问主站](https://gpaway.cn/) · [线上功能说明](docs/online-service.md) · [新版源码归档](https://github.com/auraliushale-rgb/GPAway-WKU/tree/archive/production-20261212)
 
 ## 版本与运行
 
-线上站点为 [GPAway](https://gpaway.cn/)。当前仓库基于 `feature/compliance-subdomains` 的历史快照，线上隐私门户、动态验证器等后续代码未完整合入。部署前请先对齐生产源文件。
+当前仓库基于 `feature/compliance-subdomains` 的历史快照，线上隐私门户、动态验证器等后续代码未完整合入。新版归档仅包含已核对的文件，不能单独部署。
 
 使用 Node.js 24 和 npm 10（本次验证环境）。从干净检出执行以下命令。
 
