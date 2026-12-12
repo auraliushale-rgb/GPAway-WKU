@@ -1,0 +1,550 @@
+[
+  {
+    "file": ".gitignore",
+    "sha": "3ca0e72fdfd533e411cc95dc9c91c5ec59661f95"
+  },
+  {
+    "file": ".well-known/microsoft-identity-association.json",
+    "sha": "0ba756a0ff6b184dff0b3a61f8f6487894246129"
+  },
+  {
+    "file": "README.md",
+    "sha": "d280d5838419f75a5a63373254f1ae7e6b865fcd"
+  },
+  {
+    "file": "admin.html",
+    "sha": "6da1fe42df48ada611d9a668194a518650bdeabe"
+  },
+  {
+    "file": "api/_lib/admin-auth.js",
+    "sha": "ba50ddb4354fc36662848b7d2e353adc64c35426"
+  },
+  {
+    "file": "api/_lib/email.js",
+    "sha": "e8c3a2364d392d5865fca1da0d5ddef169788229"
+  },
+  {
+    "file": "api/_lib/legal-defaults.json",
+    "sha": "d65d36b9993078d9e85873b2591d2544f6101da1"
+  },
+  {
+    "file": "api/_lib/privacy-verification.js",
+    "sha": "adcc10a209937bff8d3926e2113c2f0845de3d57"
+  },
+  {
+    "file": "api/_lib/supabase.js",
+    "sha": "c39ffd54669a395567ca1300a1cfd2657e7c80c2"
+  },
+  {
+    "file": "api/_lib/totp.js",
+    "sha": "2199912c339251997e98b34561fabd8be764d6d0"
+  },
+  {
+    "file": "api/_lib/user-totp-email.js",
+    "sha": "5077a03aca5281e4cd1702574721806d5a4a99f0"
+  },
+  {
+    "file": "api/account-login-log.js",
+    "sha": "913173216e5a9337ff4c6253de4527dff0608768"
+  },
+  {
+    "file": "api/account-status.js",
+    "sha": "d27eeef3ca5c6a107bb20b41e3a6a26404e1826b"
+  },
+  {
+    "file": "api/admin-authenticators.js",
+    "sha": "2974098f298be35eb626c6a798025b4a185b60aa"
+  },
+  {
+    "file": "api/admin.js",
+    "sha": "b9153f34a50fa9344abc0a719cefdd003564b6f4"
+  },
+  {
+    "file": "api/appeal.js",
+    "sha": "dfbc4de2bdb28675559b7f9c27be7808a4117bde"
+  },
+  {
+    "file": "api/cloud-config.js",
+    "sha": "dbca4a513fdb4c7e713d9342558affcc0149a759"
+  },
+  {
+    "file": "api/delete-account.js",
+    "sha": "11b1adaf1bd616543ba520e1847e86b99ac96453"
+  },
+  {
+    "file": "api/export-data.js",
+    "sha": "d331bd84e675d62f860f704f892790455114805b"
+  },
+  {
+    "file": "api/google-exchange.js",
+    "sha": "826c936c85addbb2b704f1cb2b04573607543f47"
+  },
+  {
+    "file": "api/legal-documents.js",
+    "sha": "7c0d34ed02d83755877ec0efdf63d09b0700d348"
+  },
+  {
+    "file": "api/major-change.js",
+    "sha": "dede7a9b681804389e012bcc064845f526d51cc9"
+  },
+  {
+    "file": "api/user-totp.js",
+    "sha": "3b4ec0c9840f26183d77cc8a2b04d2dcf16934bb"
+  },
+  {
+    "file": "appeal.html",
+    "sha": "f2433b7f15447b89bcb5e646901102a4aae57c71"
+  },
+  {
+    "file": "apple-touch-icon.png",
+    "sha": "837c31eefa7c9898acbf8cc313acf7e5bfc9f189"
+  },
+  {
+    "file": "assets/action-feedback.css",
+    "sha": "66644cc3e58cf9ec9eb81c4959172da621e20040"
+  },
+  {
+    "file": "assets/action-feedback.js",
+    "sha": "258e5462e32587ecd35b4ea87b466bf53ab29658"
+  },
+  {
+    "file": "assets/admin-authenticators.js",
+    "sha": "fc1b8281885c4b5269062815a6af61df070efe53"
+  },
+  {
+    "file": "assets/admin-legal.css",
+    "sha": "18f9d07f4468d841fe98eb009caa7642ce9f8ad4"
+  },
+  {
+    "file": "assets/admin-legal.js",
+    "sha": "014bbc223b0d59b73a3e5b1663cf0682f4d93c70"
+  },
+  {
+    "file": "assets/apple-sign-in.png",
+    "sha": "481fd9062db931509915632071acc62ed7dd3a9f"
+  },
+  {
+    "file": "assets/auth-sketch.js",
+    "sha": "f5033dbd04160e22c9d033ec8aefad0675edba7e"
+  },
+  {
+    "file": "assets/cloud-account-entry.js",
+    "sha": "06ad4424b8f361cc26da67aa651bf153e65ed63a"
+  },
+  {
+    "file": "assets/compliance-auth-patch.js",
+    "sha": "6ab74c734927b645c6b41e71231efe890b6ab138"
+  },
+  {
+    "file": "assets/compliance-overrides.css",
+    "sha": "0fd9221493a2c09f80228cde1bdfb06d6df9c36a"
+  },
+  {
+    "file": "assets/core-app.js",
+    "sha": "09afc99aa0c7c5042ddc85f9b42fe8af0bf466fd"
+  },
+  {
+    "file": "assets/fonts/NotoSerif-OFL.txt",
+    "sha": "3683c52ac0fc17cce7ba78937696f99f8bfb5c8f"
+  },
+  {
+    "file": "assets/fonts/Tinos-OFL.txt",
+    "sha": "95e9489e89427db790b1ee2fa7d16030f7e3e38d"
+  },
+  {
+    "file": "assets/fonts/noto-serif-sc-Bold.woff2",
+    "sha": "92cada4b9a9ceecb60203378472b5a5752ed0e6a"
+  },
+  {
+    "file": "assets/fonts/noto-serif-sc-Regular.woff2",
+    "sha": "c9ac781bad75b0f184c145b383d7c4eafb90685c"
+  },
+  {
+    "file": "assets/fonts/privacy-ui-zh.woff2",
+    "sha": "67be0de4479aabdfc7e2d1a9bd56e5b48c7c6468"
+  },
+  {
+    "file": "assets/fonts/tinos-Bold.woff2",
+    "sha": "77a32841f136c69fe634d44e3e1e950de61055b4"
+  },
+  {
+    "file": "assets/fonts/tinos-Regular.woff2",
+    "sha": "def4a5b3770d336fd4cfffade7cf005182b77b08"
+  },
+  {
+    "file": "assets/ge-catalog.js",
+    "sha": "e2c4404ffd0544af40f6f8ab1600890523ed3a82"
+  },
+  {
+    "file": "assets/glisse-ui.js",
+    "sha": "ac8acbbce4b69e1ec6c3d1c7c4c8d00829495f01"
+  },
+  {
+    "file": "assets/glisse-ui.jsx",
+    "sha": "a25872ca67f4ae7bfefb28777e2091180d05a936"
+  },
+  {
+    "file": "assets/google-sign-in.png",
+    "sha": "e7b1a1c27f04f583ba310b1bd64d5136a4938998"
+  },
+  {
+    "file": "assets/gpaway-email-wordmark.png",
+    "sha": "0e8acddb3161a3287fcd5e0250cb397cf909bab9"
+  },
+  {
+    "file": "assets/gpaway-logo.svg",
+    "sha": "d0ae5c393364c6d86d713bcd2d692640972426fd"
+  },
+  {
+    "file": "assets/legal-reader.js",
+    "sha": "11b684471f9d5190cd1ba03e56f76ff17220de79"
+  },
+  {
+    "file": "assets/liquid-glass-auth.js",
+    "sha": "06425616004c605946803650e65fb651972ac8ab"
+  },
+  {
+    "file": "assets/major-plans.js",
+    "sha": "2be8af5998f76fa855a6eb11221e6c8dcb3b8d43"
+  },
+  {
+    "file": "assets/minor-plans.js",
+    "sha": "000e1ea3c381a353ecab17857475e2157a536c0a"
+  },
+  {
+    "file": "assets/privacy-portal.css",
+    "sha": "04233b5cda2f936eb0560cd6226ba5201a80447f"
+  },
+  {
+    "file": "assets/public-terms.css",
+    "sha": "eca6c9d5d316d7e26d01c81a81977b8b60d8f501"
+  },
+  {
+    "file": "assets/styles.css",
+    "sha": "dc1fa14e7c590949b298d2f94058707a54e5b3f4"
+  },
+  {
+    "file": "assets/subpage-auth.js",
+    "sha": "162104baf1b0af12186b4cf2dd2e35dbb4c0c757"
+  },
+  {
+    "file": "assets/subpages.css",
+    "sha": "86c5d301807a140064afba049256f5270d867132"
+  },
+  {
+    "file": "assets/user-totp.js",
+    "sha": "a87e0e4a793514013c70835dac63b5fa883c4cf3"
+  },
+  {
+    "file": "docs/Finance-4Year-Plan.pdf",
+    "sha": "5d92e8b0d9c01055ac633884092f00a6dd846c7a"
+  },
+  {
+    "file": "docs/Minor-Accounting.pdf",
+    "sha": "9fd778be8f427e4ebbd2b45a5d9cd9f7d2edd062"
+  },
+  {
+    "file": "docs/Minor-Art-History.pdf",
+    "sha": "022737a65969621afdf18d6a21f0bed0fc582f8b"
+  },
+  {
+    "file": "docs/Minor-Bioinformatics.pdf",
+    "sha": "2e990bc1aa895b434f294e3af262b861858520f9"
+  },
+  {
+    "file": "docs/Minor-Biology.pdf",
+    "sha": "e6644b09d6fa69d9ef6c6a714387ed6f3351510c"
+  },
+  {
+    "file": "docs/Minor-Chemistry.pdf",
+    "sha": "05d861c4c7e8d00fd5a9a83a7bf7cba259ba8a57"
+  },
+  {
+    "file": "docs/Minor-Communication.pdf",
+    "sha": "c31e3e5cba3c531fa15d0c9bd4ab7bf59adfa040"
+  },
+  {
+    "file": "docs/Minor-Computer-Science.pdf",
+    "sha": "c3fb52f5a14c13bf68853d68690ef43515ee0aa0"
+  },
+  {
+    "file": "docs/Minor-Economics.pdf",
+    "sha": "a9ce745b80adbeb7a6f5c613f93711eff070167c"
+  },
+  {
+    "file": "docs/Minor-English.pdf",
+    "sha": "246e6540d147e607a36550bb0b5cf7771d4f4995"
+  },
+  {
+    "file": "docs/Minor-Finance.pdf",
+    "sha": "e542beaf3032c9eb3110d8f796d5ee9b934c1ca3"
+  },
+  {
+    "file": "docs/Minor-Fintech.pdf",
+    "sha": "a93176c5bfe33e52989e854527f1ac7f9d77c854"
+  },
+  {
+    "file": "docs/Minor-History.pdf",
+    "sha": "dd5867aba69d7303b46a4dad95afec2451221cca"
+  },
+  {
+    "file": "docs/Minor-Management.pdf",
+    "sha": "441375936b3543ccff35052819bfe60140f8a295"
+  },
+  {
+    "file": "docs/Minor-Marketing.pdf",
+    "sha": "92ad8e4296054619449c4208fbee6d57ec9acec6"
+  },
+  {
+    "file": "docs/Minor-Mathematics.pdf",
+    "sha": "d46541528cf50137694bcaaebf45ca6514b93e30"
+  },
+  {
+    "file": "docs/Minor-Philosophy-and-Religion.pdf",
+    "sha": "44ad071626021faa9a5a62b71b371407d68dcc71"
+  },
+  {
+    "file": "docs/Minor-Political-Science.pdf",
+    "sha": "655d85bbb5cf09a84016e189c419915ace926209"
+  },
+  {
+    "file": "docs/Minor-Psychology.pdf",
+    "sha": "db2cfb85a6ef04b506eabad88fd890101deacf00"
+  },
+  {
+    "file": "docs/Minor-Social-Media.pdf",
+    "sha": "6af6c940d2e34ba2214600de586c65e2b0a5553f"
+  },
+  {
+    "file": "docs/Minor-Sustainability-Science.pdf",
+    "sha": "24311890d9e8a6a62709894d48502f70df90f314"
+  },
+  {
+    "file": "docs/WKU-accounting-4Year-Plan.pdf",
+    "sha": "d05594b4d8318d11429a5f13bb8c828d5a467a4e"
+  },
+  {
+    "file": "docs/WKU-architecture-4Year-Plan.pdf",
+    "sha": "d4c2e590e50f76379b81e372fcc857212279e83d"
+  },
+  {
+    "file": "docs/WKU-biology-4Year-Plan.pdf",
+    "sha": "1a42bc075e77aee56ae565dd27e2b96fc810693b"
+  },
+  {
+    "file": "docs/WKU-business-analytics-4Year-Plan.pdf",
+    "sha": "971614626680ddaafe03a95ca2ce63934c5f55e8"
+  },
+  {
+    "file": "docs/WKU-chemistry-4Year-Plan.pdf",
+    "sha": "ff06d5214921b9772635fd412f895748d5d98f46"
+  },
+  {
+    "file": "docs/WKU-computer-science-4Year-Plan.pdf",
+    "sha": "e4c0af6d07942cef907acd3925672cfd4a132ae2"
+  },
+  {
+    "file": "docs/WKU-data-analytics-4Year-Plan.pdf",
+    "sha": "45acbccfdc73cc03ca466f7a5075704e7849cc69"
+  },
+  {
+    "file": "docs/WKU-economics-4Year-Plan.pdf",
+    "sha": "cd8991063fb9ff832515ab3f30a913bf85e105e6"
+  },
+  {
+    "file": "docs/WKU-english-4Year-Plan.pdf",
+    "sha": "44cf572a0dc62446aab150eea401fada967d6af9"
+  },
+  {
+    "file": "docs/WKU-entrepreneurship-4Year-Plan.pdf",
+    "sha": "a5cb00f30fedc1a6c5bcc184446838429ebcd969"
+  },
+  {
+    "file": "docs/WKU-environmental-science-4Year-Plan.pdf",
+    "sha": "882ec8d88c2f3c4f9faceebceaabd300cca51c2a"
+  },
+  {
+    "file": "docs/WKU-film-media-4Year-Plan.pdf",
+    "sha": "89d1989f27a95b0a7e9577f4a11b25047be425c0"
+  },
+  {
+    "file": "docs/WKU-global-business-4Year-Plan.pdf",
+    "sha": "8b8a00d71c1d691fe778ed63fc1b838f9a79f65e"
+  },
+  {
+    "file": "docs/WKU-graphic-design-4Year-Plan.pdf",
+    "sha": "b252ab045870eb51a05dadb4c1841a001aeca275"
+  },
+  {
+    "file": "docs/WKU-industrial-design-4Year-Plan.pdf",
+    "sha": "64947a70afd842106f1556dac01925461ac1f90b"
+  },
+  {
+    "file": "docs/WKU-interior-design-4Year-Plan.pdf",
+    "sha": "8f56ec50e8c9fff0a7b8448f72cc2df2e87248d1"
+  },
+  {
+    "file": "docs/WKU-marketing-4Year-Plan.pdf",
+    "sha": "38cd051597064d6eab4b3afa39402a1c79933662"
+  },
+  {
+    "file": "docs/WKU-psychology-4Year-Plan.pdf",
+    "sha": "ed0877a07927ac725f8b7be915ef382d95ea0434"
+  },
+  {
+    "file": "docs/WKU-public-relations-4Year-Plan.pdf",
+    "sha": "18ff1318453c75d43651d2fa3b594b8b94315eeb"
+  },
+  {
+    "file": "docs/WKU-supply-chain-4Year-Plan.pdf",
+    "sha": "34344f884a344a83b72f561fba73fe8e48b38aad"
+  },
+  {
+    "file": "favicon.png",
+    "sha": "7d775c176f0a2226fa58e3543afd3780803c35a8"
+  },
+  {
+    "file": "index.html",
+    "sha": "679de021e92bc0f47ec4b71fa58e1c8b5a2d8eb3"
+  },
+  {
+    "file": "package-lock.json",
+    "sha": "a782636e0520c202569c42f202c4cd0d96e3aeec"
+  },
+  {
+    "file": "package.json",
+    "sha": "5f3d8a24f7c0145f35212b731907ea353d11c71f"
+  },
+  {
+    "file": "privacy.html",
+    "sha": "f6b5e084a03c268ade630fa8d32ae2214d9eace0"
+  },
+  {
+    "file": "scripts/apply-privacy-approval.js",
+    "sha": "cec430ae827d097d32aea719f068a59a821630ff"
+  },
+  {
+    "file": "scripts/inbox.cjs",
+    "sha": "179d80d2acb608e4aa6ab1f245c9d5150686c540"
+  },
+  {
+    "file": "scripts/inbox.css",
+    "sha": "5a2d7c60e23f37472edad08a6c853e14d1b546d1"
+  },
+  {
+    "file": "scripts/inbox.inc",
+    "sha": "4e209e507d02ee3d4d6ce12a68e31e344c015ef0"
+  },
+  {
+    "file": "scripts/patch-index.js",
+    "sha": "304d9cca80f11ebfa4120dd77bb97f8317a6cd71"
+  },
+  {
+    "file": "scripts/portal.cjs",
+    "sha": "e1c43b57a545e49e42c7705de2583d469367a9a8"
+  },
+  {
+    "file": "scripts/privacy-approval.patch",
+    "sha": "08cc7afa1840a9b4fe60f9b4e01909b1ed58c6a6"
+  },
+  {
+    "file": "scripts/site-ux.cjs",
+    "sha": "7a7084d9c99fde5d84f9604402ca19a88f1f662b"
+  },
+  {
+    "file": "scripts/update-admin.cjs",
+    "sha": "7abcfff6564c376c3813064ed0849ef0e77f9f3f"
+  },
+  {
+    "file": "supabase/migrations/20261204070000_create_account_state.sql",
+    "sha": "9319aa4d45ba491a1f2329d772f62f5d39041794"
+  },
+  {
+    "file": "supabase/migrations/20261204080000_delete_own_account.sql",
+    "sha": "69f7c748ce750d030c8812367ff271e90e762126"
+  },
+  {
+    "file": "supabase/migrations/20261204210000_require_recent_otp_for_sensitive_actions.sql",
+    "sha": "d5943cbadebf2a4bd77725733d10e58487367726"
+  },
+  {
+    "file": "supabase/migrations/20261205120000_suspend_repeat_major_changes.sql",
+    "sha": "f998ff9fa44495843d5e7a5eddf09d4c13a72aaf"
+  },
+  {
+    "file": "supabase/migrations/20261205120100_suspended_account_requests.sql",
+    "sha": "28b0900eb33936abcd4184f1497a11382dd9cfc6"
+  },
+  {
+    "file": "supabase/migrations/20261205120200_verify_major_change_codes.sql",
+    "sha": "fc75640eaa5bea0684b9b83e2c68dcefeb915489"
+  },
+  {
+    "file": "supabase/migrations/20261206120000_compliance_subdomains_and_admin.sql",
+    "sha": "458040dd1eb2a234fea1e504dd621146a3ecab07"
+  },
+  {
+    "file": "supabase/migrations/20261210173000_privacy_login_log.sql",
+    "sha": "1a702cb6aa056d2e84c91418e3301aa320683dc0"
+  },
+  {
+    "file": "supabase/migrations/20261211124000_legal_documents.sql",
+    "sha": "8a53ecd02c5441b3254ff6d108cb008f5d0329a6"
+  },
+  {
+    "file": "supabase/migrations/20261211125500_admin_authenticators.sql",
+    "sha": "4ec8ac64cc244634551d79ec380b99ffa2401008"
+  },
+  {
+    "file": "supabase/templates/gpaway-account-suspended.html",
+    "sha": "9df386cd536c983386f1a033bb066c009d1f4c8b"
+  },
+  {
+    "file": "supabase/templates/gpaway-email-change.html",
+    "sha": "a2765784dd219516bea76a6dfb61921aab161226"
+  },
+  {
+    "file": "supabase/templates/gpaway-login.html",
+    "sha": "2d53ed7c808a0025bca5c0bbb95115f336cf81cc"
+  },
+  {
+    "file": "suspended.html",
+    "sha": "7d99e27f6f49fbe8e39b5fb7f60760bc073afe1f"
+  },
+  {
+    "file": "terms.html",
+    "sha": "dbc57a31e3805bbab835a2a949f4058938764e0e"
+  },
+  {
+    "file": "vercel.json",
+    "sha": "1fb36ead430ec45ad76f29dc1f66992cbb30511a"
+  },
+  {
+    "file": "scripts/relay.js",
+    "sha": "cea66fc55f8b9644ca2442941a056bf21c6c1f25"
+  },
+  {
+    "file": "scripts/start.inc",
+    "sha": "c22809036589b5cf88756652eb9329d419c7f44d"
+  },
+  {
+    "file": "scripts/finish.inc",
+    "sha": "bd3218356a54791210e8161043d6404dfc3f7ba8"
+  },
+  {
+    "file": "api/_lib/portal-user.js",
+    "sha": "bb2814a4c34baaaed7337f7456df584cd1f5058b"
+  },
+  {
+    "file": "scripts/portal4.cjs",
+    "sha": "c19184ec22dedf87100ac41c1cf0459bc19ceb49"
+  },
+  {
+    "file": "scripts/code-style.inc",
+    "sha": "9274c5d59d18c8c12c54d2792846e43739272704"
+  },
+  {
+    "file": "scripts/settings-ui.cjs",
+    "sha": "9e6a3551bfc74045aaee1551ebb7605b9e9507e3"
+  }
+]
